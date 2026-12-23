@@ -7,7 +7,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { getSettings, resetSettingsCache, updateSettings } from '@/lib/settings'
 import ReaderPage from '@/pages/ReaderPage'
 import { db } from '@/sync/db'
-import { liveRows } from '@/sync/outbox'
+import { liveRows, write } from '@/sync/outbox'
 
 import { analysis, fakeServer, PAPER, resetLocal, term } from './fakeServer'
 
@@ -226,5 +226,42 @@ describe('리더', () => {
     await waitFor(() =>
       expect(server.calls.map((c) => c.path)).toContain('/papers/p1/sections/1/analyze'),
     )
+  })
+
+  it('내 표시를 모아 보고, 누르면 본문으로 가고, 지우면 되돌릴 수 있다', async () => {
+    fakeServer(analyzeRoute)
+    await write('annotations', {
+      paper_id: 'p1',
+      page: 0,
+      kind: 'highlight',
+      color: 'pink',
+      quote: 'low-rank adapter',
+      geometry: { view: 'text', section: 0 },
+      source: 'app',
+    })
+    open()
+    fireEvent.click(await screen.findByText('내 표시 1개'))
+    expect(screen.getByRole('button', { name: /low-rank adapter.*으로 가기/ })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /low-rank adapter.*지우기/ }))
+    await waitFor(async () => expect(await liveRows('annotations', 'p1')).toHaveLength(0))
+    // 앞 테스트의 알림이 남아 있을 수 있어 '지웠어요' 알림 안의 버튼을 누른다.
+    const notice = (await screen.findByText('지웠어요')).closest('li')!
+    fireEvent.click(within(notice).getByRole('button', { name: '되돌리기' }))
+    await waitFor(async () => expect(await liveRows('annotations', 'p1')).toHaveLength(1))
+  })
+
+  it('설명 카드에서 근거 문장을 본문에서 찾는다', async () => {
+    const found = vi.fn()
+    Element.prototype.scrollIntoView = found
+    fakeServer({
+      'POST /papers/p1/sections/0/analyze': () =>
+        analysis(0, [{ ...term('adapter'), evidence: 'use a low-rank adapter', evidence_ok: true }]),
+    })
+    open()
+    fireEvent.click(await analyzeButton())
+    fireEvent.click(await underline())
+    fireEvent.click((await screen.findAllByRole('button', { name: '더 보기' }))[0])
+    fireEvent.click(screen.getAllByRole('button', { name: '본문에서 찾기' })[0])
+    await waitFor(() => expect(found).toHaveBeenCalled())
   })
 })

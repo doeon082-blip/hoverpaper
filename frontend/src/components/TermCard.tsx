@@ -12,6 +12,8 @@ export interface TermActions {
   onReport: (term: Term) => void
   /** '그림 2', '식 (3)'처럼 설명이 가리키는 것을 원본에서 보기. */
   onShowSource?: (label: string) => void
+  /** 근거 문장이 본문 어디인지 보여 주기. */
+  onShowEvidence?: (quote: string) => void
 }
 
 const REFERENCE = /(Figure|Fig\.|Table|Equation|Eq\.|그림|표|식)\s*\(?\d+\)?/g
@@ -61,6 +63,18 @@ export function TermCard({
               {term.evidence}
             </blockquote>
           )}
+          {term.evidence && term.evidence_ok && actions.onShowEvidence && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => actions.onShowEvidence?.(term.evidence)}
+            >
+              본문에서 찾기
+            </Button>
+          )}
+          <p className="text-xs text-muted-foreground">
+            AI가 만든 설명이라 틀릴 수 있어요. 근거 문장과 비교해 보세요.
+          </p>
           {term.example && <p className="font-serif">예문: {term.example}</p>}
           {actions.onShowSource &&
             sourceLabels(term).map((label) => (

@@ -40,8 +40,16 @@ interface Props {
   hidden: ReadonlySet<string>
   states: ReadonlyMap<string, KnowState>
   actions: PdfActions
-  /** '그림 2'처럼 찾아갈 글. 바뀔 때마다 그 쪽으로 이동. */
-  find?: { label: string; at: number } | null
+  /** 찾아갈 곳. 바뀔 때마다 그 쪽으로 이동. */
+  find?: PdfTarget | null
+}
+
+/** '그림 2' 같은 글을 찾거나, 쪽과 높이(비율)를 바로 가리킨다. */
+export interface PdfTarget {
+  label?: string
+  page?: number
+  top?: number
+  at: number
 }
 
 async function loadFile(paperId: string): Promise<ArrayBuffer> {
@@ -221,8 +229,18 @@ export default function PdfView({ paperId, terms, hidden, find, ...props }: Prop
 
   useEffect(() => {
     if (!pdf || !find) return
+    if (find.page !== undefined) {
+      const sheet = host.current?.querySelector(`[data-page="${find.page + 1}"]`)
+      if (!sheet) return
+      sheet.scrollIntoView?.()
+      // 위에 고정된 도구 막대에 가리지 않게 여유를 둔다.
+      window.scrollBy?.(0, (find.top ?? 0) * sheet.clientHeight - 140)
+      return
+    }
+    const label = find.label
+    if (!label) return
     void (async () => {
-      const wanted = find.label.replace(/\s+/g, '').toLowerCase()
+      const wanted = label.replace(/\s+/g, '').toLowerCase()
       let fallback = 0
       for (let number = 1; number <= pdf.numPages; number++) {
         const content = await (await pdf.getPage(number)).getTextContent()

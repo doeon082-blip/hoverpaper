@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useTermStates } from '@/hooks/useTermStates'
 import { api } from '@/lib/api'
+import { copyText } from '@/lib/clipboard'
 import { termKey } from '@/lib/highlight'
 import { STATE_LABEL } from '@/lib/labels'
 import { errorMessage } from '@/lib/messages'
@@ -36,7 +37,7 @@ export default function VocabPage() {
   const copyMarkdown = async () => {
     try {
       const text = await (await api.exportFile('md')).text()
-      await navigator.clipboard.writeText(text)
+      if (!(await copyText(text))) throw new Error('복사 실패')
       toast('마크다운을 복사했어요. 노션에 붙여 넣으세요.')
     } catch (error) {
       toast(errorMessage(error))

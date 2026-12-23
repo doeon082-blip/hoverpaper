@@ -4,6 +4,7 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } fro
 import { Link, useParams } from 'react-router-dom'
 import { toast } from 'sonner'
 
+import { MyMarks } from '@/components/MyMarks'
 import { Onboarding } from '@/components/Onboarding'
 import { ReaderToolbar } from '@/components/ReaderToolbar'
 import { SectionView, type TextHighlight } from '@/components/SectionView'
@@ -26,12 +27,14 @@ import { useUndoStack } from '@/hooks/useUndoStack'
 import { api } from '@/lib/api'
 import { termKey } from '@/lib/highlight'
 import { STATE_LABEL, type HighlightColor } from '@/lib/labels'
+import { listMarks, plainPart, type Mark } from '@/lib/marks'
 import { errorMessage } from '@/lib/messages'
 import { isTouchFirst } from '@/lib/platform'
 import { updateSettings, useSettings } from '@/lib/settings'
+import { findTextRange, fold, paintRanges } from '@/lib/textRange'
 import type { Annotation, KnowState, NoteGeometry, Paper, SyncRow, Term } from '@/lib/types'
 import { useLive } from '@/lib/useLive'
-import type { PdfActions } from '@/pdf/PdfView'
+import type { PdfActions, PdfTarget } from '@/pdf/PdfView'
 import type { Tool } from '@/pdf/tools'
 import { termsFromWords } from '@/pdf/words'
 import { db } from '@/sync/db'
@@ -160,7 +163,9 @@ function Reader({ paper }: { paper: Paper }) {
   const [selected, setSelected] = useState<Term | null>(null)
   const [sheet, setSheet] = useState<'card' | 'toc' | 'terms' | null>(null)
   const [note, setNote] = useState<NoteDraft | null>(null)
-  const [find, setFind] = useState<{ label: string; at: number } | null>(null)
+  const [find, setFind] = useState<PdfTarget | null>(null)
+  const [spot, setSpot] = useState<{ quote: string; section: number; at: number } | null>(null)
+  const jumped = useRef(0)
   const article = useRef<HTMLElement>(null)
 
   const annotationRows = useLive(
@@ -211,6 +216,68 @@ function Reader({ paper }: { paper: Paper }) {
     [annotations, idx],
   )
 
+  /** 본문의 그 문장으로 가서 잠깐 칠해 보여 준다. */
+  const showQuote = useCallback(
+    (at: number, quote: string) => {
+      setSheet(null)
+      setView('text')
+      if (at !== idx) go(at)
+      setSpot({ quote, section: at, at: Date.now() })
+    },
+    [idx, go],
+  )
+
+  useEffect(() => {
+    if (!spot || view !== 'text' || spot.section !== idx || jumped.current === spot.at) return
+    let clear = () => {}
+    let fade: ReturnType<typeof setTimeout> | undefined
+    // 터치에서는 아래 시트가 닫히며 스크롤을 되돌리므로 그 뒤에 움직인다.
+    const wait = setTimeout(
+      () => {
+        jumped.current = spot.at
+        const root = article.current
+        if (!root) return
+        const range =
+          findTextRange(root, spot.quote) ?? findTextRange(root, plainPart(spot.quote))
+        if (!range) {
+          toast('그 문장을 본문에서 못 찾았어요. 원본 PDF에서 확인해 주세요.')
+          return
+        }
+        range.startContainer.parentElement?.scrollIntoView?.({ block: 'center' })
+        clear = paintRanges('hp-find', [range])
+        fade = setTimeout(() => clear(), 3000)
+      },
+      touch ? 350 : 0,
+    )
+    return () => {
+      clearTimeout(wait)
+      clearTimeout(fade)
+      clear()
+    }
+  }, [spot, view, idx, touch])
+
+  const marks = useMemo(() => listMarks(annotations, paper.sections), [annotations, paper.sections])
+
+  const openMark = (mark: Mark) => {
+    if (mark.at.view === 'text') {
+      showQuote(mark.at.section, mark.text)
+      return
+    }
+    setSheet(null)
+    setView('pdf')
+    setFind({ page: mark.at.page, top: mark.at.top, at: Date.now() })
+  }
+
+  const erase = (row: Annotation) => {
+    void write('annotations', row, { deleted: true }).then((change) => {
+      history.push([change])
+      toast('지웠어요', {
+        duration: 5000,
+        action: { label: '되돌리기', onClick: () => void undo(change) },
+      })
+    })
+  }
+
   const actions = useMemo<TermActions>(
     () => ({
       onState: (term, value) => {
@@ -230,8 +297,15 @@ function Reader({ paper }: { paper: Paper }) {
             setFind({ label, at: Date.now() })
           }
         : undefined,
+      onShowEvidence: (quote) => {
+        const flat = (text: string) => fold(text).replace(/\s+/g, ' ')
+        const wanted = flat(plainPart(quote))
+        const here = flat(section?.markdown ?? '').includes(wanted)
+        const other = paper.sections.findIndex((s) => flat(s.markdown).includes(wanted))
+        showQuote(here || other < 0 ? idx : other, quote)
+      },
     }),
-    [setState, paper.id, paper.has_file, idx, settings.level],
+    [setState, paper.id, paper.has_file, paper.sections, section, idx, settings.level, showQuote],
   )
 
   const select = useCallback(
@@ -299,15 +373,7 @@ function Reader({ paper }: { paper: Paper }) {
       const at = row.geometry as NoteGeometry
       setNote({ page: row.page, x: at.x, y: at.y, text: at.text, row })
     },
-    onErase: (row) => {
-      void write('annotations', row, { deleted: true }).then((change) => {
-        history.push([change])
-        toast('지웠어요', {
-          duration: 5000,
-          action: { label: '되돌리기', onClick: () => void undo(change) },
-        })
-      })
-    },
+    onErase: erase,
     onSpot: (term) => {
       setSelected(term)
       setSheet('card')
@@ -382,77 +448,77 @@ function Reader({ paper }: { paper: Paper }) {
                   <TabsTrigger value="pdf">원본 PDF</TabsTrigger>
                 </TabsList>
               )}
-            <ReaderToolbar
-              pdf={view === 'pdf'}
-              tool={tool}
-              onTool={setTool}
-              color={color}
-              onColor={setColor}
-              onUndo={() => void history.undo()}
-              onRedo={() => void history.redo()}
-              canUndo={history.canUndo}
-              canRedo={history.canRedo}
-            />
+              <ReaderToolbar
+                pdf={view === 'pdf'}
+                tool={tool}
+                onTool={setTool}
+                color={color}
+                onColor={setColor}
+                onUndo={() => void history.undo()}
+                onRedo={() => void history.redo()}
+                canUndo={history.canUndo}
+                canRedo={history.canRedo}
+              />
             </div>
             <Onboarding />
             <TabsContent value="pdf">
-            <Suspense fallback={<p role="status">PDF 보기를 불러오는 중…</p>}>
-              <PdfView
-                paperId={paper.id}
-                tool={tool}
-                color={color}
-                annotations={annotations.filter((a) => Array.isArray(a.geometry) || a.kind === 'note')}
-                terms={pdfTerms}
-                hidden={hidden}
-                states={states}
-                actions={pdfActions}
-                find={find}
-              />
-            </Suspense>
+              <Suspense fallback={<p role="status">PDF 보기를 불러오는 중…</p>}>
+                <PdfView
+                  paperId={paper.id}
+                  tool={tool}
+                  color={color}
+                  annotations={annotations.filter((a) => Array.isArray(a.geometry) || a.kind === 'note')}
+                  terms={pdfTerms}
+                  hidden={hidden}
+                  states={states}
+                  actions={pdfActions}
+                  find={find}
+                />
+              </Suspense>
             </TabsContent>
             <TabsContent value="text">
-            <article ref={article} className="mx-auto max-w-[72ch]">
-              <SelectionBar root={article} touch={touch} onPick={(c) => void markSelection(c)} />
-              {analysis?.question && (
-                <details className="mb-3 rounded-lg border p-3 text-sm">
-                  <summary className="cursor-pointer">읽기 전 질문 (건너뛰어도 돼요)</summary>
-                  <p className="mt-2">{analysis.question}</p>
-                </details>
-              )}
-              <div className="mb-2 flex flex-wrap items-center gap-2">
-                <h3 className="font-serif text-2xl font-semibold">
-                  {section.heading || `섹션 ${idx + 1}`}
-                </h3>
-                {analysis?.provider === 'phone' && <Badge variant="outline">폰 모델</Badge>}
-              </div>
-              <div className="mb-3 lg:hidden">
-                <AnalyzeStatus state={state} />
-              </div>
-              <SectionView
-                markdown={section.markdown}
-                terms={textTerms}
-                hidden={hidden}
-                states={states}
-                highlights={highlights}
-                actions={actions}
-                touch={touch}
-                analyzing={state.status === 'running'}
-                allUnderlines={settings.allUnderlines}
-                onSelect={select}
-              />
-              <div className="mt-6 hidden justify-between lg:flex">
-                <Button variant="outline" disabled={idx === 0} onClick={() => pick(idx - 1)}>
-                  ← 이전 섹션
-                </Button>
-                <Button
-                  variant="outline"
-                  disabled={idx === paper.sections.length - 1}
-                  onClick={() => pick(idx + 1)}
-                >
-                  다음 섹션 →
-                </Button>
-              </div>
-            </article>
+              <article ref={article} className="mx-auto max-w-[72ch]">
+                <SelectionBar root={article} touch={touch} onPick={(c) => void markSelection(c)} />
+                {analysis?.question && (
+                  <details className="mb-3 rounded-lg border p-3 text-sm">
+                    <summary className="cursor-pointer">읽기 전 질문 (건너뛰어도 돼요)</summary>
+                    <p className="mt-2">{analysis.question}</p>
+                  </details>
+                )}
+                <div className="mb-2 flex flex-wrap items-center gap-2">
+                  <h3 className="font-serif text-2xl font-semibold">
+                    {section.heading || `섹션 ${idx + 1}`}
+                  </h3>
+                  {analysis?.provider === 'phone' && <Badge variant="outline">폰 모델</Badge>}
+                </div>
+                <div className="mb-3 lg:hidden">
+                  <AnalyzeStatus state={state} />
+                </div>
+                <SectionView
+                  markdown={section.markdown}
+                  terms={textTerms}
+                  hidden={hidden}
+                  states={states}
+                  highlights={highlights}
+                  actions={actions}
+                  touch={touch}
+                  analyzing={state.status === 'running'}
+                  allUnderlines={settings.allUnderlines}
+                  onSelect={select}
+                />
+                <div className="mt-6 hidden justify-between lg:flex">
+                  <Button variant="outline" disabled={idx === 0} onClick={() => pick(idx - 1)}>
+                    ← 이전 섹션
+                  </Button>
+                  <Button
+                    variant="outline"
+                    disabled={idx === paper.sections.length - 1}
+                    onClick={() => pick(idx + 1)}
+                  >
+                    다음 섹션 →
+                  </Button>
+                </div>
+              </article>
             </TabsContent>
           </Tabs>
         </main>
@@ -469,6 +535,12 @@ function Reader({ paper }: { paper: Paper }) {
             </Toggle>
           )}
           <TermList terms={sectionTerms} states={states} onPick={select} />
+          <MyMarks
+            title={paper.title}
+            marks={marks}
+            onOpen={openMark}
+            onRemove={(mark) => erase(mark.row)}
+          />
           {selected && !touch && (
             <div className="rounded-xl border p-3">
               <TermCard term={selected} state={states.get(termKey(selected.term))} actions={actions} />
@@ -524,19 +596,29 @@ function Reader({ paper }: { paper: Paper }) {
             <DrawerDescription className="sr-only">눌러서 상태를 고를 수 있어요.</DrawerDescription>
             {sheet === 'card' && selected ? (
               <TermCard term={selected} state={states.get(termKey(selected.term))} actions={actions} />
-            ) : sectionTerms.length > 0 ? (
-              <TermList
-                terms={sectionTerms}
-                states={states}
-                onPick={(term) => {
-                  setSelected(term)
-                  setSheet('card')
-                }}
-              />
             ) : (
-              <div className="space-y-2">
-                <p>아직 분석한 용어가 없어요.</p>
-                <AnalyzeControls state={state} />
+              <div className="space-y-3">
+                {sectionTerms.length > 0 ? (
+                  <TermList
+                    terms={sectionTerms}
+                    states={states}
+                    onPick={(term) => {
+                      setSelected(term)
+                      setSheet('card')
+                    }}
+                  />
+                ) : (
+                  <div className="space-y-2">
+                    <p>아직 분석한 용어가 없어요.</p>
+                    <AnalyzeControls state={state} />
+                  </div>
+                )}
+                <MyMarks
+                  title={paper.title}
+                  marks={marks}
+                  onOpen={openMark}
+                  onRemove={(mark) => erase(mark.row)}
+                />
               </div>
             )}
           </div>

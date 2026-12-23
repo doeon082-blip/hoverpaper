@@ -277,6 +277,8 @@
 ::highlight(hp-green) { background-color: rgb(74 222 128 / 0.45); }
 ::highlight(hp-pink) { background-color: rgb(244 114 182 / 0.4); }
 ::highlight(hp-blue) { background-color: rgb(96 165 250 / 0.4); }
+/* 근거 문장을 찾아갔을 때 잠깐 보이는 표시(색만이 아니라 밑줄도) */
+::highlight(hp-find) { background-color: rgb(14 165 233 / 0.3); text-decoration: underline; }
 
 /* ---- pdf.js 글자 층(필요한 부분만) ---- */
 .textLayer {

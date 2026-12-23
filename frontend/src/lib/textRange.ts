@@ -1,5 +1,10 @@
 /** 화면에 그려진 글에서 인용문 자리를 찾는다. 노드 경계를 넘고 공백 차이를 무시한다. */
 
+/** 모델이 베낄 때 바뀌기 쉬운 것(따옴표 모양, 대소문자)을 맞춘다. 글자 수는 그대로. */
+export function fold(text: string): string {
+  return text.replace(/[‘’]/g, "'").replace(/[“”]/g, '"').toLowerCase()
+}
+
 export function findTextRange(root: Node, quote: string): Range | null {
   const wanted = quote.replace(/\s+/g, ' ').trim()
   if (!wanted) return null
@@ -16,10 +21,20 @@ export function findTextRange(root: Node, quote: string): Range | null {
       positions.push({ node, offset })
     }
   }
-  const start = text.indexOf(wanted)
+  let start = text.indexOf(wanted)
+  let length = wanted.length
+  if (start < 0) {
+    const loose = fold(wanted).replace(/[\s.]+$/, '')
+    // 문장 전체를 따옴표로 감싸 보낸 경우도 있어 벗겨서 한 번 더.
+    for (const needle of [loose, loose.replace(/^["'\s]+|["'\s.]+$/g, '')]) {
+      start = needle ? fold(text).indexOf(needle) : -1
+      length = needle.length
+      if (start >= 0) break
+    }
+  }
   if (start < 0) return null
   const first = positions[start]
-  const last = positions[start + wanted.length - 1]
+  const last = positions[start + length - 1]
   const range = document.createRange()
   range.setStart(first.node, first.offset)
   range.setEnd(last.node, last.offset + 1)
