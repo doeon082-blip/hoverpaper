@@ -1,7 +1,7 @@
 # PROGRESS
 
 ## 지금
-- G1·M1~M5 완료. M6(화면) 구현·테스트 진행 중, G2 모델 실측 시작
+- G1·M1~M7 완료. M8(데스크톱 앱) 시작. G2는 마지막 모델(gemma4:31b)을 뒤에서 재는 중
 
 ## 끝난 마일스톤
 | M | 커밋 | 메모 |
@@ -13,6 +13,10 @@
 | M3 | [M4] 커밋 | ollama·gemini·fake, 캐시·재시도·한도·신고 |
 | M4 | [M4] 커밋 | 동기화 시나리오 6개, 내보내기·가져오기, 매일 백업 |
 | M5 | 28f3fbb | 정답 45개(섹션 9개), run_eval. fake로 표 생성 확인, 실제 모델은 G2에서 |
+| M6 | 1dc56ba | 라이브러리·리더·원본 PDF·단어장·설정, 필기, 오프라인 대기. 점검표 M6 항목 테스트 |
+| M7 | 15f2cee | Playwright 8개(시나리오 5 + 접근성 3 테마), axe 위반 0, 번들 108/181/134KB |
+
+M7 뒤에 실제 화면을 눈으로 보고 고친 것: 원본 PDF 글자 층이 5% 어긋남(a1338aa), 본문 반복 문장이 머리글로 지워짐(4a11644).
 
 ## G1 실측 (2026-12-23, 논문 20편 659쪽, HTML 비교 19편)
 기준: 섹션 제목 90% · 블록 수식 90% · 인라인 수식 50% · 쪽당 5초. 원자료는 `backend/bench/results/g1.json`.
@@ -33,8 +37,9 @@ Docling은 재지 않음.
 
 ## 사람 확인 대기
 - M0: `bash scripts/setup-mac.sh` → `cd backend && uv run pre-commit install && uv run pre-commit run --all-files` → `npm run doctor`
+- M6: 실제 마우스·터치 화면·펜에서 설명 카드, 아래 시트, 필압과 손바닥 무시 확인
 
 ## 재시도 횟수
 
 ## 다음 할 일
-- M6 점검표 확인 → M7 E2E(Playwright)·접근성, G2 결과로 OLLAMA_MODEL 기본값 결정
+- M8 Tauri 설정·PDF 연결·업데이트 파일, M9 Capacitor. G2가 끝나면 결과 커밋
