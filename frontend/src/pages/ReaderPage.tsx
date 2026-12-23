@@ -4,6 +4,7 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } fro
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
 
+import { ExplainPractice } from '@/components/ExplainPractice'
 import { MyMarks } from '@/components/MyMarks'
 import { Onboarding } from '@/components/Onboarding'
 import { ReaderToolbar } from '@/components/ReaderToolbar'
@@ -549,6 +550,14 @@ function Reader({ paper }: { paper: Paper }) {
                     key={`${paper.id}:${idx}`}
                     id={`q:${paper.id}:${idx}`}
                     question={analysis.question}
+                  />
+                )}
+                {analysis && !isLocalId(paper.id) && (
+                  <ExplainPractice
+                    key={`explain:${paper.id}:${idx}`}
+                    paperId={paper.id}
+                    idx={idx}
+                    onShowEvidence={(quote) => showQuote(idx, quote)}
                   />
                 )}
                 <div className="mt-6 hidden justify-between lg:flex">

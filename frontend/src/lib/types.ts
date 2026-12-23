@@ -107,6 +107,16 @@ export interface RecallNote {
 export type ReviewKind = TermKind | 'phrase' | 'question'
 export type Grade = 'again' | 'hard' | 'good'
 
+export interface ExplainResult {
+  feedback: {
+    kind: 'good' | 'missing' | 'wrong'
+    text: string
+    evidence: string
+    evidence_ok: boolean
+  }[]
+  evidence: string[]
+}
+
 export interface StudyCard {
   term: string
   kind: ReviewKind

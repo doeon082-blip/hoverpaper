@@ -1,9 +1,13 @@
-import { describe, expect, it } from 'vitest'
+import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it, vi } from 'vitest'
 
+import { ExplainPractice } from '@/components/ExplainPractice'
+import { api } from '@/lib/api'
 import { rehypeRefs } from '@/lib/rehypeRefs'
 import { recordReview, withoutUnsent } from '@/lib/review'
 import { hitLink } from '@/lib/searchLink'
-import type { StudyCard } from '@/lib/types'
+import type { ExplainResult, StudyCard } from '@/lib/types'
 import { db } from '@/sync/db'
 
 const card = (term: string): StudyCard => ({
@@ -60,5 +64,31 @@ describe('검색 결과 주소', () => {
     expect(hitLink({ ...base, kind: 'phrase', ref_id: 'x', section_idx: null })).toBe(
       '/papers/p?q=we+argue',
     )
+  })
+})
+
+describe('설명 연습', () => {
+  it('근거가 확인된 피드백만 본문으로 갈 수 있고, 아니면 믿지 말라고 알린다', async () => {
+    const reply = {
+      feedback: [
+        { kind: 'good', text: '얼리는 걸 잘 짚었어요.', evidence: 'We freeze.', evidence_ok: true },
+        { kind: 'wrong', text: '속도 이야기는 없어요.', evidence: 'x', evidence_ok: false },
+      ],
+      evidence: ['We freeze.'],
+    }
+    vi.spyOn(api, 'explain').mockResolvedValue(reply as ExplainResult)
+    const show = vi.fn()
+    render(<ExplainPractice paperId="p" idx={0} onShowEvidence={show} />)
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: '내 말로 설명 연습' }))
+    const send = screen.getByRole('button', { name: '피드백 받기' })
+    expect(send).toBeDisabled()
+    expect(screen.queryByRole('button', { name: '말로 하기' })).toBeNull() // 인식이 없는 환경
+    await user.type(screen.getByLabelText('내 설명'), '가중치를 얼려 두고 작은 부분만 배운다')
+    await user.click(send)
+    expect(await screen.findAllByRole('button', { name: '본문에서 찾기' })).toHaveLength(1)
+    expect(screen.getByText(/믿지 말고 원문을 보세요/)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: '본문에서 찾기' }))
+    expect(show).toHaveBeenCalledWith('We freeze.')
   })
 })

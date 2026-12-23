@@ -8,6 +8,7 @@ import { getSettings } from './settings'
 import { setStatus } from '@/sync/status'
 import type {
   Device,
+  ExplainResult,
   Health,
   Level,
   Paper,
@@ -118,6 +119,11 @@ export const api = {
   report: (body: { paper_id: string; idx: number; term: string; level: Level; reason?: string }) =>
     request<{ ok: boolean }>('/reports', { method: 'POST', body }),
   vocab: () => request<VocabEntry[]>('/terms/vocab'),
+  explain: (id: string, idx: number, answer: string) =>
+    request<ExplainResult>(`/papers/${encodeURIComponent(id)}/sections/${idx}/explain`, {
+      method: 'POST',
+      body: { answer },
+    }),
   dueCards: () => request<StudyCard[]>('/study/due'),
   quiz: () => request<QuizItem[]>('/study/quiz'),
   studyStats: () => request<StudyStats>('/study/stats'),
