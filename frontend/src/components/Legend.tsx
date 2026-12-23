@@ -12,7 +12,7 @@ export function Legend() {
       <li>
         <span className="hp-fuzzy rounded-sm px-1 text-foreground">배경색</span> 헷갈렸던 말
       </li>
-      <li>누르면 뜻이 보여요</li>
+      <li className="hp-screen">누르면 뜻이 보여요</li>
     </ul>
   )
 }

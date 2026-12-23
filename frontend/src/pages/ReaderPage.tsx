@@ -477,12 +477,13 @@ function Reader({ paper }: { paper: Paper }) {
   return (
     <div>
       <Progress value={percent} aria-label={`논문 진도 ${percent}%`} className="h-1 rounded-none" />
-      <div className="mx-auto flex max-w-7xl gap-6 p-4 pb-24 lg:pb-4">
+      {/* 인쇄할 때 flex면 본문이 통째로 둘째 쪽으로 밀려 첫 쪽이 백지가 된다. */}
+      <div className="mx-auto flex max-w-7xl gap-6 p-4 pb-24 lg:pb-4 print:block print:pb-0">
         <aside className="sticky top-4 hidden max-h-[90vh] w-60 shrink-0 overflow-y-auto lg:block">
           <Toc paper={paper} current={idx} read={read} onPick={pick} />
         </aside>
         <main className="min-w-0 flex-1">
-          <Link to="/" className="text-sm text-primary underline">
+          <Link to="/" className="hp-screen text-sm text-primary underline">
             ← 라이브러리
           </Link>
           <h2 className="my-1 text-xl font-semibold">{paper.title}</h2>
@@ -541,7 +542,7 @@ function Reader({ paper }: { paper: Paper }) {
               <article ref={article} className="mx-auto max-w-(--reader-width,72ch)">
                 <SelectionBar root={article} touch={touch} onPick={(c) => void markSelection(c)} />
                 {analysis?.question && (
-                  <details className="mb-3 rounded-lg border p-3 text-sm">
+                  <details className="hp-screen mb-3 rounded-lg border p-3 text-sm">
                     <summary className="cursor-pointer">읽기 전 질문 (건너뛰어도 돼요)</summary>
                     <p className="mt-2">{analysis.question}</p>
                   </details>
