@@ -1,0 +1,40 @@
+{
+  "date": "2026-12-23",
+  "criteria": {
+    "json_ok": 0.98,
+    "evidence_ok": 0.9,
+    "seconds_per_section": 60.0
+  },
+  "not_installed": [
+    "gemma4:26b"
+  ],
+  "models": [
+    {
+      "model": "qwen3.5:9b",
+      "provider": "ollama",
+      "sections": 9,
+      "gold_terms": 45,
+      "precision": 0.333,
+      "recall": 0.711,
+      "evidence_ok": 0.96,
+      "json_ok": 1.0,
+      "failures": 0,
+      "seconds_per_section": 32.4,
+      "passed": true
+    },
+    {
+      "model": "gemma4:31b",
+      "provider": "ollama",
+      "sections": 9,
+      "gold_terms": 45,
+      "precision": 0.315,
+      "recall": 0.756,
+      "evidence_ok": 0.963,
+      "json_ok": 1.0,
+      "failures": 0,
+      "seconds_per_section": 53.2,
+      "passed": true
+    }
+  ],
+  "default_model": "qwen3.5:9b"
+}

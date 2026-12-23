@@ -17,3 +17,4 @@
 - 2026-12-23 · M6 · 번들 기준은 화면마다 새로 받는 JS(gzip)로 잰다(명세의 실측과 같은 방식). 리더는 KaTeX 포함, 첫 화면을 그린 뒤 받는 동기화(Dexie)·알림은 따로 표시.
 - 2026-12-23 · M6 · 명세 파일 구조에 없는 frontend 파일(lib/types·settings·messages 등, sync/status, hooks, pdf/words·path·textLayer)은 책임을 나누려고 더함. REPORT에 적는다.
 - 2026-12-23 · G1 · MinerU standard(VLM)는 블록 수식 76.7%로 basic과 같고 인라인만 45.4%(+1.7%p), 쪽당 1.39초 — 기본값은 basic 유지.
+- 2026-12-23 · G2 · 기본 모델 qwen3.5:9b — 순서상 처음 통과(gemma4:26b 미설치), 섹션당 32초로 31b(53초)보다 빠름
