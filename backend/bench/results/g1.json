@@ -25,7 +25,18 @@
       "peak_memory_gb": 5.8
     },
     "mineru-vlm": {
-      "ran": false
+      "ran": true,
+      "papers": 20,
+      "errors": 0,
+      "compared_with_html": 19,
+      "section_title_match": 0.955,
+      "section_count_within_1": 0.895,
+      "display_formula": 0.767,
+      "inline_formula": 0.454,
+      "seconds_per_page": 1.394,
+      "total_pages": 659,
+      "passed": false,
+      "peak_memory_gb": 6.09
     },
     "docling": {
       "ran": false
