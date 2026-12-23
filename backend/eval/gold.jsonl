@@ -1,0 +1,45 @@
+{"paper": "2106.09685", "section": "1 Introduction", "term": "fine-tuning", "kind": "term"}
+{"paper": "2106.09685", "section": "1 Introduction", "term": "trainable parameters", "kind": "term"}
+{"paper": "2106.09685", "section": "1 Introduction", "term": "inference latency", "kind": "term"}
+{"paper": "2106.09685", "section": "1 Introduction", "term": "intrinsic dimension", "kind": "term"}
+{"paper": "2106.09685", "section": "1 Introduction", "term": "mitigate", "kind": "english"}
+{"paper": "1706.03762", "section": "4 Why Self-Attention", "term": "self-attention", "kind": "term"}
+{"paper": "1706.03762", "section": "4 Why Self-Attention", "term": "convolutional", "kind": "term"}
+{"paper": "1706.03762", "section": "4 Why Self-Attention", "term": "computational complexity", "kind": "term"}
+{"paper": "1706.03762", "section": "4 Why Self-Attention", "term": "long-range dependencies", "kind": "term"}
+{"paper": "1706.03762", "section": "4 Why Self-Attention", "term": "desiderata", "kind": "english"}
+{"paper": "1512.03385", "section": "1 Introduction", "term": "degradation", "kind": "term"}
+{"paper": "1512.03385", "section": "1 Introduction", "term": "vanishing/exploding gradients", "kind": "term"}
+{"paper": "1512.03385", "section": "1 Introduction", "term": "backpropagation", "kind": "term"}
+{"paper": "1512.03385", "section": "1 Introduction", "term": "overfitting", "kind": "term"}
+{"paper": "1512.03385", "section": "1 Introduction", "term": "notorious", "kind": "english"}
+{"paper": "2006.11239", "section": "2 Background", "term": "latent variable models", "kind": "term"}
+{"paper": "2006.11239", "section": "2 Background", "term": "reverse process", "kind": "term"}
+{"paper": "2006.11239", "section": "2 Background", "term": "Markov chain", "kind": "term"}
+{"paper": "2006.11239", "section": "2 Background", "term": "variance schedule", "kind": "term"}
+{"paper": "2006.11239", "section": "2 Background", "term": "variational bound", "kind": "term"}
+{"paper": "2005.11401", "section": "1 Introduction", "term": "parametric memory", "kind": "term"}
+{"paper": "2005.11401", "section": "1 Introduction", "term": "retriever", "kind": "term"}
+{"paper": "2005.11401", "section": "1 Introduction", "term": "hallucinations", "kind": "term"}
+{"paper": "2005.11401", "section": "1 Introduction", "term": "dense vector index", "kind": "term"}
+{"paper": "2005.11401", "section": "1 Introduction", "term": "endow", "kind": "english"}
+{"paper": "1810.04805", "section": "1 Introduction", "term": "pre-training", "kind": "term"}
+{"paper": "1810.04805", "section": "1 Introduction", "term": "unidirectional", "kind": "term"}
+{"paper": "1810.04805", "section": "1 Introduction", "term": "downstream tasks", "kind": "term"}
+{"paper": "1810.04805", "section": "1 Introduction", "term": "named entity recognition", "kind": "term"}
+{"paper": "1810.04805", "section": "1 Introduction", "term": "holistically", "kind": "english"}
+{"paper": "2201.11903", "section": "2 Chain-of-Thought Prompting", "term": "chain of thought", "kind": "term"}
+{"paper": "2201.11903", "section": "2 Chain-of-Thought Prompting", "term": "few-shot prompting", "kind": "term"}
+{"paper": "2201.11903", "section": "2 Chain-of-Thought Prompting", "term": "exemplars", "kind": "english"}
+{"paper": "2201.11903", "section": "2 Chain-of-Thought Prompting", "term": "decompose", "kind": "english"}
+{"paper": "2201.11903", "section": "2 Chain-of-Thought Prompting", "term": "coherent", "kind": "english"}
+{"paper": "2305.18290", "section": "3 Preliminaries", "term": "reward model", "kind": "term"}
+{"paper": "2305.18290", "section": "3 Preliminaries", "term": "maximum likelihood", "kind": "term"}
+{"paper": "2305.18290", "section": "3 Preliminaries", "term": "preference", "kind": "term"}
+{"paper": "2305.18290", "section": "3 Preliminaries", "term": "binary classification", "kind": "term"}
+{"paper": "2305.18290", "section": "3 Preliminaries", "term": "stipulates", "kind": "english"}
+{"paper": "1706.03762", "section": "5 Training", "term": "byte-pair encoding", "kind": "term"}
+{"paper": "1706.03762", "section": "5 Training", "term": "Adam optimizer", "kind": "term"}
+{"paper": "1706.03762", "section": "5 Training", "term": "learning rate", "kind": "term"}
+{"paper": "1706.03762", "section": "5 Training", "term": "warmup", "kind": "term"}
+{"paper": "1706.03762", "section": "5 Training", "term": "regularization", "kind": "term"}
