@@ -49,6 +49,7 @@ def test_url_table(text: str, expected: str) -> None:
         "https://arxiv.org:8080/abs/2106.09685",
         "file:///etc/passwd",
         "https://arxiv.org/abs/../../etc",
+        "2106.０９６８５",  # 전각 숫자는 arXiv 번호가 아니다
     ],
 )
 def test_bad_urls(text: str) -> None:

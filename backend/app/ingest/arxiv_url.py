@@ -6,8 +6,9 @@ from urllib.parse import urlsplit
 
 _ALLOWED_HOSTS = {"arxiv.org", "www.arxiv.org", "export.arxiv.org", "browse.arxiv.org"}
 # 새 형식 2106.09685v2, 옛 형식 hep-th/9901001 또는 math.GT/0309136
-_NEW_ID = re.compile(r"(\d{2}(?:0[1-9]|1[0-2])\.\d{4,5})(v[1-9]\d{0,2})?")
-_OLD_ID = re.compile(r"([a-z]+(?:-[a-z]+)?(?:\.[A-Z]{2})?/\d{7})(v[1-9]\d{0,2})?")
+# re.ASCII: \d가 전각 숫자 같은 것까지 받지 않게.
+_NEW_ID = re.compile(r"(\d{2}(?:0[1-9]|1[0-2])\.\d{4,5})(v[1-9]\d{0,2})?", re.ASCII)
+_OLD_ID = re.compile(r"([a-z]+(?:-[a-z]+)?(?:\.[A-Z]{2})?/\d{7})(v[1-9]\d{0,2})?", re.ASCII)
 _PATH_PREFIXES = ("abs/", "pdf/", "html/", "format/")
 
 
