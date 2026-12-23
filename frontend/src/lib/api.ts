@@ -104,6 +104,14 @@ export const api = {
     form.append('file', file)
     return request<Paper>('/papers/upload', { method: 'POST', body: form })
   },
+  importMarks: (id: string, file: File) => {
+    const form = new FormData()
+    form.append('file', file)
+    return request<{ found: number; imported: number }>(
+      `/papers/${encodeURIComponent(id)}/import-annotations`,
+      { method: 'POST', body: form },
+    )
+  },
   paperFile: async (id: string) =>
     (await rawRequest(`/papers/${encodeURIComponent(id)}/file`)).arrayBuffer(),
   analyze: (id: string, idx: number, level: Level, force = false, signal?: AbortSignal) =>

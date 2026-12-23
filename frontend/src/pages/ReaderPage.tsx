@@ -5,6 +5,7 @@ import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
 
 import { ExplainPractice } from '@/components/ExplainPractice'
+import { ImportMarks } from '@/components/ImportMarks'
 import { MyMarks } from '@/components/MyMarks'
 import { Onboarding } from '@/components/Onboarding'
 import { ReaderToolbar } from '@/components/ReaderToolbar'
@@ -603,6 +604,7 @@ function Reader({ paper }: { paper: Paper }) {
             onOpen={openMark}
             onRemove={(mark) => erase(mark.row)}
           />
+          {!isLocalId(paper.id) && <ImportMarks paperId={paper.id} />}
           {selected && !touch && (
             <div className="rounded-xl border p-3">
               <TermCard term={selected} state={states.get(termKey(selected.term))} actions={actions} />
@@ -681,6 +683,7 @@ function Reader({ paper }: { paper: Paper }) {
                   onOpen={openMark}
                   onRemove={(mark) => erase(mark.row)}
                 />
+                {!isLocalId(paper.id) && <ImportMarks paperId={paper.id} />}
               </div>
             )}
           </div>

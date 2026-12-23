@@ -1,4 +1,4 @@
-/** 논문 추가: arXiv 링크 또는 PDF 파일. */
+/** 논문 추가: arXiv 링크 또는 PDF·사진 파일(스캔본은 서버가 글자를 인식한다). */
 
 import { useState, type DragEvent } from 'react'
 
@@ -10,6 +10,10 @@ import { api } from '@/lib/api'
 import { looksLikeArxiv, MAX_PDF_BYTES } from '@/lib/arxiv'
 import { errorMessage, MESSAGES } from '@/lib/messages'
 import type { Paper } from '@/lib/types'
+
+// 최종 판단은 서버가 첫 바이트로 한다. 여기서는 분명히 다른 파일만 거른다.
+const UPLOADABLE = /\.(pdf|png|jpe?g|webp)$/i
+const UPLOADABLE_TYPES = ['application/pdf', 'image/png', 'image/jpeg', 'image/webp']
 
 interface Props {
   open: boolean
@@ -45,8 +49,8 @@ export default function AddPaperDialog({ open, onOpenChange, onAdded }: Props) {
 
   const addFile = (file: File | undefined) => {
     if (!file) return
-    if (!file.name.toLowerCase().endsWith('.pdf') && file.type !== 'application/pdf') {
-      setError(MESSAGES.NOT_PDF)
+    if (!UPLOADABLE.test(file.name) && !UPLOADABLE_TYPES.includes(file.type)) {
+      setError(MESSAGES.NOT_UPLOADABLE)
     } else if (file.size > MAX_PDF_BYTES) {
       setError(MESSAGES.TOO_LARGE)
     } else {
@@ -63,7 +67,7 @@ export default function AddPaperDialog({ open, onOpenChange, onAdded }: Props) {
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogTitle>논문 추가</DialogTitle>
-        <DialogDescription>arXiv 주소를 붙여 넣거나 PDF 파일을 올려요.</DialogDescription>
+        <DialogDescription>arXiv 주소를 붙여 넣거나 PDF·사진 파일을 올려요.</DialogDescription>
         <Tabs defaultValue="arxiv" onValueChange={() => setError(null)}>
           <TabsList className="w-full">
             <TabsTrigger value="arxiv">arXiv 링크</TabsTrigger>
@@ -95,10 +99,13 @@ export default function AddPaperDialog({ open, onOpenChange, onAdded }: Props) {
               onDragOver={(event) => event.preventDefault()}
               onDrop={drop}
             >
-              <span>PDF를 여기로 끌어다 놓거나 눌러서 고르기 (30MB까지)</span>
+              <span>PDF나 사진을 여기로 끌어다 놓거나 눌러서 고르기 (30MB까지)</span>
+              <span className="text-xs text-muted-foreground">
+                스캔본과 사진은 글자를 인식해서 읽어요. 틀린 글자가 있을 수 있어요.
+              </span>
               <input
                 type="file"
-                accept="application/pdf,.pdf"
+                accept="application/pdf,image/png,image/jpeg,image/webp,.pdf,.png,.jpg,.jpeg,.webp"
                 aria-label="PDF 파일 고르기"
                 className="max-w-full text-sm"
                 disabled={Boolean(busy)}

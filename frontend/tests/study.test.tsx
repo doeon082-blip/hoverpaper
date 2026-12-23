@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 
 import { ExplainPractice } from '@/components/ExplainPractice'
+import { ImportMarks } from '@/components/ImportMarks'
 import { api } from '@/lib/api'
 import { rehypeRefs } from '@/lib/rehypeRefs'
 import { recordReview, withoutUnsent } from '@/lib/review'
@@ -90,5 +91,20 @@ describe('설명 연습', () => {
     expect(screen.getByText(/믿지 말고 원문을 보세요/)).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: '본문에서 찾기' }))
     expect(show).toHaveBeenCalledWith('We freeze.')
+  })
+})
+
+describe('다른 앱 필기 가져오기', () => {
+  it('가져온 개수를 알리고, 주석이 없으면 이유를 말한다', async () => {
+    const send = vi.spyOn(api, 'importMarks').mockResolvedValue({ found: 2, imported: 2 })
+    render(<ImportMarks paperId="p" />)
+    const user = userEvent.setup()
+    const file = new File(['%PDF-'], 'noted.pdf', { type: 'application/pdf' })
+    await user.upload(screen.getByLabelText('필기한 PDF 고르기'), file)
+    expect(await screen.findByText('표시 2개를 가져왔어요.')).toBeInTheDocument()
+    expect(send).toHaveBeenCalledWith('p', file)
+    send.mockResolvedValue({ found: 0, imported: 0 })
+    await user.upload(screen.getByLabelText('필기한 PDF 고르기'), file)
+    expect(await screen.findByText(/주석을 찾지 못했어요/)).toBeInTheDocument()
   })
 })
