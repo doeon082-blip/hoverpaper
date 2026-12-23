@@ -2,7 +2,8 @@
 
 /** 모델이 베낄 때 바뀌기 쉬운 것(따옴표 모양, 대소문자)을 맞춘다. 글자 수는 그대로. */
 export function fold(text: string): string {
-  return text.replace(/[‘’]/g, "'").replace(/[“”]/g, '"').toLowerCase()
+  // 'İ'만은 소문자로 바꾸면 두 글자가 되어 뒤의 자리가 모두 밀린다.
+  return text.replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/İ/g, 'I').toLowerCase()
 }
 
 export function findTextRange(root: Node, quote: string): Range | null {

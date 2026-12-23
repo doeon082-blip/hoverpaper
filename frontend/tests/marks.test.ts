@@ -67,3 +67,9 @@ describe('근거 찾기', () => {
   })
 })
 
+
+it('소문자로 바꾸면 길어지는 글자(İ)가 앞에 있어도 자리가 밀리지 않는다', () => {
+  const root = document.createElement('div')
+  root.textContent = 'İİİ The Adapter is small.'
+  expect(findTextRange(root, 'the adapter is small')?.toString()).toBe('The Adapter is small')
+})
