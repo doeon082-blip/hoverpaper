@@ -1,7 +1,9 @@
 from collections.abc import Callable
 
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
+from app.config import Settings
 from app.services.translate import tighten
 
 
@@ -22,6 +24,20 @@ def test_tidy(make_client: Callable[..., TestClient]) -> None:
     assert response.json()["gist"]
     for bad in [{"text": ""}, {"text": "x" * 8001}, {}]:
         assert 400 <= client.post("/tidy", json=bad).status_code < 500
+
+
+def test_translation_counts_only_for_a_cloud_model(
+    make_client: Callable[..., TestClient], app: FastAPI, settings: Settings
+) -> None:
+    client = make_client()
+    settings.daily_llm_limit = 1
+    body = {"text": "Hello", "target": "ko"}
+    # 내 맥의 모델은 돈이 들지 않아 조각이 많아도 막지 않는다.
+    assert [client.post("/translate", json=body).status_code for _ in range(3)] == [200] * 3
+    app.state.llm.name = "gemini"
+    assert client.post("/translate", json=body).status_code == 200
+    again = client.post("/tidy", json={"text": "서류를 내세요."})
+    assert again.status_code == 429 and again.json()["detail"]["code"] == "DAILY_LIMIT"
 
 
 def test_tighten() -> None:
