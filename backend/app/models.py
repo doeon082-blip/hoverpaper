@@ -191,6 +191,18 @@ class Device(BaseModel):
     revoked_at: str | None = None
 
 
+class ExplainFeedback(BaseModel):
+    kind: Literal["good", "missing", "wrong"]
+    text: str
+    evidence: str = ""
+    evidence_ok: bool = False  # 근거 문장이 본문에 실제로 있는가
+
+
+class ExplainResult(BaseModel):
+    feedback: list[ExplainFeedback]
+    evidence: list[str]  # 본문에서 확인된 근거 문장들
+
+
 class StudyCard(BaseModel):
     """오늘 복습할 카드 한 장. front를 먼저 보여 주고 back은 누른 뒤에 연다."""
 

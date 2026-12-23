@@ -5,6 +5,7 @@ from pydantic import BaseModel, Field
 
 from app.deps import get_repo, get_user_id
 from app.models import (
+    ExplainResult,
     Grade,
     PhraseEntry,
     QuizItem,
@@ -17,6 +18,7 @@ from app.models import (
 )
 from app.repo.base import Repository
 from app.services import study
+from app.services.explain import ExplainService
 from app.services.readiness import ReadinessService
 from app.services.references import ReferenceService
 from app.services.search import search
@@ -91,6 +93,22 @@ async def reference(
 ) -> ReferenceOut:
     service: ReferenceService = request.app.state.references
     return await service.get(user_id, paper_id, n, summary=summary)
+
+
+class ExplainBody(BaseModel):
+    answer: str = Field(min_length=10, max_length=4000)
+
+
+@router.post("/papers/{paper_id}/sections/{idx}/explain")
+async def explain(
+    paper_id: str,
+    idx: int,
+    body: ExplainBody,
+    request: Request,
+    user_id: str = Depends(get_user_id),
+) -> ExplainResult:
+    service: ExplainService = request.app.state.explain
+    return await service.feedback(user_id, paper_id, idx, body.answer)
 
 
 @router.get("/search")

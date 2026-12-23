@@ -60,6 +60,14 @@ class FakeProvider:
                 {"name": term["term"], "weight": round(1 - i * 0.1, 1)}
                 for i, term in enumerate(_terms(section, 5))
             ]
+        if "feedback" in properties:
+            sentences = [m.group().strip() for m in _SENTENCE.finditer(section)]
+            answer["feedback"] = [
+                {"kind": kind, "text": f"가짜 피드백 {i + 1}", "evidence": sentence}
+                for i, (kind, sentence) in enumerate(
+                    zip(("good", "missing"), sentences, strict=False)
+                )
+            ]
         if "question" in properties:
             answer["question"] = "이 섹션의 핵심을 한 문장으로 말하면?"
         return answer

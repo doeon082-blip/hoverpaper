@@ -31,6 +31,7 @@ from app.routes import analyze, devices, export, health, papers, study, sync, te
 from app.security import NetworkGuard
 from app.services.analyze import Analyzer
 from app.services.backup import backup_loop
+from app.services.explain import ExplainService
 from app.services.papers import ArxivSource, PaperService
 from app.services.readiness import ReadinessService
 from app.services.references import ReferenceService
@@ -121,6 +122,7 @@ def create_app(
     )
     app.state.readiness = ReadinessService(app.state.repo, app.state.llm, settings.daily_llm_limit)
     app.state.references = ReferenceService(app.state.repo)
+    app.state.explain = ExplainService(app.state.repo, app.state.llm, settings.daily_llm_limit)
 
     # 나중에 더한 것이 바깥에서 먼저 돈다. CORS가 바깥이어야 거절 응답에도 헤더가 붙는다.
     app.add_middleware(NetworkGuard)
