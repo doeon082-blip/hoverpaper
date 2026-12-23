@@ -76,6 +76,12 @@ export const api = {
   removePaper: async (id: string) => {
     await rawRequest(`/papers/${encodeURIComponent(id)}`, { method: 'DELETE' })
   },
+  /** 새 APK 안내. 낼 것이 없으면 서버가 204를 준다. */
+  androidUpdate: async () => {
+    const response = await rawRequest('/updates/android.json')
+    if (response.status === 204) return null
+    return (await response.json()) as { version: string; url: string }
+  },
   addArxiv: (url: string) => request<Paper>('/papers', { method: 'POST', body: { url } }),
   uploadPdf: (file: File) => {
     const form = new FormData()

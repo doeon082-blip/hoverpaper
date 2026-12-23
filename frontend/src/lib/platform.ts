@@ -32,6 +32,7 @@ export function isTouchFirst(): boolean {
 /** 다른 앱에서 연 파일·공유한 링크를 받는다. 브라우저에는 그런 통로가 없다. */
 export async function connectNative(onItem: (item: Incoming) => void): Promise<() => void> {
   if (getPlatform() === 'tauri') return (await import('./native/tauri')).connect(onItem)
+  if (getPlatform() === 'capacitor') return (await import('./native/capacitor')).connect(onItem)
   return () => {}
 }
 
@@ -43,5 +44,6 @@ export interface AppUpdate {
 /** 새 버전이 있으면 설치 방법과 함께. 브라우저는 열 때마다 최신이라 항상 null. */
 export async function checkForUpdate(): Promise<AppUpdate | null> {
   if (getPlatform() === 'tauri') return (await import('./native/tauri')).checkUpdate()
+  if (getPlatform() === 'capacitor') return (await import('./native/capacitor')).checkUpdate()
   return null
 }

@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 
 import { describe, expect, it, vi } from 'vitest'
 
+import { MESSAGES } from '@/lib/messages'
 import { connect } from '@/lib/native/tauri'
 
 const opened: string[][] = [['/Users/a/Papers/attention.pdf'], []]
@@ -31,5 +32,88 @@ describe('데스크톱 파일 연결', () => {
     expect(conf.bundle.fileAssociations).toContainEqual(
       expect.objectContaining({ ext: ['pdf'], role: 'Viewer', rank: 'Alternate' }),
     )
+  })
+})
+
+const listeners: Record<string, (event: never) => void> = {}
+const deleted: string[] = []
+const read: string[] = []
+const sizes: Record<string, number> = {}
+const listen = vi.fn(async (name: string, handler: (event: never) => void) => {
+  listeners[name] = handler
+  return { remove: vi.fn() }
+})
+
+vi.mock('@capacitor/app', () => ({
+  App: {
+    addListener: (name: string, handler: (event: never) => void) => listen(name, handler),
+    getLaunchUrl: async () => ({ url: 'content://files/launch' }),
+    getInfo: async () => ({ version: '0.1.0' }),
+  },
+}))
+vi.mock('@capacitor/filesystem', () => ({
+  Filesystem: {
+    readFile: async ({ path }: { path: string }) => {
+      if (path === 'content://files/locked') throw new Error('denied')
+      read.push(path)
+      return { data: btoa('%PDF-1') }
+    },
+    stat: async ({ path }: { path: string }) => ({ name: 'Attention.pdf', size: sizes[path] ?? 6 }),
+    deleteFile: async ({ path }: { path: string }) => void deleted.push(path),
+  },
+}))
+vi.mock('@capgo/capacitor-share-target', () => ({
+  CapacitorShareTarget: {
+    addListener: (name: string, handler: (event: never) => void) => listen(name, handler),
+  },
+}))
+
+describe('안드로이드 열기·공유', () => {
+  it('앱으로 연 content 주소와 공유한 PDF·링크를 넘기고, 공유 사본만 지운다', async () => {
+    const { connect: connectAndroid } = await import('@/lib/native/capacitor')
+    const got = vi.fn()
+    await connectAndroid(got)
+    await vi.waitFor(() => expect(got).toHaveBeenCalledTimes(1))
+    expect(got.mock.calls[0][0]).toMatchObject({ kind: 'file', name: 'Attention.pdf' })
+    expect(new TextDecoder().decode(got.mock.calls[0][0].data as ArrayBuffer)).toBe('%PDF-1')
+
+    // 실행할 때의 주소가 이벤트로 한 번 더 와도 다시 열지 않는다.
+    listeners.appUrlOpen({ url: 'content://files/launch' } as never)
+    const copy = '/data/cache/shared_files/share-1.tmp'
+    listeners.shareReceived({ title: '', texts: [], files: [{ uri: copy, name: 'p' }] } as never)
+    await vi.waitFor(() => expect(got).toHaveBeenCalledTimes(2))
+    listeners.shareReceived({ title: '', texts: ['arxiv.org/abs/2106.09685'], files: [] } as never)
+    await vi.waitFor(() => expect(got).toHaveBeenCalledTimes(3))
+    expect(got.mock.calls[2][0]).toEqual({ kind: 'text', text: ' arxiv.org/abs/2106.09685' })
+    expect(deleted).toEqual([`file://${copy}`])
+    expect(read).toEqual(['content://files/launch', `file://${copy}`])
+
+    // 너무 큰 파일은 읽지 않고, 못 읽은 파일은 까닭을 알린다.
+    sizes['content://files/huge'] = 31 * 1024 * 1024
+    listeners.appUrlOpen({ url: 'content://files/huge' } as never)
+    await vi.waitFor(() => expect(got).toHaveBeenCalledTimes(4))
+    expect(got.mock.calls[3][0]).toEqual({ kind: 'error', message: MESSAGES.TOO_LARGE })
+    listeners.appUrlOpen({ url: 'content://files/locked' } as never)
+    await vi.waitFor(() => expect(got).toHaveBeenCalledTimes(5))
+    expect(got.mock.calls[4][0]).toMatchObject({ kind: 'error' })
+    expect(read).toHaveLength(2)
+  })
+
+  it('PDF 열기·공유를 등록하고, http 평문 통신은 debug 빌드에만 연다', () => {
+    const main = readFileSync('android/app/src/main/AndroidManifest.xml', 'utf8')
+    const filters = main.split('<intent-filter>').slice(1)
+    const has = (...words: string[]) => filters.some((f) => words.every((w) => f.includes(w)))
+    expect(has('action.VIEW', 'application/pdf', 'android:scheme="content"')).toBe(true)
+    expect(has('action.SEND', 'application/pdf', 'text/plain')).toBe(true)
+    expect(main).not.toContain('usesCleartextTraffic')
+    const debug = readFileSync('android/app/src/debug/AndroidManifest.xml', 'utf8')
+    expect(debug).toContain('android:usesCleartextTraffic="true"')
+  })
+
+  it('버전은 숫자로 비교한다', async () => {
+    const { isNewer } = await import('@/lib/version')
+    expect(isNewer('0.10.0', '0.9.9')).toBe(true)
+    expect(isNewer('1.0.0', '1.0.0')).toBe(false)
+    expect(isNewer('0.1.0', '1.0')).toBe(false)
   })
 })
