@@ -26,4 +26,5 @@ def test_tidy(make_client: Callable[..., TestClient]) -> None:
 
 def test_tighten() -> None:
     assert tighten("2027 년 2 월 26 일, 150 만 원") == "2027년 2월 26일, 150만 원"
+    assert tighten("2027년 1 학기") == "2027년 1학기"
     assert tighten("사과 3 개월치와 1 원자력") == "사과 3 개월치와 1 원자력"
