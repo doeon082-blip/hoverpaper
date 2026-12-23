@@ -18,3 +18,4 @@
 - 2026-12-23 · M6 · 명세 파일 구조에 없는 frontend 파일(lib/types·settings·messages 등, sync/status, hooks, pdf/words·path·textLayer)은 책임을 나누려고 더함. REPORT에 적는다.
 - 2026-12-23 · G1 · MinerU standard(VLM)는 블록 수식 76.7%로 basic과 같고 인라인만 45.4%(+1.7%p), 쪽당 1.39초 — 기본값은 basic 유지.
 - 2026-12-23 · G2 · 기본 모델 qwen3.5:9b — 순서상 처음 통과(gemma4:26b 미설치), 섹션당 32초로 31b(53초)보다 빠름
+- 2026-12-23 · M8 · /updates/*는 토큰 없이 받음 — 업데이터·브라우저가 토큰을 못 붙임(설치 파일은 비밀 아님, 사설망 규칙은 적용)
