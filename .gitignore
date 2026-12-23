@@ -8,6 +8,8 @@
 .claude/hooks/todo.log
 # 내 데이터와 빌드 결과
 data/
+# '설명 틀렸어' 신고 기록(내 읽기 기록이 담김)
+backend/eval/reported.jsonl
 node_modules/
 .venv/
 __pycache__/
