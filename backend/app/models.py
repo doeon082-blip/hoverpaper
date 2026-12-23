@@ -96,6 +96,7 @@ class VocabEntry(BaseModel):
     state: KnowState | None = None
     paper_count: int = 0
     paper_titles: list[str] = Field(default_factory=list)
+    key: str = ""  # 상태를 저장하는 정식 이름(약어 → 원어)
 
 
 class PhraseOut(BaseModel):
@@ -233,6 +234,7 @@ class StudyCard(BaseModel):
 
 class QuizItem(BaseModel):
     term: str
+    key: str = ""  # 상태·복습 기록을 남기는 정식 이름
     kind: TermKind
     choices: list[str]
     answer: int

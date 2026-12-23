@@ -76,6 +76,7 @@ def vocabulary(repo: Repository, user_id: str) -> list[VocabEntry]:
         entries.append(
             entry.model_copy(
                 update={
+                    "key": name,  # 해설이 약어만 썼어도 상태·복습은 정식 이름으로 잇는다.
                     "state": state.state if state else None,
                     "paper_count": len(seen),
                     "paper_titles": seen,
@@ -201,7 +202,7 @@ def _candidates(
     repo: Repository, user_id: str, history: dict[tuple[str, str], list[dict[str, Any]]]
 ) -> list[StudyCard]:
     """복습 대상: 헷갈려·몰라 용어, 모은 표현, 한 번이라도 틀린 질문."""
-    words = {e.term.lower(): e for e in vocabulary(repo, user_id)}
+    words = {e.key: e for e in vocabulary(repo, user_id)}
     mine = _my_papers(repo, user_id)
     # 카드의 링크와 제목은 같은 논문이어야 한다: 처음 본 곳 가운데 아직 목록에 있는 것.
     where: dict[str, tuple[Paper, int]] = {}
@@ -340,6 +341,7 @@ def quiz(repo: Repository, user_id: str, limit: int) -> list[QuizItem]:
         items.append(
             QuizItem(
                 term=entry.term,
+                key=entry.key,
                 kind=entry.kind,
                 choices=choices,
                 answer=choices.index(entry.short_def),

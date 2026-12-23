@@ -73,6 +73,8 @@ export interface SectionAnalysis {
 
 export interface VocabEntry {
   term: string
+  /** 상태를 저장하는 정식 이름(약어 → 원어). */
+  key?: string | null
   kind: TermKind
   short_def: string
   in_paper: string
@@ -137,6 +139,8 @@ export interface StudyCard {
 
 export interface QuizItem {
   term: string
+  /** 상태를 저장하는 정식 이름(약어 → 원어). */
+  key?: string | null
   kind: TermKind
   choices: string[]
   answer: number

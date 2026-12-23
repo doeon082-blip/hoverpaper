@@ -118,7 +118,8 @@ export default function VocabPage() {
   const { states, setState } = useTermStates()
   const vocab = useQuery({ queryKey: ['vocab'], queryFn: api.vocab, retry: false })
 
-  const stateOf = (entry: VocabEntry) => states.get(termKey(entry.term)) ?? entry.state
+  const nameOf = (entry: VocabEntry) => entry.key || termKey(entry.term)
+  const stateOf = (entry: VocabEntry) => states.get(nameOf(entry)) ?? entry.state
   const ofKind = (vocab.data ?? []).filter((entry) => entry.kind === kind)
   const needle = query.trim().toLowerCase()
   const rows = ofKind.filter(
@@ -221,8 +222,8 @@ export default function VocabPage() {
           <VocabRow
             key={`${entry.term}-${entry.kind}`}
             entry={entry}
-            state={states.get(termKey(entry.term)) ?? entry.state}
-            onState={(value) => void setState(entry.term, entry.kind, value)}
+            state={stateOf(entry)}
+            onState={(value) => void setState(nameOf(entry), entry.kind, value, entry.term)}
           />
         ))}
       </ul>

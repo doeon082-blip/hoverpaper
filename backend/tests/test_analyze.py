@@ -283,3 +283,21 @@ def test_abbreviation_shares_the_full_name_state(
     assert [t["key"] for t in terms] == ["low-rank adapter"] * 2
     cached = client.get(f"/papers/{paper_id}/sections/1/analysis").json()
     assert cached["terms"][0]["key"] == "low-rank adapter"
+
+
+def test_abbreviation_card_keeps_its_meaning(
+    settings: Settings, repo: SqliteRepository, tmp_path: Path
+) -> None:
+    """가장 최근 해설이 약어만 써도 단어장과 복습 카드는 원어의 상태·뜻과 이어진다."""
+    llm = ScriptedLLM(
+        _answer("small adapter", "Low-Rank adapter (LoRA)"), _answer("Other words", "LoRA")
+    )
+    client, paper_id = _client(settings, repo, tmp_path, llm), _paper(repo)
+    _analyze(client, paper_id)
+    _analyze(client, paper_id, idx=1)
+    state = {"term": "LoRA", "kind": "term", "state": "unknown"}
+    assert client.put("/terms/state", json=state).json()["term"] == "low-rank adapter"
+    entry = client.get("/terms/vocab").json()[0]
+    assert (entry["key"], entry["state"]) == ("low-rank adapter", "unknown")
+    card = client.get("/study/due").json()[0]
+    assert (card["term"], card["back"]) == ("low-rank adapter", "작은 덧붙임")

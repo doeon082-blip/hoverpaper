@@ -193,9 +193,10 @@ function Question({ item, onNext }: { item: QuizItem; onNext: () => void }) {
   const choose = (index: number) => {
     setPicked(index)
     const right = index === item.answer
-    void recordReview(item.term.toLowerCase(), item.kind, right ? 'good' : 'again')
+    const name = item.key || item.term.toLowerCase()
+    void recordReview(name, item.kind, right ? 'good' : 'again')
     // 틀린 낱말은 '헷갈려'로 옮겨 곧 다시 나오게 한다.
-    if (!right) void setState(item.term, item.kind, 'fuzzy')
+    if (!right) void setState(name, item.kind, 'fuzzy', item.term)
   }
   return (
     <Card className="space-y-2 p-4">
