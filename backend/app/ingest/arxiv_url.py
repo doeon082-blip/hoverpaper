@@ -4,12 +4,22 @@ import re
 from dataclasses import dataclass
 from urllib.parse import urlsplit
 
-_ALLOWED_HOSTS = {"arxiv.org", "www.arxiv.org", "export.arxiv.org", "browse.arxiv.org"}
 # 새 형식 2106.09685v2, 옛 형식 hep-th/9901001 또는 math.GT/0309136
 # re.ASCII: \d가 전각 숫자 같은 것까지 받지 않게.
 _NEW_ID = re.compile(r"(\d{2}(?:0[1-9]|1[0-2])\.\d{4,5})(v[1-9]\d{0,2})?", re.ASCII)
 _OLD_ID = re.compile(r"([a-z]+(?:-[a-z]+)?(?:\.[A-Z]{2})?/\d{7})(v[1-9]\d{0,2})?", re.ASCII)
-_PATH_PREFIXES = ("abs/", "pdf/", "html/", "format/")
+_ARXIV_PATHS = ("abs/", "pdf/", "html/", "format/")
+_ALPHAXIV_PATHS = ("abs/", "pdf/", "overview/")
+# 받는 호스트 → 번호 앞 경로. 다른 읽기 사이트의 링크도 번호만 뽑고, 그 주소로는 요청하지 않는다.
+_PATHS_BY_HOST = {
+    "arxiv.org": _ARXIV_PATHS,
+    "www.arxiv.org": _ARXIV_PATHS,
+    "export.arxiv.org": _ARXIV_PATHS,
+    "browse.arxiv.org": _ARXIV_PATHS,
+    "alphaxiv.org": _ALPHAXIV_PATHS,
+    "www.alphaxiv.org": _ALPHAXIV_PATHS,
+    "huggingface.co": ("papers/",),
+}
 
 
 @dataclass(frozen=True)
@@ -38,14 +48,15 @@ def parse_arxiv_url(url: str) -> ArxivId:
     if text.lower().startswith("arxiv:"):
         return _match_id(text[6:])
     # 'arxiv.org/abs/..'처럼 앞부분 없이 붙여 넣은 주소도 받는다.
-    if "://" not in text and not text.lower().startswith(tuple(f"{h}/" for h in _ALLOWED_HOSTS)):
+    if "://" not in text and not text.lower().startswith(tuple(f"{h}/" for h in _PATHS_BY_HOST)):
         return _match_id(text)
     parts = urlsplit(text if "://" in text else f"https://{text}")
-    if parts.scheme not in ("http", "https") or parts.netloc.lower() not in _ALLOWED_HOSTS:
+    prefixes = _PATHS_BY_HOST.get(parts.netloc.lower())
+    if parts.scheme not in ("http", "https") or prefixes is None:
         # netloc 전체를 비교하므로 user@host, 포트, 비슷한 도메인은 모두 걸러진다.
         raise ValueError("arxiv.org 링크만 넣을 수 있어요.")
     path = parts.path.lstrip("/")
-    for prefix in _PATH_PREFIXES:
+    for prefix in prefixes:
         if path.startswith(prefix):
             rest = path.removeprefix(prefix).rstrip("/")
             return _match_id(rest.removesuffix(".pdf"))

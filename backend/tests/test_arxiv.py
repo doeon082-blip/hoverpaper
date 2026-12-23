@@ -32,6 +32,11 @@ SAMPLE = (Path(__file__).parent / "fixtures" / "arxiv_sample.html").read_bytes()
         ("  2005.11401  ", "2005.11401"),
         ("https://arxiv.org/abs/cs/0112017", "cs/0112017"),
         ("https://arxiv.org/abs/2106.09685?context=cs#x", "2106.09685"),
+        # 화면이 받아 주는 다른 읽기 사이트의 논문 링크(번호만 뽑는다).
+        ("https://huggingface.co/papers/2106.09685", "2106.09685"),
+        ("huggingface.co/papers/2106.09685", "2106.09685"),
+        ("https://www.alphaxiv.org/abs/2106.09685v2", "2106.09685v2"),
+        ("alphaxiv.org/overview/2106.09685", "2106.09685"),
     ],
 )
 def test_url_table(text: str, expected: str) -> None:
@@ -48,6 +53,8 @@ def test_url_table(text: str, expected: str) -> None:
         "https://user@arxiv.org/abs/2106.09685",
         "https://arxiv.org:8080/abs/2106.09685",
         "file:///etc/passwd",
+        "https://huggingface.co/2106.09685",
+        "https://huggingface.co.evil.example/papers/2106.09685",
         "https://arxiv.org/abs/../../etc",
         "2106.０９６８５",  # 전각 숫자는 arXiv 번호가 아니다
     ],
