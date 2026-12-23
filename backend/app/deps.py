@@ -9,8 +9,6 @@ from app.config import Settings
 from app.models import AppError
 from app.repo.base import Repository
 
-SERVER_DEVICE_ID = "server"
-
 
 class AuthError(AppError):
     status = 401

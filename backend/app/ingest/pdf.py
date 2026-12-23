@@ -23,7 +23,6 @@ from app.ingest.types import BadPdfError, NoTextError, ParsedDocument
 
 logger = logging.getLogger(__name__)
 
-PARSERS = ("mineru", "mineru-vlm", "docling", "pypdfium2")
 DEFAULT_PARSER = "mineru"  # MinerU basic
 MINERU_LOCAL_HOME = Path(__file__).resolve().parents[3] / "data" / "mineru"
 MINERU_TIMEOUT = 3600

@@ -36,6 +36,7 @@ class Settings(BaseSettings):
     )
     daily_llm_limit: int = 200
     sqlite_path: str = "data/local.db"
+    # 클라우드 모드(M14)에서 올린 파일을 잠깐 두는 폴더. 로컬 모드의 원본은 papers_path.
     upload_dir: str = "data/uploads"
     web_dir: str = "../frontend/dist"  # 빌드된 화면. 없으면 API만 준다.
     pdf_parser: Literal["mineru", "mineru-vlm", "docling", "pypdfium2"] = "mineru"
@@ -66,10 +67,6 @@ class Settings(BaseSettings):
         return self.resolve(self.sqlite_path)
 
     @property
-    def upload_path(self) -> Path:
-        return self.resolve(self.upload_dir)
-
-    @property
     def web_path(self) -> Path:
         return self.resolve(self.web_dir)
 
@@ -90,12 +87,6 @@ class Settings(BaseSettings):
     @property
     def cors_origin_list(self) -> list[str]:
         return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
-
-    @property
-    def llm_model(self) -> str:
-        if self.llm_provider == "gemini":
-            return self.gemini_model
-        return "fake-1" if self.llm_provider == "fake" else self.ollama_model
 
 
 @lru_cache
