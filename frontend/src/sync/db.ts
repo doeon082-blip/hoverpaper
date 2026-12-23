@@ -1,0 +1,78 @@
+/** 이 기기의 저장소(IndexedDB). 쓰기는 항상 여기 먼저, 그다음 맥으로 보낸다. */
+
+import Dexie, { type EntityTable } from 'dexie'
+
+import type { Level, Paper, PaperSummary, SectionAnalysis, SyncRow, SyncTable } from '@/lib/types'
+
+export interface LocalRow {
+  table: SyncTable
+  key: string
+  paper_id: string
+  row: SyncRow
+}
+
+export interface OutboxEntry {
+  seq?: number
+  table: SyncTable
+  key: string
+  row: SyncRow
+}
+
+export interface PendingAnalysis {
+  key: string
+  paper_id: string
+  idx: number
+  level: Level
+}
+
+export interface CachedAnalysis {
+  key: string
+  analysis: SectionAnalysis
+}
+
+export interface Meta {
+  key: string
+  value: unknown
+}
+
+type Database = Dexie & {
+  rows: Dexie.Table<LocalRow, [string, string]>
+  outbox: EntityTable<OutboxEntry, 'seq'>
+  pending: EntityTable<PendingAnalysis, 'key'>
+  analyses: EntityTable<CachedAnalysis, 'key'>
+  papers: EntityTable<Paper, 'id'>
+  files: EntityTable<{ id: string; data: ArrayBuffer }, 'id'>
+  meta: EntityTable<Meta, 'key'>
+}
+
+export const db = new Dexie('hoverpaper') as Database
+db.version(1).stores({
+  rows: '[table+key], table, [table+paper_id]',
+  outbox: '++seq, [table+key]',
+  pending: 'key',
+  analyses: 'key',
+  papers: 'id',
+  files: 'id',
+  meta: 'key',
+})
+
+/** 서버의 자연 키(repo/base.py SYNC_TABLES)와 같은 규칙. */
+export function rowKey(table: SyncTable, row: Record<string, unknown>): string {
+  if (table === 'user_term_states') return `${String(row.term)}|${String(row.kind)}`
+  if (table === 'reading_progress') return `${String(row.paper_id)}|${String(row.section_idx)}`
+  if (table === 'reading_position') return String(row.paper_id)
+  return String(row.id)
+}
+
+export function analysisKey(paperId: string, idx: number, level: Level): string {
+  return `${paperId}:${idx}:${level}`
+}
+
+/** 라이브러리를 끊긴 상태에서도 보여 주려고 마지막 목록을 담아 둔다. */
+export async function cacheList(list: PaperSummary[]): Promise<void> {
+  await db.meta.put({ key: 'library', value: list })
+}
+
+export async function cachedList(): Promise<PaperSummary[] | undefined> {
+  return (await db.meta.get('library'))?.value as PaperSummary[] | undefined
+}

@@ -1,0 +1,113 @@
+/** 백엔드 호출은 전부 여기서(동기화는 sync/engine.ts). 컴포넌트는 fetch를 직접 부르지 않는다. */
+
+import { ApiError } from './apiError'
+import { deviceId } from './device'
+import { MESSAGES } from './messages'
+import { defaultServerUrl } from './platform'
+import { getSettings } from './settings'
+import type { Device, Health, Level, Paper, PaperSummary, SectionAnalysis, VocabEntry } from './types'
+
+export { ApiError }
+
+export function serverUrl(): string {
+  return (getSettings().serverUrl || defaultServerUrl()).replace(/\/+$/, '')
+}
+
+export function authHeaders(): Record<string, string> {
+  const headers: Record<string, string> = { 'X-Device-Id': deviceId() }
+  const token = getSettings().token
+  if (token) headers.Authorization = `Bearer ${token}`
+  return headers
+}
+
+interface RequestOptions {
+  method?: string
+  body?: unknown
+  signal?: AbortSignal
+}
+
+export async function rawRequest(path: string, options: RequestOptions = {}): Promise<Response> {
+  const headers = authHeaders()
+  let body: BodyInit | undefined
+  if (options.body instanceof FormData) body = options.body
+  else if (options.body !== undefined) {
+    headers['Content-Type'] = 'application/json'
+    body = JSON.stringify(options.body)
+  }
+  let response: Response
+  try {
+    response = await fetch(`${serverUrl()}${path}`, {
+      method: options.method ?? 'GET',
+      headers,
+      body,
+      signal: options.signal,
+    })
+  } catch (error) {
+    if (error instanceof DOMException && error.name === 'AbortError') throw error
+    throw new ApiError(0, 'OFFLINE', MESSAGES.OFFLINE)
+  }
+  if (!response.ok) {
+    let code = 'UNKNOWN'
+    let message = ''
+    try {
+      const detail = ((await response.json()) as { detail?: { code?: string; message?: string } })
+        .detail
+      code = detail?.code ?? code
+      message = detail?.message ?? ''
+    } catch {
+      // 본문이 JSON이 아니면 기본 문구.
+    }
+    throw new ApiError(response.status, code, message || MESSAGES[code] || MESSAGES.UNKNOWN)
+  }
+  return response
+}
+
+async function request<T>(path: string, options?: RequestOptions): Promise<T> {
+  return (await (await rawRequest(path, options)).json()) as T
+}
+
+export const api = {
+  health: () => request<Health>('/health'),
+  listPapers: () => request<PaperSummary[]>('/papers'),
+  getPaper: (id: string) => request<Paper>(`/papers/${encodeURIComponent(id)}`),
+  addArxiv: (url: string) => request<Paper>('/papers', { method: 'POST', body: { url } }),
+  uploadPdf: (file: File) => {
+    const form = new FormData()
+    form.append('file', file)
+    return request<Paper>('/papers/upload', { method: 'POST', body: form })
+  },
+  paperFile: async (id: string) =>
+    (await rawRequest(`/papers/${encodeURIComponent(id)}/file`)).arrayBuffer(),
+  analyze: (id: string, idx: number, level: Level, force = false, signal?: AbortSignal) =>
+    request<SectionAnalysis>(`/papers/${encodeURIComponent(id)}/sections/${idx}/analyze`, {
+      method: 'POST',
+      body: { level, force },
+      signal,
+    }),
+  cachedAnalysis: (id: string, idx: number, level: Level) =>
+    request<SectionAnalysis>(
+      `/papers/${encodeURIComponent(id)}/sections/${idx}/analysis?level=${level}`,
+    ),
+  report: (body: { paper_id: string; idx: number; term: string; level: Level; reason?: string }) =>
+    request<{ ok: boolean }>('/reports', { method: 'POST', body }),
+  vocab: () => request<VocabEntry[]>('/terms/vocab'),
+  pair: (code: string, name: string) =>
+    request<{ token: string; device_id: string }>('/pair', { method: 'POST', body: { code, name } }),
+  pairingCode: () =>
+    request<{ code: string; expires_at: string; urls: string[] }>('/devices/pairing-code', {
+      method: 'POST',
+    }),
+  devices: () => request<Device[]>('/devices'),
+  revokeDevice: (id: string) =>
+    request<{ ok: boolean }>(`/devices/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+  remoteAccess: () => request<{ enabled: boolean }>('/remote-access'),
+  setRemoteAccess: (enabled: boolean) =>
+    request<{ enabled: boolean }>('/remote-access', { method: 'PUT', body: { enabled } }),
+  exportFile: async (format: 'md' | 'csv' | 'anki' | 'json') =>
+    (await rawRequest(`/export?format=${format}`)).blob(),
+  importJson: (data: unknown) =>
+    request<{ papers: number; rows: number; skipped: number }>('/import', {
+      method: 'POST',
+      body: data,
+    }),
+}
