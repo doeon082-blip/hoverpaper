@@ -14,6 +14,7 @@
     "e2e:lan": "playwright test -c playwright.lan.config.ts",
     "build:demo": "tsc -b && VITE_APP_MODE=demo VITE_API_BASE_URL= vite build --base ./ --outDir dist-demo",
     "e2e:demo": "playwright test -c playwright.demo.config.ts",
+    "build:wasm": "cargo build --release --target wasm32-unknown-unknown --manifest-path scan-core/Cargo.toml && cp scan-core/target/wasm32-unknown-unknown/release/scan_core.wasm src/lib/scan/scan.wasm",
     "check-bundle": "node ../scripts/check-bundle.mjs"
   },
   "dependencies": {

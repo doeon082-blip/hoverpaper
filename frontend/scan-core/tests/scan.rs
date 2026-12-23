@@ -1,0 +1,37 @@
+use scan_core::{scan, to_json};
+
+const NOTICE: &str = "1 장학금 안내\n장학금 신청 서류는 2026년 3월 5일까지 제출해야 합니다.\n지원 금액은 1,200,000원이고 장학금 선발은 December 31, 2026에 끝납니다.\n장학금 신청 방법은 학과 사무실에 문의하면 됩니다. 버전 3.14 는 그대로.\n";
+
+#[test]
+fn 서류에서_할일_날짜_금액_차례를_뽑는다() {
+    let r = scan(NOTICE);
+    assert_eq!(r.outline, ["1 장학금 안내"]);
+    assert_eq!(r.dates, ["2026년 3월 5일", "December 31, 2026"]);
+    assert_eq!(r.money, ["1,200,000원"]);
+    assert!(r.todos.iter().any(|s| s.contains("제출해야")));
+    assert_eq!(r.keywords[0].0, "장학금");
+    assert!(!r.summary.iter().chain(&r.todos).any(|s| s == "1 장학금 안내"), "제목은 문장이 아니다");
+    assert!(r.minutes >= 1);
+    assert!(r.summary.iter().all(|s| NOTICE.contains(s.as_str())), "원문에 없는 문장을 만들지 않는다");
+    assert!(!r.summary.iter().any(|s| s == "버전 3."), "숫자 가운데서 끊지 않는다");
+}
+
+#[test]
+fn 빈_글과_이상한_글에도_멈추지_않는다() {
+    assert_eq!(scan("").minutes, 0);
+    let pieces = ["", " ", "\n", ".", "1", "2026", "-", "년", "월", "일", "원", "$", "만", ",", "\"", "\\", "\u{0}", "😀", "가", "a", "#", "December ", "제1조"];
+    // 정해진 순서의 가짜 난수로 조각을 섞는다(같은 입력이 다시 나온다).
+    let mut seed: u64 = 7;
+    for _ in 0..3000 {
+        let mut text = String::new();
+        for _ in 0..40 {
+            seed = seed.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1);
+            text.push_str(pieces[(seed >> 33) as usize % pieces.len()]);
+        }
+        let out = to_json(&scan(&text));
+        assert!(out.starts_with('{') && out.ends_with('}'), "{text:?}");
+        assert!(!out.chars().any(|c| (c as u32) < 0x20), "{text:?}");
+    }
+    let long = "word ".repeat(200_000);
+    assert!(scan(&long).summary.iter().all(|s| s.chars().count() <= 401));
+}

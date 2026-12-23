@@ -39,6 +39,12 @@ jobs:
         working-directory: backend
       - run: npm ci && npx playwright install --with-deps chromium && npx playwright test
         working-directory: frontend
+  scan-core:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: cargo test
+        working-directory: frontend/scan-core
   secrets:
     runs-on: ubuntu-latest
     steps:

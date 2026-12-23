@@ -24,6 +24,7 @@ import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Textarea } from '@/components/ui/textarea'
 import { Toggle } from '@/components/ui/toggle'
+import { WholePaper } from '@/components/WholePaper'
 import { useAnalysis, type AnalysisState } from '@/hooks/useAnalysis'
 import { usePaper } from '@/hooks/usePaper'
 import { useReadingPlace } from '@/hooks/useReadingPlace'
@@ -489,6 +490,12 @@ function Reader({ paper }: { paper: Paper }) {
             (paper.source_kind === 'arxiv' || paper.references.length > 0) && (
               <ReadinessBox paperId={paper.id} />
             )}
+          <WholePaper
+            key={paper.id}
+            paper={paper}
+            canAnalyze={!DEMO && !isLocalId(paper.id)}
+            analyze={state.prefetch}
+          />
           <Tabs value={view} onValueChange={(value) => setView(value as 'text' | 'pdf')}>
             <div
               className={`mb-3 flex flex-wrap items-center gap-2 ${view === 'pdf' ? 'sticky top-0 z-20 bg-background py-2' : ''}`}
@@ -528,7 +535,7 @@ function Reader({ paper }: { paper: Paper }) {
               </Suspense>
             </TabsContent>
             <TabsContent value="text">
-              <article ref={article} className="mx-auto max-w-[72ch]">
+              <article ref={article} className="mx-auto max-w-(--reader-width,72ch)">
                 <SelectionBar root={article} touch={touch} onPick={(c) => void markSelection(c)} />
                 {analysis?.question && (
                   <details className="mb-3 rounded-lg border p-3 text-sm">

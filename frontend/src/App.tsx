@@ -1,7 +1,7 @@
 /** 앱의 뿌리: 라우터, 위쪽 막대, 동기화 시작, 알림. 무거운 화면은 필요할 때 불러온다. */
 
 import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query'
-import { BookA, Gamepad2, RotateCcw, Settings } from 'lucide-react'
+import { BookA, FileSearch, Gamepad2, RotateCcw, Settings } from 'lucide-react'
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { BrowserRouter, HashRouter, Link, NavLink, Route, Routes } from 'react-router-dom'
 
@@ -21,6 +21,7 @@ const ReaderPage = lazy(() => import('@/pages/ReaderPage'))
 const VocabPage = lazy(() => import('@/pages/VocabPage'))
 const ReviewPage = lazy(() => import('@/pages/ReviewPage'))
 const PlayPage = lazy(() => import('@/pages/PlayPage'))
+const ScanPage = lazy(() => import('@/pages/ScanPage'))
 const SettingsSheet = lazy(() => import('@/components/SettingsSheet'))
 const Toaster = lazy(() => import('sonner').then((m) => ({ default: m.Toaster })))
 
@@ -72,6 +73,7 @@ function Shell() {
         <nav aria-label="메뉴" className="order-last flex w-full justify-around sm:order-none sm:w-auto">
         {(
           [
+            ['/scan', '서류', FileSearch],
             ['/play', '놀이', Gamepad2],
             ['/review', '복습', RotateCcw],
             ['/vocab', '단어장', BookA],
@@ -114,6 +116,7 @@ function Shell() {
           <Route path="/vocab" element={<VocabPage />} />
           <Route path="/review" element={<ReviewPage />} />
           <Route path="/play" element={<PlayPage />} />
+          <Route path="/scan" element={<ScanPage />} />
           <Route path="*" element={<LibraryPage />} />
         </Routes>
         {settingsOpen && <SettingsSheet open onOpenChange={setSettingsOpen} />}

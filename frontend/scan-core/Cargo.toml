@@ -1,0 +1,16 @@
+# 문서 훑기 엔진. 외부 의존성 없이 wasm 하나로 빌드해 브라우저 안에서 돈다.
+[package]
+name = "scan-core"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[profile.release]
+opt-level = "z"
+lto = true
+strip = true
+panic = "abort"
+
+[workspace]
