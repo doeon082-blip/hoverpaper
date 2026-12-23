@@ -55,6 +55,11 @@ class FakeProvider:
             answer["phrases"] = [
                 {"phrase": "we show that", "meaning": "~임을 보인다", "example": None}
             ]
+        if "concepts" in properties:
+            answer["concepts"] = [
+                {"name": term["term"], "weight": round(1 - i * 0.1, 1)}
+                for i, term in enumerate(_terms(section, 5))
+            ]
         if "question" in properties:
             answer["question"] = "이 섹션의 핵심을 한 문장으로 말하면?"
         return answer

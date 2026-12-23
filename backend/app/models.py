@@ -10,6 +10,7 @@ Level = Literal["easy", "normal", "deep"]
 Grade = Literal["again", "hard", "good"]
 SourceKind = Literal["arxiv", "pdf"]
 StateSource = Literal["button", "pen"]
+ReviewKind = Literal["term", "english", "phrase", "question"]
 
 
 class Section(BaseModel):
@@ -97,6 +98,15 @@ class PhraseOut(BaseModel):
     example: str | None = None
 
 
+class RecallNote(BaseModel):
+    """다른 논문에서 헷갈렸던 낱말이 이 섹션에도 나옴."""
+
+    term: str
+    state: KnowState
+    paper_id: str
+    paper_title: str
+
+
 class SectionAnalysis(BaseModel):
     paper_id: str
     idx: int
@@ -109,6 +119,7 @@ class SectionAnalysis(BaseModel):
     terms: list[TermOut]
     phrases: list[PhraseOut] = Field(default_factory=list)
     question: str | None = None
+    recall: list[RecallNote] = Field(default_factory=list)
 
 
 class TermState(BaseModel):
@@ -178,6 +189,71 @@ class Device(BaseModel):
     created_at: str
     last_seen_at: str | None = None
     revoked_at: str | None = None
+
+
+class StudyCard(BaseModel):
+    """오늘 복습할 카드 한 장. front를 먼저 보여 주고 back은 누른 뒤에 연다."""
+
+    term: str  # 복습 기록에 남기는 열쇠(질문 카드는 q:<논문>:<섹션>)
+    kind: ReviewKind
+    front: str
+    back: str = ""
+    detail: str = ""
+    paper_id: str | None = None
+    paper_title: str = ""
+    section_idx: int | None = None
+    wrong_answer: str | None = None
+    due_at: str | None = None
+
+
+class QuizItem(BaseModel):
+    term: str
+    kind: TermKind
+    choices: list[str]
+    answer: int
+    paper_title: str
+
+
+class StudyStats(BaseModel):
+    """복습 화면 위의 숫자. 아직 기록이 없으면 None."""
+
+    question_accuracy: float | None
+    days_to_known: float | None
+    retention: float | None
+    streak: int
+    sections_today: int
+
+
+class PhraseEntry(BaseModel):
+    id: str
+    phrase: str
+    meaning: str
+    example: str | None = None
+    paper_id: str | None = None
+    paper_title: str = ""
+
+
+class Readiness(BaseModel):
+    percent: int
+    first_concepts: list[str]
+
+
+class SearchHit(BaseModel):
+    kind: Literal["highlight", "note", "term", "phrase"]
+    ref_id: str
+    paper_id: str
+    paper_title: str
+    text: str
+    section_idx: int | None = None
+    page: int | None = None
+
+
+class ReferenceOut(BaseModel):
+    n: int
+    text: str
+    title: str | None = None
+    abstract: str | None = None
+    note: str | None = None
 
 
 class AppError(Exception):
