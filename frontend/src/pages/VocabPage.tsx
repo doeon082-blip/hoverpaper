@@ -17,6 +17,7 @@ import { copyText } from '@/lib/clipboard'
 import { termKey } from '@/lib/highlight'
 import { STATE_LABEL } from '@/lib/labels'
 import { errorMessage } from '@/lib/messages'
+import { canPrint } from '@/lib/platform'
 import { speak } from '@/lib/speak'
 import type { KnowState, TermKind, VocabEntry } from '@/lib/types'
 
@@ -150,12 +151,16 @@ export default function VocabPage() {
           <span className="hp-marker">단어장</span>
         </h2>
         <div className="flex flex-wrap gap-1.5">
-          <Button variant="outline" size="sm" onClick={() => print(false)}>
-            인쇄·PDF
-          </Button>
-          <Button variant="outline" size="sm" onClick={() => print(true)}>
-            뜻 가리고 인쇄
-          </Button>
+          {canPrint() && (
+            <>
+              <Button variant="outline" size="sm" onClick={() => print(false)}>
+                인쇄·PDF
+              </Button>
+              <Button variant="outline" size="sm" onClick={() => print(true)}>
+                뜻 가리고 인쇄
+              </Button>
+            </>
+          )}
           <Button variant="outline" size="sm" onClick={() => void copyMarkdown()}>
             노션용 마크다운 복사
           </Button>

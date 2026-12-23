@@ -9,6 +9,7 @@ import { Translation } from '@/components/Translation'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { DocumentError, readDocument } from '@/lib/documents'
+import { canPrint } from '@/lib/platform'
 import { MAX_SCAN_CHARS, scanText, type ScanReport } from '@/lib/scan'
 import { speak } from '@/lib/speak'
 
@@ -148,9 +149,11 @@ export default function ScanPage() {
                 caption="중요한 문장 듣기"
               />
             )}
-            <Button size="sm" variant="outline" onClick={() => window.print()}>
-              결과 인쇄·PDF
-            </Button>
+            {canPrint() && (
+              <Button size="sm" variant="outline" onClick={() => window.print()}>
+                결과 인쇄·PDF
+              </Button>
+            )}
           </div>
           <div className="hp-result space-y-3">
             <Tidy key={`tidy-${report.turn}`} text={report.body} />

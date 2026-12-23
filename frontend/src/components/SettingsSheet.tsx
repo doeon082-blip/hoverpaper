@@ -15,7 +15,7 @@ import { api, serverUrl } from '@/lib/api'
 import { isLoopbackUrl, isPlainRemote, withScheme } from '@/lib/network'
 import { LEVEL_LABEL } from '@/lib/labels'
 import { errorMessage } from '@/lib/messages'
-import { checkForUpdate, DEMO, getPlatform, type AppUpdate } from '@/lib/platform'
+import { canUpdate, checkForUpdate, DEMO, saveFile, type AppUpdate } from '@/lib/platform'
 import { resetLookSettings, updateSettings, useSettings } from '@/lib/settings'
 import { MODE_OPTIONS } from '@/lib/themes'
 import type { Level } from '@/lib/types'
@@ -58,14 +58,6 @@ function UpdateCheck() {
       )}
     </div>
   )
-}
-
-function save(blob: Blob, name: string): void {
-  const link = document.createElement('a')
-  link.href = URL.createObjectURL(blob)
-  link.download = name
-  link.click()
-  URL.revokeObjectURL(link.href)
 }
 
 function Choice<T extends string>({
@@ -243,7 +235,8 @@ export default function SettingsSheet({
   const exportAs = async (format: 'md' | 'csv' | 'anki' | 'json') => {
     const extension = { md: 'md', csv: 'csv', anki: 'txt', json: 'json' }[format]
     try {
-      save(await api.exportFile(format), `hoverpaper.${extension}`)
+      const saved = await saveFile(await api.exportFile(format), `hoverpaper.${extension}`)
+      if (saved) toast(saved)
     } catch (error) {
       toast(errorMessage(error))
     }
@@ -353,7 +346,7 @@ export default function SettingsSheet({
               화면 설정 처음으로
             </Button>
           </div>
-          {getPlatform() !== 'web' && <UpdateCheck />}
+          {canUpdate() && <UpdateCheck />}
           <p>
             분석 모델:{' '}
             {health.data ? `${health.data.model} (${health.data.llm_provider})` : '확인할 수 없음'}

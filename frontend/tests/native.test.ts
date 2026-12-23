@@ -39,6 +39,7 @@ const listeners: Record<string, (event: never) => void> = {}
 const deleted: string[] = []
 const read: string[] = []
 const sizes: Record<string, number> = {}
+const written: Record<string, unknown>[] = []
 const listen = vi.fn(async (name: string, handler: (event: never) => void) => {
   listeners[name] = handler
   return { remove: vi.fn() }
@@ -60,7 +61,10 @@ vi.mock('@capacitor/filesystem', () => ({
     },
     stat: async ({ path }: { path: string }) => ({ name: 'Attention.pdf', size: sizes[path] ?? 6 }),
     deleteFile: async ({ path }: { path: string }) => void deleted.push(path),
+    writeFile: async (options: Record<string, unknown>) => void written.push(options),
   },
+  Directory: { Documents: 'DOCUMENTS' },
+  Encoding: { UTF8: 'utf8' },
 }))
 vi.mock('@capgo/capacitor-share-target', () => ({
   CapacitorShareTarget: {
@@ -108,6 +112,18 @@ describe('안드로이드 열기·공유', () => {
     expect(main).not.toContain('usesCleartextTraffic')
     const debug = readFileSync('android/app/src/debug/AndroidManifest.xml', 'utf8')
     expect(debug).toContain('android:usesCleartextTraffic="true"')
+  })
+
+  it('내보낸 파일은 문서/HoverPaper에 이름이 겹치지 않게 쓴다', async () => {
+    const { saveFile } = await import('@/lib/native/capacitor')
+    const blob = { text: async () => '# 단어' } as Blob
+    const message = await saveFile(blob, 'hoverpaper.md')
+    const file = written[0].path as string
+    expect(file).toMatch(/^HoverPaper\/hoverpaper-\d{14}\.md$/)
+    expect(written[0]).toMatchObject({ data: '# 단어', directory: 'DOCUMENTS', encoding: 'utf8', recursive: true })
+    expect(message).toContain(file.split('/')[1])
+    const main = readFileSync('android/app/src/main/AndroidManifest.xml', 'utf8')
+    expect(main).toContain('android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29"')
   })
 
   it('버전은 숫자로 비교한다', async () => {

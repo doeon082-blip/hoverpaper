@@ -53,6 +53,26 @@ export async function connectNative(onItem: (item: Incoming) => void): Promise<(
   return () => {}
 }
 
+/** 파일을 저장하고 어디 뒀는지 알려 준다. 브라우저는 내려받기 표시가 있어 알림이 없다(null). */
+export async function saveFile(blob: Blob, name: string): Promise<string | null> {
+  // 안드로이드 WebView는 링크 내려받기가 안 돼서 앱이 직접 쓴다.
+  if (getPlatform() === 'capacitor') return (await import('./native/capacitor')).saveFile(blob, name)
+  const link = document.createElement('a')
+  link.href = URL.createObjectURL(blob)
+  link.download = name
+  link.click()
+  // 바로 지우면 일부 브라우저는 내려받기를 놓친다.
+  setTimeout(() => URL.revokeObjectURL(link.href), 60_000)
+  // 데스크톱 앱은 Rust(lib.rs)에서 다운로드 폴더에 받는다.
+  return getPlatform() === 'tauri' ? `다운로드 폴더에 ${name} 파일로 저장했어요.` : null
+}
+
+/** 안드로이드 WebView는 window.print가 아무 일도 하지 않는다. */
+export const canPrint = (): boolean => getPlatform() !== 'capacitor'
+
+/** 설치판만 새 버전을 확인한다. 브라우저는 열 때마다 최신이다. */
+export const canUpdate = (): boolean => getPlatform() !== 'web'
+
 /** 안드로이드 앱의 WebView에는 음성 합성이 없어 네이티브 플러그인을 쓴다. 그 밖에는 null(브라우저 음성). */
 export function nativeSpeech(): (() => Promise<typeof import('./native/speech')>) | null {
   return getPlatform() === 'capacitor' ? () => import('./native/speech') : null

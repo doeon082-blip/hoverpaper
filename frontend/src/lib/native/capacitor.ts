@@ -1,7 +1,7 @@
 /** 안드로이드: 파일 앱의 "앱으로 열기"(VIEW)와 "공유"(SEND)로 들어온 PDF·링크. */
 
 import { App } from '@capacitor/app'
-import { Filesystem } from '@capacitor/filesystem'
+import { Directory, Encoding, Filesystem } from '@capacitor/filesystem'
 import { CapacitorShareTarget } from '@capgo/capacitor-share-target'
 
 import { api } from '@/lib/api'
@@ -10,6 +10,21 @@ import type { Incoming } from '@/lib/incoming'
 import { MESSAGES } from '@/lib/messages'
 import type { AppUpdate } from '@/lib/platform'
 import { isNewer } from '@/lib/version'
+
+/** 문서/HoverPaper에 쓴다. 앞서 내보낸 것과 겹치지 않게 시각을 붙인다(내보내는 것은 모두 글). */
+export async function saveFile(blob: Blob, name: string): Promise<string> {
+  const dot = name.lastIndexOf('.')
+  const stamp = new Date().toISOString().replace(/\D/g, '').slice(0, 14)
+  const file = `${name.slice(0, dot)}-${stamp}${name.slice(dot)}`
+  await Filesystem.writeFile({
+    path: `HoverPaper/${file}`,
+    data: await blob.text(),
+    directory: Directory.Documents,
+    encoding: Encoding.UTF8,
+    recursive: true,
+  })
+  return `문서 › HoverPaper 폴더에 ${file} 파일로 저장했어요.`
+}
 
 /** content 주소는 나중에 권한이 없어질 수 있어 받자마자 내용을 읽는다. */
 async function readFile(uri: string): Promise<ArrayBuffer> {

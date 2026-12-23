@@ -99,6 +99,17 @@ pub fn run() {
         .manage(Opened::default())
         .invoke_handler(tauri::generate_handler![take_opened_files, read_pdf])
         .setup(|app| {
+            // 창은 여기서 만든다: 다운로드 처리기가 없으면 맥 웹뷰가 내보내기 저장을 취소한다.
+            let window = app
+                .config()
+                .app
+                .windows
+                .first()
+                .cloned()
+                .ok_or("창 설정이 없어요")?;
+            tauri::WebviewWindowBuilder::from_config(app.handle(), &window)?
+                .on_download(|_, _| true) // 저장 위치는 다운로드 폴더(같은 이름이면 번호를 붙임).
+                .build()?;
             let args: Vec<String> = std::env::args().collect();
             let cwd = std::env::current_dir().unwrap_or_default();
             remember(app.handle(), from_args(&args, &cwd));
