@@ -7,3 +7,8 @@ export function uuidv7(now: number = Date.now()): string {
   const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('')
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`
 }
+
+/** 맥이 꺼진 동안 이 기기에서만 만든 논문 번호. 올리면 서버 번호로 바뀐다. */
+export function isLocalId(id: unknown): boolean {
+  return typeof id === 'string' && id.startsWith('local-')
+}

@@ -26,6 +26,7 @@ import { useTermStates } from '@/hooks/useTermStates'
 import { useUndoStack } from '@/hooks/useUndoStack'
 import { api } from '@/lib/api'
 import { termKey } from '@/lib/highlight'
+import { isLocalId } from '@/lib/id'
 import { STATE_LABEL, type HighlightColor } from '@/lib/labels'
 import { listMarks, plainPart, type Mark } from '@/lib/marks'
 import { errorMessage } from '@/lib/messages'
@@ -157,7 +158,8 @@ function Reader({ paper }: { paper: Paper }) {
   const state = useAnalysis(paper.id, idx, settings.level, section?.analyzed ?? false, announce)
   const { states, hidden, setState } = useTermStates()
   const history = useUndoStack()
-  const [view, setView] = useState<'text' | 'pdf'>('text')
+  // 맥에 못 올린 PDF는 본문이 없으니 원본부터.
+  const [view, setView] = useState<'text' | 'pdf'>(isLocalId(paper.id) ? 'pdf' : 'text')
   const [tool, setTool] = useState<Tool>('read')
   const [color, setColor] = useState<HighlightColor>('yellow')
   const [selected, setSelected] = useState<Term | null>(null)

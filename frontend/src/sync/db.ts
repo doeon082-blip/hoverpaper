@@ -43,6 +43,8 @@ type Database = Dexie & {
   papers: EntityTable<Paper, 'id'>
   files: EntityTable<{ id: string; data: ArrayBuffer }, 'id'>
   meta: EntityTable<Meta, 'key'>
+  /** 맥에 아직 못 올린 PDF. */
+  uploads: EntityTable<{ id: string; name: string; data: ArrayBuffer }, 'id'>
 }
 
 export const db = new Dexie('hoverpaper') as Database
@@ -55,6 +57,7 @@ db.version(1).stores({
   files: 'id',
   meta: 'key',
 })
+db.version(2).stores({ uploads: 'id' })
 
 /** 서버의 자연 키(repo/base.py SYNC_TABLES)와 같은 규칙. */
 export function rowKey(table: SyncTable, row: Record<string, unknown>): string {
@@ -68,13 +71,30 @@ export function analysisKey(paperId: string, idx: number, level: Level): string 
   return `${paperId}:${idx}:${level}`
 }
 
-/** 라이브러리를 끊긴 상태에서도 보여 주려고 마지막 목록을 담아 둔다. */
 /** 목록에서 뺀 논문의 본문·원본 사본을 이 기기에서 치운다. 표시는 남긴다. */
 export async function forgetPaper(id: string): Promise<void> {
   await db.papers.delete(id)
   await db.files.delete(id)
+  await db.uploads.delete(id)
 }
 
+/** 아직 맥에 못 올린 PDF를 라이브러리 카드 모양으로. */
+export async function localSummaries(): Promise<PaperSummary[]> {
+  const waiting = await db.uploads.toArray()
+  return waiting.map((item) => ({
+    id: item.id,
+    source_kind: 'pdf',
+    source_ref: item.name,
+    title: item.name.replace(/\.pdf$/i, ''),
+    authors: ['맥에 올리기 대기'],
+    section_count: 1,
+    read_count: 0,
+    added_at: new Date().toISOString(),
+    last_read_at: null,
+  }))
+}
+
+/** 라이브러리를 끊긴 상태에서도 보여 주려고 마지막 목록을 담아 둔다. */
 export async function cacheList(list: PaperSummary[]): Promise<void> {
   await db.meta.put({ key: 'library', value: list })
 }

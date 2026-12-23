@@ -10,21 +10,25 @@ import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { api, ApiError } from '@/lib/api'
 import { SAMPLES } from '@/lib/arxiv'
+import { isLocalId } from '@/lib/id'
 import { errorMessage } from '@/lib/messages'
 import type { PaperSummary } from '@/lib/types'
 
 const AddPaperDialog = lazy(() => import('@/components/AddPaperDialog'))
 
-/** 맥이 꺼져 있으면 마지막으로 받은 목록을 보여 준다. */
+/** 맥이 꺼져 있으면 마지막으로 받은 목록을 보여 준다. 아직 못 올린 PDF는 항상 맨 앞에. */
 async function loadLibrary(): Promise<PaperSummary[]> {
   try {
     const list = await api.listPapers()
-    void import('@/sync/db').then((m) => m.cacheList(list))
-    return list
+    const store = await import('@/sync/db')
+    void store.cacheList(list)
+    return [...(await store.localSummaries()), ...list]
   } catch (error) {
     if (error instanceof ApiError && error.code === 'OFFLINE') {
-      const cached = await (await import('@/sync/db')).cachedList()
-      if (cached) return cached
+      const store = await import('@/sync/db')
+      const local = await store.localSummaries()
+      const cached = await store.cachedList()
+      if (cached || local.length > 0) return [...local, ...(cached ?? [])]
     }
     throw error
   }
@@ -48,7 +52,8 @@ export default function LibraryPage() {
     const restore = () => setLeaving((ids) => new Set([...ids].filter((id) => id !== paper.id)))
     const commit = async () => {
       try {
-        await api.removePaper(paper.id)
+        // 못 올린 PDF는 이 기기에만 있어 서버에 알릴 것이 없다.
+        if (!isLocalId(paper.id)) await api.removePaper(paper.id)
         await (await import('@/sync/db')).forgetPaper(paper.id)
         client.removeQueries({ queryKey: ['paper', paper.id] })
         await client.invalidateQueries({ queryKey: ['papers'] })

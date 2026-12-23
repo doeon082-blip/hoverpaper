@@ -1,5 +1,7 @@
 /** 실행 환경 구분은 여기 한 곳에서만. */
 
+import type { Incoming } from './incoming'
+
 export type Platform = 'tauri' | 'capacitor' | 'web'
 
 interface NativeGlobals {
@@ -25,4 +27,10 @@ export function defaultServerUrl(): string {
 /** hover가 안 되는 기기(폰·태블릿)는 설명을 아래 시트로 보여 준다. */
 export function isTouchFirst(): boolean {
   return globalThis.matchMedia?.('(hover: none)').matches ?? false
+}
+
+/** 다른 앱에서 연 파일·공유한 링크를 받는다. 브라우저에는 그런 통로가 없다. */
+export async function connectNative(onItem: (item: Incoming) => void): Promise<() => void> {
+  if (getPlatform() === 'tauri') return (await import('./native/tauri')).connect(onItem)
+  return () => {}
 }

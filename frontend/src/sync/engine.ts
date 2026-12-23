@@ -1,11 +1,13 @@
 /** 보내기(push)·받기(pull)와 대기 중인 분석 요청. 30초마다, 앞으로 올 때, 쓰기 2초 뒤에 돈다. */
 
 import { api, ApiError, authHeaders, serverUrl } from '@/lib/api'
+import { isLocalId } from '@/lib/id'
 import type { SyncRow, SyncTable } from '@/lib/types'
 
 import { analysisKey, db, rowKey } from './db'
 import { getClock, onLocalWrite, wins } from './outbox'
 import { setStatus } from './status'
+import { flushUploads } from './uploads'
 
 const BATCH = 500
 const INTERVAL_MS = 30_000
@@ -37,7 +39,12 @@ async function call<T>(path: string, body?: unknown): Promise<T> {
 
 async function push(): Promise<void> {
   for (;;) {
-    const batch = await db.outbox.orderBy('seq').limit(BATCH).toArray()
+    // 아직 못 올린 논문의 변경은 서버가 모르는 번호라 남겨 둔다(보내면 거절되고 사라진다).
+    const batch = await db.outbox
+      .orderBy('seq')
+      .filter((e) => !isLocalId(e.row.paper_id))
+      .limit(BATCH)
+      .toArray()
     if (batch.length === 0) return
     const result = await call<PushBody>('/sync/push', {
       device_id: getClock().deviceId,
@@ -88,6 +95,7 @@ export async function flushAnalyses(): Promise<void> {
   flushing = true
   try {
     for (const item of await db.pending.toArray()) {
+      if (isLocalId(item.paper_id)) continue // 올린 뒤에 번호가 바뀌면 보낸다.
       try {
         const analysis = await api.analyze(item.paper_id, item.idx, item.level)
         const key = analysisKey(item.paper_id, item.idx, item.level)
@@ -123,7 +131,11 @@ export function syncNow(): Promise<void> {
         await push()
         await pull()
         setStatus({ state: 'synced', lastSyncAt: new Date().toISOString() })
-        void flushAnalyses()
+        // 올리기(섹션 나누기)는 오래 걸려 동기화를 붙잡지 않는다.
+        void flushUploads().then(async (moved) => {
+          if (moved) await syncNow()
+          await flushAnalyses()
+        })
       } catch (error) {
         const status = error instanceof ApiError ? error.status : 0
         setStatus({ state: status === 401 || status === 403 ? 'unauthorized' : 'offline' })
