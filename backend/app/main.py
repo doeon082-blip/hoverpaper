@@ -27,7 +27,7 @@ from app.llm.ollama_provider import OllamaProvider
 from app.models import AppError
 from app.repo.base import Repository
 from app.repo.sqlite_repo import SqliteRepository
-from app.routes import analyze, devices, export, health, papers, sync, terms
+from app.routes import analyze, devices, export, health, papers, sync, terms, updates
 from app.security import NetworkGuard
 from app.services.analyze import Analyzer
 from app.services.backup import backup_loop
@@ -137,6 +137,7 @@ def create_app(
     app.include_router(terms.router)
     app.include_router(sync.router)
     app.include_router(export.router)
+    app.include_router(updates.router)
     return app
 
 

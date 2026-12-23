@@ -78,6 +78,11 @@ class Settings(BaseSettings):
         return self.database_path.parent / "backups"
 
     @property
+    def updates_path(self) -> Path:
+        """앱 설치 파일을 두는 곳(docs/spec/27a-ops-features.md)."""
+        return self.database_path.parent / "updates"
+
+    @property
     def cors_origin_list(self) -> list[str]:
         return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
 
