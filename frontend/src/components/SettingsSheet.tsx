@@ -1,0 +1,288 @@
+/** 설정: 읽기 모드, 난이도, 서버 주소와 기기 연결, 아는 용어, 백업. */
+
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useState } from 'react'
+import { toast } from 'sonner'
+
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Separator } from '@/components/ui/separator'
+import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet'
+import { useTermStates } from '@/hooks/useTermStates'
+import { api, serverUrl } from '@/lib/api'
+import { LEVEL_LABEL } from '@/lib/labels'
+import { errorMessage } from '@/lib/messages'
+import { updateSettings, useSettings, type LocalSettings } from '@/lib/settings'
+import type { Level } from '@/lib/types'
+
+const MODES: [LocalSettings['readingMode'], string][] = [
+  ['system', '시스템'],
+  ['light', '밝게'],
+  ['sepia', '세피아'],
+  ['dark', '어둡게'],
+]
+
+function isThisComputer(): boolean {
+  return /\/\/(localhost|127\.0\.0\.1|\[::1\])(:|\/|$)/.test(serverUrl())
+}
+
+function save(blob: Blob, name: string): void {
+  const link = document.createElement('a')
+  link.href = URL.createObjectURL(blob)
+  link.download = name
+  link.click()
+  URL.revokeObjectURL(link.href)
+}
+
+function Choice<T extends string>({
+  label,
+  options,
+  value,
+  onChange,
+}: {
+  label: string
+  options: [T, string][]
+  value: T
+  onChange: (value: T) => void
+}) {
+  return (
+    <div className="space-y-1">
+      <h3 className="font-medium">{label}</h3>
+      <div className="flex flex-wrap gap-1.5" role="group" aria-label={label}>
+        {options.map(([option, text]) => (
+          <Button
+            key={option}
+            size="sm"
+            variant={value === option ? 'default' : 'outline'}
+            aria-pressed={value === option}
+            onClick={() => onChange(option)}
+          >
+            {text}
+          </Button>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+/** 다른 기기(폰·아이패드)를 이 맥에 연결한다. 맥에서 열었을 때만 보인다. */
+function HostDevices() {
+  const client = useQueryClient()
+  const remote = useQuery({ queryKey: ['remote'], queryFn: api.remoteAccess, retry: false })
+  const devices = useQuery({ queryKey: ['devices'], queryFn: api.devices, retry: false })
+  const [pairing, setPairing] = useState<{ code: string; urls: string[] } | null>(null)
+
+  const attempt = async (task: () => Promise<unknown>) => {
+    try {
+      await task()
+      await client.invalidateQueries()
+    } catch (error) {
+      toast(errorMessage(error))
+    }
+  }
+
+  return (
+    <div className="space-y-2">
+      <h3 className="font-medium">다른 기기 연결</h3>
+      <Button
+        size="sm"
+        variant={remote.data?.enabled ? 'default' : 'outline'}
+        aria-pressed={remote.data?.enabled ?? false}
+        onClick={() => void attempt(() => api.setRemoteAccess(!remote.data?.enabled))}
+      >
+        {remote.data?.enabled ? '켜짐 (누르면 끔)' : '꺼짐 (누르면 켬)'}
+      </Button>
+      {remote.data?.enabled && (
+        <p className="text-muted-foreground">
+          같은 네트워크에서 평문 http로 연결돼요. 공용 와이파이에서는 끄고, 가능하면 Tailscale을
+          쓰세요.
+        </p>
+      )}
+      <Button size="sm" onClick={() => void attempt(async () => setPairing(await api.pairingCode()))}>
+        6자리 코드 만들기
+      </Button>
+      {pairing && (
+        <div role="status" className="rounded-lg border p-3">
+          <p className="font-mono text-2xl tracking-widest">{pairing.code}</p>
+          <p className="text-muted-foreground">5분 안에 한 번만 쓸 수 있어요.</p>
+          {pairing.urls.map((url) => (
+            <p key={url} className="font-mono break-all">
+              {url}
+            </p>
+          ))}
+        </div>
+      )}
+      <ul className="space-y-1">
+        {devices.data
+          ?.filter((d) => !d.revoked_at)
+          .map((device) => (
+            <li key={device.id} className="flex items-center justify-between gap-2">
+              <span>{device.name}</span>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => void attempt(() => api.revokeDevice(device.id))}
+              >
+                연결 끊기
+              </Button>
+            </li>
+          ))}
+      </ul>
+    </div>
+  )
+}
+
+/** 이 기기를 맥에 연결한다(폰·아이패드·다른 PC). */
+function JoinDevice() {
+  const settings = useSettings()
+  const [url, setUrl] = useState(settings.serverUrl)
+  const [code, setCode] = useState('')
+  const connect = async () => {
+    updateSettings({ serverUrl: url.trim() })
+    if (!code.trim()) return
+    try {
+      const name = navigator.userAgent.match(/iPad|iPhone|Android|Windows|Mac/)?.[0] ?? '새 기기'
+      const paired = await api.pair(code.trim(), name)
+      updateSettings({ token: paired.token })
+      setCode('')
+      toast('연결했어요.')
+    } catch (error) {
+      toast(errorMessage(error))
+    }
+  }
+  return (
+    <form
+      className="space-y-2"
+      onSubmit={(event) => {
+        event.preventDefault()
+        void connect()
+      }}
+    >
+      <h3 className="font-medium">맥 서버 연결</h3>
+      <Input
+        aria-label="서버 주소"
+        placeholder={serverUrl()}
+        value={url}
+        onChange={(event) => setUrl(event.target.value)}
+      />
+      <Input
+        aria-label="6자리 코드"
+        inputMode="numeric"
+        maxLength={6}
+        placeholder="맥 화면의 6자리 코드"
+        value={code}
+        onChange={(event) => setCode(event.target.value)}
+      />
+      <Button type="submit" size="sm">
+        연결
+      </Button>
+    </form>
+  )
+}
+
+export default function SettingsSheet({
+  open,
+  onOpenChange,
+}: {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+}) {
+  const settings = useSettings()
+  const { states, setState } = useTermStates()
+  const health = useQuery({ queryKey: ['health'], queryFn: api.health, retry: false })
+  const known = [...states].filter(([, state]) => state === 'known').map(([term]) => term)
+
+  const exportAs = async (format: 'md' | 'csv' | 'anki' | 'json') => {
+    const extension = { md: 'md', csv: 'csv', anki: 'txt', json: 'json' }[format]
+    try {
+      save(await api.exportFile(format), `hoverpaper.${extension}`)
+    } catch (error) {
+      toast(errorMessage(error))
+    }
+  }
+
+  const importFile = async (file: File | undefined) => {
+    if (!file) return
+    try {
+      const result = await api.importJson(JSON.parse(await file.text()))
+      toast(`논문 ${result.papers}편, 기록 ${result.rows}건을 가져왔어요.`)
+    } catch (error) {
+      toast(error instanceof SyntaxError ? 'JSON 파일이 아니에요. 내보낸 파일을 골라 주세요.' : errorMessage(error))
+    }
+  }
+
+  return (
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      <SheetContent className="w-full overflow-y-auto sm:max-w-md">
+        <div className="space-y-4 p-4 text-sm">
+          <SheetTitle>설정</SheetTitle>
+          <SheetDescription>이 기기에만 저장되는 설정이에요.</SheetDescription>
+          <Choice
+            label="읽기 모드"
+            options={MODES}
+            value={settings.readingMode}
+            onChange={(readingMode) => updateSettings({ readingMode })}
+          />
+          <Choice
+            label="설명 난이도"
+            options={Object.entries(LEVEL_LABEL) as [Level, string][]}
+            value={settings.level}
+            onChange={(level) => updateSettings({ level })}
+          />
+          <p>
+            분석 모델:{' '}
+            {health.data ? `${health.data.model} (${health.data.llm_provider})` : '확인할 수 없음'}
+          </p>
+          <Separator />
+          {isThisComputer() ? <HostDevices /> : null}
+          <JoinDevice />
+          <Separator />
+          <div className="space-y-1">
+            <h3 className="font-medium">아는 용어 {known.length}개</h3>
+            <ul className="max-h-40 overflow-y-auto">
+              {known.map((term) => (
+                <li key={term} className="flex items-center justify-between">
+                  <span>{term}</span>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => void setState(term, 'term', 'fuzzy')}
+                  >
+                    다시 헷갈려
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <Separator />
+          <div className="space-y-2">
+            <h3 className="font-medium">내보내기·가져오기</h3>
+            <div className="flex flex-wrap gap-1.5">
+              <Button size="sm" variant="outline" onClick={() => void exportAs('md')}>
+                마크다운
+              </Button>
+              <Button size="sm" variant="outline" onClick={() => void exportAs('csv')}>
+                CSV
+              </Button>
+              <Button size="sm" variant="outline" onClick={() => void exportAs('anki')}>
+                Anki
+              </Button>
+              <Button size="sm" variant="outline" onClick={() => void exportAs('json')}>
+                전체 JSON
+              </Button>
+            </div>
+            <label className="block">
+              JSON 가져오기
+              <input
+                type="file"
+                accept="application/json,.json"
+                className="block max-w-full"
+                onChange={(event) => void importFile(event.target.files?.[0])}
+              />
+            </label>
+          </div>
+        </div>
+      </SheetContent>
+    </Sheet>
+  )
+}
