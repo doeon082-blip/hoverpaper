@@ -128,7 +128,7 @@ async def evaluate(
     def ratio(part: int, whole: int) -> float:
         return round(part / whole, 3) if whole else 0.0
 
-    result_row = {
+    result_row: dict[str, Any] = {
         "model": llm.model,
         "provider": llm.name,
         "sections": len(seconds),
