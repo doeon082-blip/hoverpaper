@@ -1,0 +1,199 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { Toaster } from 'sonner'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+import { getSettings, resetSettingsCache, updateSettings } from '@/lib/settings'
+import ReaderPage from '@/pages/ReaderPage'
+import { db } from '@/sync/db'
+import { liveRows } from '@/sync/outbox'
+
+import { analysis, fakeServer, PAPER, resetLocal, term } from './fakeServer'
+
+beforeEach(async () => {
+  await resetLocal()
+  resetSettingsCache()
+})
+
+function open() {
+  const client = new QueryClient()
+  return render(
+    <QueryClientProvider client={client}>
+      <MemoryRouter initialEntries={['/papers/p1']}>
+        <Routes>
+          <Route path="/papers/:id" element={<ReaderPage />} />
+        </Routes>
+        <Toaster />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  )
+}
+
+const analyzeRoute = { 'POST /papers/p1/sections/0/analyze': () => analysis() }
+const analyzeButton = () => screen.findByRole('button', { name: '이 섹션 분석' })
+const underline = () => screen.findByRole('button', { name: 'adapter 설명 열기' })
+const states = async () => (await liveRows('user_term_states')).map((r) => [r.term, r.state])
+
+describe('리더', () => {
+  it('분석 → 밑줄 → 설명 → 상태 저장 → 되돌리기', async () => {
+    fakeServer(analyzeRoute)
+    open()
+    fireEvent.click(await analyzeButton())
+    const mark = await underline()
+    expect(mark.className).toContain('hp-technical')
+    fireEvent.click(mark)
+    const card = (await screen.findAllByText('adapter의 뜻'))[0]
+    expect(card).toBeInTheDocument()
+    const group = screen.getAllByRole('group', { name: '이해 상태' })[0]
+    fireEvent.click(within(group).getByRole('button', { name: '헷갈려' }))
+    await waitFor(async () => expect(await states()).toEqual([['adapter', 'fuzzy']]))
+    await waitFor(async () => expect((await underline()).className).toContain('hp-fuzzy'))
+    fireEvent.click(await screen.findByRole('button', { name: '되돌리기' }))
+    await waitFor(async () => expect(await states()).toEqual([]))
+  })
+
+  it("'알아'를 고르면 밑줄이 사라진다. 키보드 1로도 된다", async () => {
+    fakeServer(analyzeRoute)
+    open()
+    fireEvent.click(await analyzeButton())
+    fireEvent.keyDown(await underline(), { key: 'Enter' })
+    fireEvent.keyDown(window, { key: '1', code: 'Digit1' })
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: 'adapter 설명 열기' })).toBeNull(),
+    )
+    expect(await states()).toEqual([['adapter', 'known']])
+  })
+
+  it('분석 중에도 읽고 다음 섹션으로 갈 수 있고, 취소할 수 있다', async () => {
+    fakeServer({
+      'POST /papers/p1/sections/0/analyze': () => new Promise(() => {}),
+    })
+    open()
+    fireEvent.click(await analyzeButton())
+    expect(await screen.findByRole('status', { name: '분석 중' })).toBeInTheDocument()
+    expect(screen.getByText(/We freeze the weights/)).toBeInTheDocument()
+    // 넓은 화면 패널과 좁은 화면 상태 줄에 하나씩(CSS가 하나만 보여 준다).
+    expect(screen.getAllByRole('button', { name: '분석 취소' }).length).toBeGreaterThan(0)
+    fireEvent.keyDown(window, { key: 'j', code: 'KeyJ' })
+    expect(await screen.findByText('The second section text.')).toBeInTheDocument()
+    expect(screen.queryByRole('status', { name: '분석 중' })).toBeNull()
+  })
+
+  it('120초가 넘으면 멈추고 다시 시도 버튼', async () => {
+    fakeServer()
+    const fetchMock = vi.mocked(fetch)
+    const original = fetchMock.getMockImplementation()!
+    fetchMock.mockImplementation((input, init) => {
+      if (!String(input).endsWith('/analyze')) return original(input, init)
+      return new Promise((_, reject) => {
+        init?.signal?.addEventListener('abort', () =>
+          reject(new DOMException('aborted', 'AbortError')),
+        )
+      })
+    })
+    open()
+    const button = await analyzeButton()
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      fireEvent.click(button)
+      await act(() => vi.advanceTimersByTimeAsync(120_001))
+      expect((await screen.findAllByText(/120초를 넘었어요/)).length).toBeGreaterThan(0)
+      expect(screen.getAllByRole('button', { name: '다시 시도' }).length).toBeGreaterThan(0)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('맥이 꺼져 있으면 분석 요청이 대기열에 담긴다', async () => {
+    const server = fakeServer()
+    open()
+    const button = await analyzeButton()
+    server.offline = true
+    fireEvent.click(button)
+    expect((await screen.findAllByText(/분석 대기 중/)).length).toBeGreaterThan(0)
+    expect(await db.pending.count()).toBe(1)
+  })
+
+  it('받아 둔 논문은 맥이 꺼져 있어도 읽힌다', async () => {
+    const server = fakeServer()
+    await db.papers.put(PAPER)
+    server.offline = true
+    open()
+    expect(await screen.findByText(/We freeze the weights/)).toBeInTheDocument()
+  })
+
+  it('서버에 해설이 있으면 모델을 부르지 않고 보여 준다', async () => {
+    const server = fakeServer({
+      'GET /papers/p1': () => ({
+        ...PAPER,
+        sections: [{ ...PAPER.sections[0], analyzed: true }, PAPER.sections[1]],
+      }),
+      'GET /papers/p1/sections/0/analysis': () => analysis(),
+    })
+    open()
+    expect(await underline()).toBeInTheDocument()
+    expect(server.calls.some((c) => c.method === 'POST' && c.path.endsWith('/analyze'))).toBe(false)
+    expect(await screen.findByText('왜 얼리는 걸까?')).toBeInTheDocument()
+  })
+
+  it('밑줄 종류를 바꾸면 영어 단어만 남는다', async () => {
+    fakeServer({
+      'POST /papers/p1/sections/0/analyze': () =>
+        analysis(0, [term('adapter'), term('freeze', { kind: 'english' })]),
+    })
+    updateSettings({ highlight: 'english' })
+    open()
+    fireEvent.click(await analyzeButton())
+    expect(await screen.findByRole('button', { name: 'freeze 설명 열기' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'adapter 설명 열기' })).toBeNull()
+  })
+
+  it('읽던 섹션에서 이어 읽고, 안내는 닫으면 다시 안 나온다', async () => {
+    fakeServer()
+    await db.rows.put({
+      table: 'reading_position',
+      key: 'p1',
+      paper_id: 'p1',
+      row: {
+        id: 'pos',
+        paper_id: 'p1',
+        section_idx: 1,
+        updated_at: '1800000000000-0000-a',
+        device_id: 'a',
+        deleted_at: null,
+      },
+    })
+    open()
+    expect(await screen.findByText('The second section text.')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: '알겠어요' }))
+    expect(screen.queryByRole('complementary', { name: '처음 안내' })).toBeNull()
+    expect(getSettings().onboarded).toBe(true)
+  })
+
+  it('신고하면 서버에 보내고 알린다', async () => {
+    const server = fakeServer({ ...analyzeRoute, 'POST /reports': () => ({ ok: true }) })
+    open()
+    fireEvent.click(await analyzeButton())
+    fireEvent.click(await underline())
+    fireEvent.click((await screen.findAllByRole('button', { name: '이 설명 틀렸어' }))[0])
+    expect(await screen.findByText(/신고했어요/)).toBeInTheDocument()
+    expect(server.calls.find((c) => c.path === '/reports')?.body).toMatchObject({ term: 'adapter' })
+  })
+
+  it('터치 기기에서는 누르면 아래 시트가 열린다', async () => {
+    const original = window.matchMedia
+    window.matchMedia = (query: string) =>
+      ({ ...original(query), matches: query.includes('hover: none') }) as MediaQueryList
+    try {
+      fakeServer(analyzeRoute)
+      open()
+      fireEvent.click(await analyzeButton())
+      fireEvent.click(await underline())
+      const sheet = await screen.findByRole('dialog')
+      expect(within(sheet).getByText('adapter의 뜻')).toBeInTheDocument()
+    } finally {
+      window.matchMedia = original
+    }
+  })
+})
