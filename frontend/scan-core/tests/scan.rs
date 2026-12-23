@@ -35,3 +35,11 @@ fn 빈_글과_이상한_글에도_멈추지_않는다() {
     let long = "word ".repeat(200_000);
     assert!(scan(&long).summary.iter().all(|s| s.chars().count() <= 401));
 }
+
+#[test]
+fn 접힌_줄은_잇고_짧은_줄은_둔다() {
+    let pdf = "The committee will review every application that arrives before the\nannounced deadline and must reply in writing.\n성적 증명서\n소득 증명서\n";
+    let r = scan(pdf);
+    assert_eq!(r.sentences, 3);
+    assert!(r.todos[0].ends_with("in writing.") && r.todos[0].starts_with("The committee"));
+}

@@ -1,5 +1,7 @@
 /** 서류 파일에서 글만 꺼낸다(PDF, 워드 docx, 한글 hwpx, 텍스트). 전부 브라우저 안에서 한다. */
 
+import { pdfAssets } from '@/lib/pdfAssets'
+
 export const MAX_FILE_BYTES = 30 * 1024 * 1024
 const MAX_UNZIPPED = 20 * 1024 * 1024
 const MAX_PAGES = 300
@@ -82,7 +84,7 @@ async function pdfText(data: Uint8Array): Promise<string> {
   const pdfjs = await import('pdfjs-dist')
   const worker = (await import('pdfjs-dist/build/pdf.worker.min.mjs?url')).default
   pdfjs.GlobalWorkerOptions.workerSrc = worker
-  const task = pdfjs.getDocument({ data })
+  const task = pdfjs.getDocument({ data, ...pdfAssets() })
   try {
     const pdf = await task.promise
     const pages: string[] = []
@@ -138,5 +140,5 @@ export async function readDocument(file: File): Promise<string> {
   if (!text.trim()) {
     throw new DocumentError('글자를 찾지 못했어요. 사진처럼 찍힌 문서는 설치판에서 올려 주세요.')
   }
-  return text
+  return text.normalize('NFC')
 }

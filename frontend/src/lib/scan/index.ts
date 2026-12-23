@@ -26,7 +26,7 @@ interface Exports {
 }
 
 export function runScan(exports: Exports, text: string): ScanReport {
-  const input = new TextEncoder().encode(text.slice(0, MAX_SCAN_CHARS))
+  const input = new TextEncoder().encode(text.normalize('NFC').slice(0, MAX_SCAN_CHARS))
   const at = exports.hp_alloc(input.length)
   new Uint8Array(exports.memory.buffer, at, input.length).set(input)
   const packed = exports.hp_scan(at, input.length)

@@ -4,6 +4,30 @@ pub fn is_hangul(c: char) -> bool {
     ('가'..='힣').contains(&c)
 }
 
+/// 화면 폭 때문에 접힌 줄을 잇는다. PDF에서 꺼낸 글은 문장 가운데서 줄이 바뀐다.
+pub fn unwrap(input: &str) -> String {
+    let mut out = String::new();
+    for line in input.lines() {
+        let line = line.trim();
+        let previous = out.lines().next_back().unwrap_or("");
+        let wrapped = previous.chars().count() >= WRAP
+            && !previous.ends_with(['.', '!', '?', '。', ':'])
+            && !line.is_empty()
+            && !line.starts_with(['#', '-', '*', '•'])
+            && heading(line).is_none();
+        if wrapped {
+            out.push(' ');
+        } else if !out.is_empty() {
+            out.push('\n');
+        }
+        out.push_str(line);
+    }
+    out
+}
+
+/// 이보다 짧은 줄은 목록·표처럼 일부러 끊은 것으로 본다.
+const WRAP: usize = 40;
+
 /// 줄바꿈이나 마침표(뒤가 빈칸)에서 끊는다. 3.14 같은 숫자는 끊지 않는다.
 pub fn sentences(input: &str) -> Vec<String> {
     let mut out = Vec::new();

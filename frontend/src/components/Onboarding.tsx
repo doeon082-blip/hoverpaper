@@ -7,7 +7,7 @@ export function Onboarding() {
   const { onboarded } = useSettings()
   if (onboarded) return null
   return (
-    <aside aria-label="처음 안내" className="mb-4 rounded-xl border bg-muted p-3 text-sm">
+    <aside aria-label="처음 안내" className="hp-screen mb-4 rounded-xl border bg-muted p-3 text-sm">
       <p className="mb-1 font-semibold">처음이세요? 이렇게 읽어요</p>
       <ol className="list-inside list-decimal space-y-1">
         <li>분석을 누르면 어려운 말에 밑줄</li>

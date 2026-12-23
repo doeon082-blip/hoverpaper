@@ -42,7 +42,7 @@ pub fn scan(input: &str) -> Report {
         .filter(|line| text::heading(line).is_none())
         .collect::<Vec<_>>()
         .join("\n");
-    let sentences = text::sentences(&body);
+    let sentences = text::sentences(&text::unwrap(&body));
     let tokens: Vec<Vec<String>> = sentences.iter().map(|s| text::words(s)).collect();
     let mut counts: HashMap<&str, usize> = HashMap::new();
     for word in tokens.iter().flatten() {

@@ -31,3 +31,4 @@ frontend/android/build/
 frontend/android/.gradle/
 .DS_Store
 frontend/scan-core/target/
+frontend/public/pdfjs/

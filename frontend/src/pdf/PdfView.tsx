@@ -8,6 +8,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { api } from '@/lib/api'
 import { isTouchFirst } from '@/lib/platform'
+import { pdfAssets } from '@/lib/pdfAssets'
 import { useSettings } from '@/lib/settings'
 import { compileTerms, type Matcher } from '@/lib/highlight'
 import type { HighlightColor } from '@/lib/labels'
@@ -206,7 +207,7 @@ export default function PdfView({ paperId, terms, hidden, find, ...props }: Prop
     void (async () => {
       const data = await loadFile(paperId)
       if (cancelled) return
-      task = pdfjs.getDocument({ data: new Uint8Array(data.slice(0)) })
+      task = pdfjs.getDocument({ data: new Uint8Array(data.slice(0)), ...pdfAssets() })
       const loaded = await task.promise
       if (!cancelled) setPdf(loaded)
     })().catch((failure: unknown) => {
