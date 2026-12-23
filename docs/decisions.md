@@ -25,3 +25,6 @@
 - 2026-12-23 · M8 · 앱 안 PDF 고르기는 Tauri dialog·capawesome 대신 HTML 파일 입력 — 웹뷰에서 그대로 되고 의존성이 줄어듦.
 - 2026-12-23 · M8 · 맥이 꺼진 동안 연 PDF는 'local-' 번호로 담고, 그 번호의 변경은 올리기 전까지 보내지 않음 — 서버가 모르는 논문의 변경은 거절되어 사라지므로.
 - 2026-12-23 · M8 · createUpdaterArtifacts는 켜지 않고 pubkey는 비움 — 서명 키는 사람이 만든다. 윈도우 업데이트 주소는 build-windows.ps1이 빌드 때 바꿈.
+- 2026-12-23 · M9 · http 평문 통신은 debug APK에만 — release APK는 https 주소(Tailscale serve 등)가 있어야 맥에 붙음.
+- 2026-12-23 · M9 · android:allowBackup은 끔 — 기기 토큰이 앱 데이터 백업에 실리지 않게.
+- 2026-12-23 · M9 · APK 업데이트는 브라우저로 받기만 하고 설치는 사람이 누름 — 설치 권한(REQUEST_INSTALL_PACKAGES)을 늘리지 않음.
