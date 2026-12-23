@@ -35,6 +35,25 @@ interface Props {
   onSelect: (term: Term) => void
 }
 
+/** 진행 표시: 가짜 퍼센트 대신 지난 시간. 읽기는 그대로 할 수 있다. */
+function Analyzing() {
+  const [seconds, setSeconds] = useState(0)
+  useEffect(() => {
+    const timer = setInterval(() => setSeconds((s) => s + 1), 1000)
+    return () => clearInterval(timer)
+  }, [])
+  return (
+    <div className="mb-4 space-y-2" role="status" aria-label="분석 중">
+      <p className="text-sm text-muted-foreground">
+        모델이 용어와 근거를 찾는 중이에요 · {seconds}초 (읽기는 계속할 수 있어요)
+      </p>
+      <Skeleton className="h-3 w-full" />
+      <Skeleton className="h-3 w-11/12" />
+      <Skeleton className="h-3 w-4/5" />
+    </div>
+  )
+}
+
 export const SectionView = memo(function SectionView(props: Props) {
   const { markdown, terms, hidden, states, highlights, actions, touch, analyzing, onSelect } =
     props
@@ -93,13 +112,7 @@ export const SectionView = memo(function SectionView(props: Props) {
 
   return (
     <div className="relative">
-      {analyzing && (
-        <div className="mb-4 space-y-2" role="status" aria-label="분석 중">
-          <Skeleton className="h-3 w-full" />
-          <Skeleton className="h-3 w-11/12" />
-          <Skeleton className="h-3 w-4/5" />
-        </div>
-      )}
+      {analyzing && <Analyzing />}
       <div ref={container} className="hp-prose">
         <Markdown
           remarkPlugins={[remarkGfm, remarkMath]}
