@@ -1,0 +1,162 @@
+"""다른 기기 접속 보안(docs/spec/19 테스트 7개)과 '토큰 없이는 이 컴퓨터만' 규칙."""
+
+from collections.abc import Callable
+from datetime import UTC, datetime, timedelta
+
+import pytest
+from fastapi import Depends, FastAPI
+from fastapi.testclient import TestClient
+
+from app.auth import local
+from app.deps import get_user_id
+from app.repo.sqlite_repo import SqliteRepository
+from app.serve import listen_host
+
+Clients = Callable[..., TestClient]
+LAN = "192.168.0.20"
+LAN_URL = "http://192.168.0.10:8000"
+
+
+@pytest.fixture
+def lan(app: FastAPI, make_client: Clients, repo: SqliteRepository) -> TestClient:
+    local.set_remote_access(repo, True)
+
+    # 로그인이 필요한 임시 라우트: 어떤 라우트든 같은 get_user_id를 쓴다.
+    @app.get("/probe")
+    def probe(user_id: str = Depends(get_user_id)) -> str:
+        return user_id
+
+    return make_client(LAN, LAN_URL)
+
+
+def _pair(repo: SqliteRepository, client: TestClient, name: str = "아이패드") -> str:
+    code, _ = local.create_pairing_code(repo)
+    response = client.post("/pair", json={"code": code, "name": name})
+    assert response.status_code == 200, response.text
+    return str(response.json()["token"])
+
+
+def _bearer(token: str) -> dict[str, str]:
+    return {"Authorization": f"Bearer {token}"}
+
+
+def test_loopback_needs_no_token(client: TestClient) -> None:
+    assert client.get("/devices").status_code == 200
+
+
+def test_1_no_token_from_network_is_401(lan: TestClient) -> None:
+    assert lan.get("/probe").status_code == 401
+    assert lan.get("/probe", headers=_bearer("wrong")).status_code == 401
+
+
+def test_2_revoked_device_token_is_401(
+    lan: TestClient, client: TestClient, repo: SqliteRepository
+) -> None:
+    token = _pair(repo, lan)
+    assert lan.get("/probe", headers=_bearer(token)).status_code == 200
+    device_id = client.get("/devices").json()[0]["id"]
+    assert client.delete(f"/devices/{device_id}").status_code == 200
+    assert lan.get("/probe", headers=_bearer(token)).status_code == 401
+
+
+def test_3_expired_and_used_codes_are_rejected(lan: TestClient, repo: SqliteRepository) -> None:
+    code, _ = local.create_pairing_code(repo)
+    assert lan.post("/pair", json={"code": code}).status_code == 200
+    assert lan.post("/pair", json={"code": code}).status_code == 403
+
+    old, _ = local.create_pairing_code(repo)
+    past = (datetime.now(UTC) - timedelta(seconds=1)).isoformat()
+    repo.update("pairing_codes", {"code_hash": local.hash_token(old)}, {"expires_at": past})
+    assert lan.post("/pair", json={"code": old}).status_code == 403
+
+
+def test_4_five_wrong_codes_lock_even_the_right_one(
+    lan: TestClient, repo: SqliteRepository
+) -> None:
+    code, _ = local.create_pairing_code(repo)
+    wrong = f"{(int(code) + 1) % 1_000_000:06d}"
+    for _ in range(5):
+        assert lan.post("/pair", json={"code": wrong}).status_code == 403
+    response = lan.post("/pair", json={"code": code})
+    assert response.status_code == 403
+    assert response.json()["detail"]["code"] == "PAIRING_LOCKED"
+
+
+@pytest.mark.parametrize("host", ["8.8.8.8", "203.0.113.7", "2001:4860:4860::8888"])
+def test_5_public_address_is_rejected(
+    make_client: Clients, repo: SqliteRepository, host: str
+) -> None:
+    local.set_remote_access(repo, True)
+    response = make_client(host, LAN_URL).get("/health")
+    assert response.status_code == 403
+    assert response.json()["detail"]["code"] == "NOT_PRIVATE"
+
+
+@pytest.mark.parametrize("host", ["192.168.1.5", "10.1.2.3", "172.20.0.4", "100.101.102.103"])
+def test_private_and_tailscale_addresses_are_private(host: str) -> None:
+    assert local.is_private(host)
+
+
+def test_6_remote_access_off_means_loopback_only(
+    make_client: Clients, repo: SqliteRepository
+) -> None:
+    response = make_client(LAN, LAN_URL).get("/health")
+    assert response.status_code == 403
+    assert response.json()["detail"]["code"] == "REMOTE_OFF"
+    assert listen_host("127.0.0.1", local.remote_access_enabled(repo)) == "127.0.0.1"
+    local.set_remote_access(repo, True)
+    assert listen_host("127.0.0.1", local.remote_access_enabled(repo)) == "0.0.0.0"
+
+
+def test_7_database_keeps_only_hashes(lan: TestClient, repo: SqliteRepository) -> None:
+    code, _ = local.create_pairing_code(repo)
+    token = lan.post("/pair", json={"code": code}).json()["token"]
+    dump = "\n".join(repo.connection.iterdump())
+    assert token not in dump
+    assert f"'{code}'" not in dump
+    assert local.hash_token(token) in dump
+
+
+@pytest.mark.parametrize(
+    ("method", "path"),
+    [
+        ("post", "/devices/pairing-code"),
+        ("get", "/devices"),
+        ("delete", "/devices/x"),
+        ("get", "/remote-access"),
+    ],
+)
+def test_device_management_is_local_only(
+    lan: TestClient, repo: SqliteRepository, method: str, path: str
+) -> None:
+    token = _pair(repo, lan)
+    response = lan.request(method, path, headers=_bearer(token))
+    assert response.status_code == 403
+
+
+def test_rebinding_host_and_proxy_are_not_local(make_client: Clients) -> None:
+    # 다른 도메인이 127.0.0.1로 풀려도(DNS 리바인딩) 이 컴퓨터로 치지 않는다.
+    rebound = make_client("127.0.0.1", "http://evil.example:8000")
+    assert rebound.get("/devices").status_code == 403
+    proxied = make_client().get("/devices", headers={"X-Forwarded-For": "8.8.8.8"})
+    assert proxied.status_code == 403
+
+
+def test_other_site_cannot_write(client: TestClient) -> None:
+    body = {"enabled": True}
+    bad = client.put("/remote-access", json=body, headers={"Origin": "https://evil.example"})
+    assert bad.status_code == 403
+    assert client.get("/remote-access").json() == {"enabled": False}
+    good = client.put("/remote-access", json=body, headers={"Origin": "http://localhost:5173"})
+    assert good.status_code == 200
+
+
+def test_pairing_code_response(client: TestClient) -> None:
+    body = client.post("/devices/pairing-code").json()
+    assert len(body["code"]) == 6 and body["code"].isdigit()
+    assert body["expires_at"]
+
+
+def test_error_shape(client: TestClient) -> None:
+    assert client.get("/nope").json()["detail"]["code"] == "NOT_FOUND"
+    assert client.post("/pair", json={"code": "1"}).json()["detail"]["code"] == "INVALID_INPUT"

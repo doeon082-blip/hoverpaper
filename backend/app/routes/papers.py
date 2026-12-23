@@ -1,0 +1,66 @@
+"""논문 넣기·목록·본문·원본 PDF."""
+
+from fastapi import APIRouter, Depends, Request, UploadFile
+from fastapi.responses import FileResponse
+from pydantic import BaseModel, Field
+
+from app.deps import get_user_id
+from app.models import PaperOut, PaperSummary
+from app.services.papers import MAX_UPLOAD_BYTES, PaperService
+
+router = APIRouter(prefix="/papers")
+
+
+class UrlBody(BaseModel):
+    url: str = Field(min_length=1, max_length=500)
+
+
+def get_papers(request: Request) -> PaperService:
+    service: PaperService = request.app.state.papers
+    return service
+
+
+@router.post("")
+async def add_paper(
+    body: UrlBody,
+    user_id: str = Depends(get_user_id),
+    papers: PaperService = Depends(get_papers),
+) -> PaperOut:
+    return papers.to_out(await papers.add_from_arxiv(user_id, body.url))
+
+
+@router.post("/upload")
+async def upload_paper(
+    file: UploadFile,
+    user_id: str = Depends(get_user_id),
+    papers: PaperService = Depends(get_papers),
+) -> PaperOut:
+    data = await file.read(MAX_UPLOAD_BYTES + 1)  # 상한을 넘는지만 알면 된다.
+    return papers.to_out(await papers.add_upload(user_id, file.filename or "", data))
+
+
+@router.get("")
+def list_papers(
+    user_id: str = Depends(get_user_id), papers: PaperService = Depends(get_papers)
+) -> list[PaperSummary]:
+    return papers.repo.list_papers(user_id)
+
+
+@router.get("/{paper_id}")
+def get_paper(
+    paper_id: str,
+    user_id: str = Depends(get_user_id),
+    papers: PaperService = Depends(get_papers),
+) -> PaperOut:
+    paper = papers.get(user_id, paper_id)
+    papers.repo.touch_paper(user_id, paper_id)
+    return papers.to_out(paper)
+
+
+@router.get("/{paper_id}/file")
+def get_file(
+    paper_id: str,
+    user_id: str = Depends(get_user_id),
+    papers: PaperService = Depends(get_papers),
+) -> FileResponse:
+    return FileResponse(papers.file_for(user_id, paper_id), media_type="application/pdf")

@@ -1,0 +1,45 @@
+"""맥에서 도는 Ollama. 구조화 출력은 format에 JSON 스키마를 줘서 강제한다."""
+
+from typing import Any
+
+import httpx
+import ollama
+
+from app.llm.base import TEMPERATURE, TIMEOUT_SECONDS, LLMError, parse_json_object
+
+_OFF_MESSAGE = "Ollama에 연결하지 못했어요. 맥에서 Ollama가 켜져 있는지 확인해 주세요."
+
+
+class OllamaProvider:
+    name = "ollama"
+
+    def __init__(self, base_url: str, model: str) -> None:
+        self.model = model
+        self._client = ollama.AsyncClient(host=base_url, timeout=TIMEOUT_SECONDS)
+
+    async def analyze(self, prompt: str, schema: dict[str, Any]) -> dict[str, Any]:
+        try:
+            response = await self._client.chat(
+                model=self.model,
+                messages=[{"role": "user", "content": prompt}],
+                format=schema,
+                think=False,
+                options={"temperature": TEMPERATURE},
+            )
+        except ollama.ResponseError as error:
+            if error.status_code == 404:
+                hint = f"'ollama pull {self.model}'로 받아 주세요."
+                raise LLMError(f"Ollama에 {self.model} 모델이 없어요. {hint}") from error
+            raise LLMError("Ollama가 요청을 처리하지 못했어요.") from error
+        except (httpx.HTTPError, ConnectionError) as error:
+            raise LLMError(_OFF_MESSAGE) from error
+        return parse_json_object(response.message.content or "")
+
+    async def ready(self) -> bool:
+        """서버가 켜져 있고 설정한 모델이 있는지."""
+        try:
+            listed = await self._client.list()
+        except httpx.HTTPError, ConnectionError, ollama.ResponseError:
+            return False
+        names = {m.model for m in listed.models}
+        return self.model in names or f"{self.model}:latest" in names
