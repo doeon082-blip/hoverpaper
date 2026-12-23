@@ -22,7 +22,11 @@ function closure(key, seen = new Set()) {
 }
 
 function find(suffix) {
-  const key = Object.keys(manifest).find((k) => k.endsWith(suffix))
+  // 여러 곳에서 함께 쓰는 조각은 경로 대신 이름만 남는다.
+  const name = suffix.split('/').pop().replace(/\.[a-z]+$/, '')
+  const key =
+    Object.keys(manifest).find((k) => k.endsWith(suffix)) ??
+    Object.keys(manifest).find((k) => k.startsWith('_') && manifest[k].name === name)
   if (!key) throw new Error(`manifest에 ${suffix}가 없어요`)
   return key
 }
@@ -32,16 +36,30 @@ const kilobytes = (keys) =>
   1024
 
 const entry = Object.keys(manifest).find((k) => manifest[k].isEntry)
+// 화면마다 '새로 받는 JS'를 잰다(명세 15-measurements와 같은 방식).
 const first = closure(entry)
-const reader = closure(find('pages/ReaderPage.tsx'), new Set(first))
-// PDF 보기는 리더에서 '원본 PDF'를 눌렀을 때 더 받는 양(pdf.js 워커는 따로 도는 파일이라 제외).
-const pdf = [...closure(find('pdf/PdfView.tsx'))].filter((k) => !reader.has(k))
+const without = (keys, ...loaded) => [...keys].filter((k) => !loaded.some((set) => set.has(k)))
+// 첫 화면을 그린 뒤에 뒤에서 받는 것: 동기화(Dexie)와 알림.
+const background = new Set(
+  without(new Set([...closure(find('sync/engine.ts')), ...closure(find('sonner/dist/index.mjs'))]), first),
+)
+// 리더에는 수식(KaTeX)도 넣어서 잰다.
+const reader = new Set(
+  without(
+    new Set([...closure(find('pages/ReaderPage.tsx')), ...closure(find('lib/math.ts'))]),
+    first,
+    background,
+  ),
+)
+const pdf = without(closure(find('pdf/PdfView.tsx')), first, background, reader)
 
 const rows = [
   ['첫 화면', kilobytes(first), 120],
   ['리더', kilobytes(reader), 200],
-  ['PDF 보기(추가분)', kilobytes(pdf), 160],
+  // pdf.js 워커는 따로 도는 파일이라 제외.
+  ['PDF 보기', kilobytes(pdf), 160],
 ]
+console.log(`     (뒤에서 받는 동기화·알림: ${kilobytes(background).toFixed(1)}KB)`)
 let failed = false
 for (const [name, size, limit] of rows) {
   const ok = size <= limit
