@@ -267,7 +267,8 @@ def docling_markdown(path: Path) -> str:
     converter = DocumentConverter(
         format_options={InputFormat.PDF: PdfFormatOption(pipeline_options=options)}
     )
-    return converter.convert(path).document.export_to_markdown()
+    # docling이 없는 환경(CI)에서는 반환 타입을 알 수 없어 str로 못박는다.
+    return str(converter.convert(path).document.export_to_markdown())
 
 
 def _mineru_command() -> str:

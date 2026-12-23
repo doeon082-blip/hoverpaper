@@ -32,8 +32,11 @@ for (const mode of ['light', 'sepia', 'dark']) {
     await openPaper(page, request, 5)
     const analyze = page.getByRole('button', { name: '이 섹션 분석' })
     await expect(analyze.or(page.getByRole('button', { name: '다시 분석' }))).toBeVisible()
-    if (await analyze.isVisible()) await analyze.click()
-    await expect(underline(page)).toBeVisible()
+    // 저장된 해설이 늦게 오면 누르려던 단추가 '다시 분석'으로 바뀐다. 그때는 다시 본다.
+    await expect(async () => {
+      if (await analyze.isVisible()) await analyze.click({ timeout: 1000 })
+      await expect(underline(page)).toBeVisible({ timeout: 3000 })
+    }).toPass()
     expect(await violations(page), '리더').toEqual([])
 
     await page.goto('/vocab')
