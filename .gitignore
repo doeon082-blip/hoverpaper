@@ -1,0 +1,7 @@
+# 키와 개인 설정: 저장소에 올리지 않는다
+.env
+.env.local
+.claude/settings.local.json
+# 훅이 만드는 기록 파일
+.claude/hooks/.state.json
+.claude/hooks/todo.log

@@ -1,0 +1,1 @@
+CLAUDE.md와 PROGRESS.md(있으면)를 전부 읽고, SPEC.md는 색인만 읽어. 색인에서 지금 할 마일스톤 행과 "매번" 행의 docs/spec/ 파일만 읽고 진행해. PROGRESS.md가 없으면 M0부터 M16까지 순서대로 끝까지 가. 질문하지 말고, 막히면 규칙대로 TODO나 사람 확인 대기로 남기고 넘어가. 마일스톤마다 /milestone-close로 테스트·커밋·PROGRESS.md 갱신을 하고, 끝나면 /report로 REPORT.md를 완성해.

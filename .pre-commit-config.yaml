@@ -1,0 +1,13 @@
+repos:
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.30.0            # pre-commit autoupdate가 고른 태그 (2026-12-23 샌드박스)
+    hooks:
+      - id: gitleaks-system # brew로 설치한 gitleaks를 씁. 없으면 "Executable gitleaks not found"로 실패
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.8
+    hooks:
+      - id: ruff-check
+        args: [--fix]
+        files: ^backend/
+      - id: ruff-format
+        files: ^backend/

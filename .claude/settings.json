@@ -1,0 +1,61 @@
+{
+  "permissions": {
+    "defaultMode": "acceptEdits",
+    "allow": [
+      "Bash(uv *)",
+      "Bash(npm *)",
+      "Bash(npx *)",
+      "Bash(node *)",
+      "Bash(cargo *)",
+      "Bash(rustc --version)",
+      "Bash(git init)",
+      "Bash(git add *)",
+      "Bash(git commit *)",
+      "Bash(git status *)",
+      "Bash(git diff *)",
+      "Bash(git log *)",
+      "Bash(pre-commit *)",
+      "Bash(curl http://localhost:*)",
+      "Bash(curl http://127.0.0.1:*)",
+      "Bash(./gradlew *)",
+      "Bash(bash scripts/smoke.sh)",
+      "Bash(bash scripts/setup-mac.sh --dry-run)",
+      "Bash(ollama list)"
+    ],
+    "deny": [
+      "Read(./**/.env)",
+      "Read(./**/.env.local)",
+      "Edit(./**/.env)",
+      "Edit(./**/.env.local)",
+      "Read(~/.tauri/**)",
+      "Bash(git push *)",
+      "Bash(git remote *)",
+      "Bash(rm -rf *)",
+      "Bash(sudo *)",
+      "Bash(brew install *)",
+      "Bash(winget *)",
+      "Bash(supabase *)",
+      "Bash(vercel *)",
+      "Bash(npm run tauri signer *)",
+      "Bash(bash scripts/install-mac-service.sh)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          { "type": "command", "command": "node \"${CLAUDE_PROJECT_DIR}/.claude/hooks/guard-bash.mjs\"", "timeout": 5 }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          { "type": "command", "command": "node \"${CLAUDE_PROJECT_DIR}/.claude/hooks/post-edit.mjs\"", "timeout": 30 }
+        ]
+      }
+    ]
+  }
+}
