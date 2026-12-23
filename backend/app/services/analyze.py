@@ -295,7 +295,7 @@ class Analyzer:
         self.repo.add_occurrences(user_id, paper_id, idx, names)
         for name, term in zip(names, record.terms, strict=True):
             self.repo.index_text(
-                user_id, "term", f"{paper_id}:{name}", paper_id, f"{term.term} {term.short_def}"
+                user_id, "term", f"{paper_id}:{name}", paper_id, f"{term.term} — {term.short_def}"
             )
         collect_phrases(self.repo, self.clock, user_id, paper_id, record.phrases)
         return SectionAnalysis(
