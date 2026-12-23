@@ -7,7 +7,7 @@ import type { KnowState, Term } from '@/lib/types'
 
 import { TermCard, type TermActions } from './TermCard'
 
-export function markClass(term: Term, state: KnowState | undefined): string {
+function markClass(term: Term, state: KnowState | undefined): string {
   const base = 'hp-term cursor-pointer rounded-sm bg-transparent text-inherit'
   const line = term.kind === 'english' ? 'hp-english' : 'hp-technical'
   return `${base} ${line}${state === 'fuzzy' ? ' hp-fuzzy' : ''}`

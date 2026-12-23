@@ -182,7 +182,6 @@ export default function PdfView({ paperId, terms, hidden, find, ...props }: Prop
   useEffect(() => {
     let cancelled = false
     let task: ReturnType<typeof pdfjs.getDocument> | undefined
-    setError(null)
     void (async () => {
       const data = await loadFile(paperId)
       if (cancelled) return
@@ -233,7 +232,13 @@ export default function PdfView({ paperId, terms, hidden, find, ...props }: Prop
       {error && (
         <div role="alert" className="space-y-2">
           <p>{error}</p>
-          <Button variant="outline" onClick={() => setAttempt((n) => n + 1)}>
+          <Button
+            variant="outline"
+            onClick={() => {
+              setError(null)
+              setAttempt((n) => n + 1)
+            }}
+          >
             다시 시도
           </Button>
         </div>

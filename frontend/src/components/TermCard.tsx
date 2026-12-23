@@ -16,7 +16,7 @@ export interface TermActions {
 
 const REFERENCE = /(Figure|Fig\.|Table|Equation|Eq\.|그림|표|식)\s*\(?\d+\)?/g
 
-export function sourceLabels(term: Term): string[] {
+function sourceLabels(term: Term): string[] {
   const text = `${term.evidence} ${term.in_paper}`
   return [...new Set(text.match(REFERENCE) ?? [])].slice(0, 3)
 }

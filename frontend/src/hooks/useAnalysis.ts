@@ -12,6 +12,10 @@ import { refreshCounts } from '@/sync/engine'
 
 export const ANALYSIS_TIMEOUT_MS = 120_000
 
+function omit<T>(record: Record<string, T>, key: string): Record<string, T> {
+  return Object.fromEntries(Object.entries(record).filter(([name]) => name !== key))
+}
+
 export interface AnalysisState {
   analysis: SectionAnalysis | undefined
   status: 'none' | 'running' | 'queued' | 'done' | 'error'
@@ -63,7 +67,7 @@ export function useAnalysis(
       controllers.current.set(key, controller)
       const timer = setTimeout(() => controller.abort('timeout'), ANALYSIS_TIMEOUT_MS)
       setRunning((r) => ({ ...r, [key]: true }))
-      setErrors(({ [key]: _, ...rest }) => rest)
+      setErrors((e) => omit(e, key))
       try {
         const result = await api.analyze(paperId, idx, level, force, controller.signal)
         await db.analyses.put({ key, analysis: result })
@@ -80,7 +84,7 @@ export function useAnalysis(
       } finally {
         clearTimeout(timer)
         controllers.current.delete(key)
-        setRunning(({ [key]: _, ...rest }) => rest)
+        setRunning((r) => omit(r, key))
         await refreshCounts()
       }
     },

@@ -4,7 +4,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it } from 'vitest'
 
 import AddPaperDialog from '@/components/AddPaperDialog'
-import { syncLabel, SyncBadge } from '@/components/SyncBadge'
+import { SyncBadge } from '@/components/SyncBadge'
 import { shortcutFor } from '@/hooks/useShortcuts'
 import { ApiError } from '@/lib/apiError'
 import { looksLikeArxiv } from '@/lib/arxiv'
@@ -12,7 +12,7 @@ import { errorMessage, MESSAGES } from '@/lib/messages'
 import { findTextRange } from '@/lib/textRange'
 import LibraryPage from '@/pages/LibraryPage'
 import { termsFromWords } from '@/pdf/words'
-import { setStatus, type SyncStatus } from '@/sync/status'
+import { setStatus, syncLabel, type SyncStatus } from '@/sync/status'
 
 import { fakeServer, resetLocal, term } from './fakeServer'
 

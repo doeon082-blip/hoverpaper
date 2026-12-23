@@ -5,6 +5,7 @@ import { deviceId } from './device'
 import { MESSAGES } from './messages'
 import { defaultServerUrl } from './platform'
 import { getSettings } from './settings'
+import { setStatus } from '@/sync/status'
 import type { Device, Health, Level, Paper, PaperSummary, SectionAnalysis, VocabEntry } from './types'
 
 export { ApiError }
@@ -44,6 +45,7 @@ export async function rawRequest(path: string, options: RequestOptions = {}): Pr
     })
   } catch (error) {
     if (error instanceof DOMException && error.name === 'AbortError') throw error
+    setStatus({ state: 'offline' })
     throw new ApiError(0, 'OFFLINE', MESSAGES.OFFLINE)
   }
   if (!response.ok) {
