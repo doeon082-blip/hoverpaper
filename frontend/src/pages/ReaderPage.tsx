@@ -1,12 +1,13 @@
 /** 리더(핵심 화면): 목차 · 본문 또는 원본 PDF · 이 섹션의 용어. */
 
-import { lazy, Suspense, useCallback, useMemo, useState } from 'react'
+import { lazy, Suspense, useCallback, useMemo, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { toast } from 'sonner'
 
 import { Onboarding } from '@/components/Onboarding'
 import { ReaderToolbar } from '@/components/ReaderToolbar'
 import { SectionView, type TextHighlight } from '@/components/SectionView'
+import { SelectionBar } from '@/components/SelectionBar'
 import { TermCard, type TermActions } from '@/components/TermCard'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -152,6 +153,7 @@ function Reader({ paper }: { paper: Paper }) {
   const [sheet, setSheet] = useState<'card' | 'toc' | 'terms' | null>(null)
   const [note, setNote] = useState<NoteDraft | null>(null)
   const [find, setFind] = useState<{ label: string; at: number } | null>(null)
+  const article = useRef<HTMLElement>(null)
 
   const annotationRows = useLive(
     () => liveRows('annotations', paper.id),
@@ -229,7 +231,8 @@ function Reader({ paper }: { paper: Paper }) {
   const add = async (values: Record<string, unknown>): Promise<Change> =>
     write('annotations', { paper_id: paper.id, source: 'app', ...values })
 
-  const markSelection = async () => {
+  const markSelection = async (picked: HighlightColor = color) => {
+    setColor(picked)
     const quote = window.getSelection()?.toString().trim().slice(0, 5000)
     if (!quote) {
       toast('본문에서 칠할 글을 먼저 골라 주세요.')
@@ -238,7 +241,7 @@ function Reader({ paper }: { paper: Paper }) {
     const change = await add({
       page: idx,
       kind: 'highlight',
-      color,
+      color: picked,
       quote,
       geometry: { view: 'text', section: idx },
     })
@@ -356,7 +359,9 @@ function Reader({ paper }: { paper: Paper }) {
           <h2 className="my-1 text-xl font-semibold">{paper.title}</h2>
           <p className="mb-2 text-sm text-muted-foreground">{paper.authors.join(', ')}</p>
           <Tabs value={view} onValueChange={(value) => setView(value as 'text' | 'pdf')}>
-            <div className="mb-3 space-y-2">
+            <div
+              className={`mb-3 space-y-2 ${view === 'pdf' ? 'sticky top-0 z-20 bg-background py-2' : ''}`}
+            >
               {paper.has_file && (
                 <TabsList>
                   <TabsTrigger value="text">본문</TabsTrigger>
@@ -373,7 +378,6 @@ function Reader({ paper }: { paper: Paper }) {
               onRedo={() => void history.redo()}
               canUndo={history.canUndo}
               canRedo={history.canRedo}
-              onMark={() => void markSelection()}
             />
             </div>
             <Onboarding />
@@ -393,7 +397,8 @@ function Reader({ paper }: { paper: Paper }) {
             </Suspense>
             </TabsContent>
             <TabsContent value="text">
-            <article className="mx-auto max-w-[72ch]">
+            <article ref={article} className="mx-auto max-w-[72ch]">
+              <SelectionBar root={article} touch={touch} onPick={(c) => void markSelection(c)} />
               {analysis?.question && (
                 <details className="mb-3 rounded-lg border p-3 text-sm">
                   <summary className="cursor-pointer">읽기 전 질문 (건너뛰어도 돼요)</summary>

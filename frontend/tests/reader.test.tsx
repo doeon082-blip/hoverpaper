@@ -196,4 +196,22 @@ describe('리더', () => {
       window.matchMedia = original
     }
   })
+
+  it('글을 고르면 바로 옆에서 색을 눌러 칠한다', async () => {
+    fakeServer(analyzeRoute)
+    open()
+    const paragraph = await screen.findByText(/We freeze the weights/)
+    const range = document.createRange()
+    range.selectNodeContents(paragraph)
+    window.getSelection()!.removeAllRanges()
+    window.getSelection()!.addRange(range)
+    fireEvent(document, new Event('selectionchange'))
+    const bar = await screen.findByRole('toolbar', { name: '고른 글 칠하기' })
+    fireEvent.click(within(bar).getByRole('button', { name: '초록 형광펜' }))
+    await waitFor(async () =>
+      expect(await liveRows('annotations', 'p1')).toMatchObject([
+        { kind: 'highlight', color: 'green' },
+      ]),
+    )
+  })
 })
