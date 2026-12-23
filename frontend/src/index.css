@@ -258,6 +258,12 @@
 .hp-prose :is(th, td) { border: 1px solid var(--border); padding: 0.25rem 0.5rem; }
 .hp-prose .katex-display { overflow-x: auto; overflow-y: hidden; }
 
+/* 한글은 낱말 가운데서 끊기면 읽기 어렵다. 긴 주소 같은 것만 끊는다. */
+body {
+    word-break: keep-all;
+    overflow-wrap: break-word;
+}
+
 /* ---- 밑줄: 색만이 아니라 모양도 다르게 ---- */
 .hp-technical { text-decoration: underline solid #fbbf24; text-decoration-thickness: 2px; text-underline-offset: 3px; }
 .hp-english { text-decoration: underline dotted #0ea5e9; text-decoration-thickness: 2px; text-underline-offset: 3px; }
