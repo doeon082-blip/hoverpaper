@@ -14,7 +14,10 @@ import { isNewer } from '@/lib/version'
 /** 문서/HoverPaper에 쓴다. 앞서 내보낸 것과 겹치지 않게 시각을 붙인다(내보내는 것은 모두 글). */
 export async function saveFile(blob: Blob, name: string): Promise<string> {
   const dot = name.lastIndexOf('.')
-  const stamp = new Date().toISOString().replace(/\D/g, '').slice(0, 14)
+  // toISOString은 UTC라 한국에서는 하루 전으로 보일 수 있어 현지 시각으로 옮겨 적는다.
+  const now = new Date()
+  const local = new Date(now.getTime() - now.getTimezoneOffset() * 60_000)
+  const stamp = local.toISOString().replace(/\D/g, '').slice(0, 14)
   const file = `${name.slice(0, dot)}-${stamp}${name.slice(dot)}`
   await Filesystem.writeFile({
     path: `HoverPaper/${file}`,

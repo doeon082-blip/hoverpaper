@@ -135,12 +135,15 @@ describe('안드로이드 열기·공유', () => {
     back.mockRestore()
   })
 
-  it('내보낸 파일은 문서/HoverPaper에 이름이 겹치지 않게 쓴다', async () => {
+  it('내보낸 파일은 문서/HoverPaper에 현지 시각 이름으로 쓴다', async () => {
     const { saveFile } = await import('@/lib/native/capacitor')
     const blob = { text: async () => '# 단어' } as Blob
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date(2026, 0, 2, 3, 4, 5))
     const message = await saveFile(blob, 'hoverpaper.md')
+    vi.useRealTimers()
     const file = written[0].path as string
-    expect(file).toMatch(/^HoverPaper\/hoverpaper-\d{14}\.md$/)
+    expect(file).toBe('HoverPaper/hoverpaper-20260102030405.md')
     expect(written[0]).toMatchObject({ data: '# 단어', directory: 'DOCUMENTS', encoding: 'utf8', recursive: true })
     expect(message).toContain(file.split('/')[1])
     const main = readFileSync('android/app/src/main/AndroidManifest.xml', 'utf8')
