@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { ExplainPractice } from '@/components/ExplainPractice'
 import { ImportMarks } from '@/components/ImportMarks'
 import { api } from '@/lib/api'
-import { isPlainRemote } from '@/lib/network'
+import { isPlainRemote, withScheme } from '@/lib/network'
 import { rehypeRefs } from '@/lib/rehypeRefs'
 import { recordReview, withoutUnsent } from '@/lib/review'
 import { hitLink } from '@/lib/searchLink'
@@ -111,6 +111,12 @@ describe('다른 앱 필기 가져오기', () => {
 })
 
 describe('평문 연결 경고', () => {
+  it('앞부분 없이 적은 서버 주소에는 http를 붙인다', () => {
+    expect(withScheme(' 192.168.0.5:8000 ')).toBe('http://192.168.0.5:8000')
+    expect(withScheme('HTTPS://mac.example')).toBe('HTTPS://mac.example')
+    expect(withScheme('  ')).toBe('')
+  })
+
   it('집 와이파이의 http만 경고하고, 이 컴퓨터·Tailscale·https는 아니다', () => {
     const plain = ['http://192.168.0.5:8000', 'http://10.0.0.2:8000', 'http://100.1.2.3:8000']
     const safe = [

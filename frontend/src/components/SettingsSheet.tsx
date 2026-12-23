@@ -12,17 +12,13 @@ import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/
 import { usePairing } from '@/hooks/usePairing'
 import { useTermStates } from '@/hooks/useTermStates'
 import { api, serverUrl } from '@/lib/api'
-import { isPlainRemote } from '@/lib/network'
+import { isLoopbackUrl, isPlainRemote, withScheme } from '@/lib/network'
 import { LEVEL_LABEL } from '@/lib/labels'
 import { errorMessage } from '@/lib/messages'
 import { checkForUpdate, DEMO, getPlatform, type AppUpdate } from '@/lib/platform'
 import { resetLookSettings, updateSettings, useSettings } from '@/lib/settings'
 import { MODE_OPTIONS } from '@/lib/themes'
 import type { Level } from '@/lib/types'
-
-function isThisComputer(): boolean {
-  return /\/\/(localhost|127\.0\.0\.1|\[::1\])(:|\/|$)/.test(serverUrl())
-}
 
 function UpdateCheck() {
   const [found, setFound] = useState<AppUpdate | null>(null)
@@ -189,7 +185,9 @@ function JoinDevice() {
   const [url, setUrl] = useState(settings.serverUrl)
   const [code, setCode] = useState('')
   const connect = async () => {
-    updateSettings({ serverUrl: url.trim() })
+    const address = withScheme(url)
+    setUrl(address)
+    updateSettings({ serverUrl: address })
     if (code.trim() && (await pair(code.trim()))) setCode('')
   }
   return (
@@ -201,7 +199,7 @@ function JoinDevice() {
       }}
     >
       <h3 className="font-medium">맥 서버 연결</h3>
-      {isPlainRemote(url || serverUrl()) && (
+      {isPlainRemote(withScheme(url) || serverUrl()) && (
         <p role="note" className="text-muted-foreground">
           평문 http 연결이라 같은 와이파이의 다른 사람이 볼 수 있어요. 공용 와이파이에서는 쓰지 말고,
           가능하면 Tailscale을 쓰세요.
@@ -236,6 +234,8 @@ export default function SettingsSheet({
   onOpenChange: (open: boolean) => void
 }) {
   const settings = useSettings()
+  const client = useQueryClient()
+  const thisComputer = isLoopbackUrl(serverUrl())
   const { states, setState } = useTermStates()
   const health = useQuery({ queryKey: ['health'], queryFn: api.health, retry: false })
   const known = [...states].filter(([, state]) => state === 'known').map(([term]) => term)
@@ -254,6 +254,9 @@ export default function SettingsSheet({
     try {
       const result = await api.importJson(JSON.parse(await file.text()))
       toast(`논문 ${result.papers}편, 기록 ${result.rows}건을 가져왔어요.`)
+      // 목록과 기기 저장소를 바로 다시 채운다.
+      await client.invalidateQueries()
+      void import('@/sync/engine').then((engine) => engine.syncNow())
     } catch (error) {
       toast(error instanceof SyntaxError ? 'JSON 파일이 아니에요. 내보낸 파일을 골라 주세요.' : errorMessage(error))
     }
@@ -358,9 +361,9 @@ export default function SettingsSheet({
           {!DEMO && (
             <>
               <Separator />
-              {isThisComputer() ? <HostDevices /> : null}
+              {thisComputer ? <HostDevices /> : null}
               {/* 맥에서 열었을 때는 '연결하러 가기'가 헷갈리지 않게 접어 둔다. */}
-              <details open={!isThisComputer()}>
+              <details open={!thisComputer}>
                 <summary className="cursor-pointer text-muted-foreground">
                   다른 맥 서버에 연결하기
                 </summary>
@@ -413,7 +416,10 @@ export default function SettingsSheet({
                 type="file"
                 accept="application/json,.json"
                 className="sr-only"
-                onChange={(event) => void importFile(event.target.files?.[0])}
+                onChange={(event) => {
+                  void importFile(event.target.files?.[0])
+                  event.target.value = '' // 같은 파일을 다시 고를 수 있게.
+                }}
               />
             </label>
           </div>

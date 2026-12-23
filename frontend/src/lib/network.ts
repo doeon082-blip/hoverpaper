@@ -10,6 +10,12 @@ export function isLoopbackUrl(url: string): boolean {
   }
 }
 
+/** '192.168.0.5:8000'처럼 앞부분 없이 적으면 http로(그대로 두면 지금 화면 주소 뒤에 붙는다). */
+export function withScheme(input: string): string {
+  const text = input.trim()
+  return !text || /^https?:\/\//i.test(text) ? text : `http://${text}`
+}
+
 /** 이 컴퓨터 안(localhost)과 Tailscale(100.64~100.127, *.ts.net)은 밖에서 엿볼 수 없다. */
 export function isPlainRemote(server: string): boolean {
   let url: URL
