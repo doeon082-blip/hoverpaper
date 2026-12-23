@@ -32,6 +32,7 @@ def settings(tmp_path: Path) -> Settings:
         pdf_parser="pypdfium2",  # 테스트는 모델을 올리지 않는다.
         sqlite_path=str(tmp_path / "test.db"),
         upload_dir=str(tmp_path / "uploads"),
+        web_dir=str(tmp_path / "web"),  # 내가 빌드해 둔 화면이 테스트에 끼지 않게.
     )
 
 

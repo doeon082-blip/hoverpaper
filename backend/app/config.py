@@ -37,6 +37,7 @@ class Settings(BaseSettings):
     daily_llm_limit: int = 200
     sqlite_path: str = "data/local.db"
     upload_dir: str = "data/uploads"
+    web_dir: str = "../frontend/dist"  # 빌드된 화면. 없으면 API만 준다.
     pdf_parser: Literal["mineru", "mineru-vlm", "docling", "pypdfium2"] = "mineru"
     s2_api_key: str = ""
 
@@ -67,6 +68,10 @@ class Settings(BaseSettings):
     @property
     def upload_path(self) -> Path:
         return self.resolve(self.upload_dir)
+
+    @property
+    def web_path(self) -> Path:
+        return self.resolve(self.web_dir)
 
     @property
     def papers_path(self) -> Path:

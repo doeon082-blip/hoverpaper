@@ -36,6 +36,7 @@ from app.services.papers import ArxivSource, PaperService
 from app.services.readiness import ReadinessService
 from app.services.references import ReferenceService
 from app.sync.clock import Clock
+from app.webapp import WebApp
 
 logger = logging.getLogger(__name__)
 
@@ -124,7 +125,9 @@ def create_app(
     app.state.references = ReferenceService(app.state.repo)
     app.state.explain = ExplainService(app.state.repo, app.state.llm, settings.daily_llm_limit)
 
-    # 나중에 더한 것이 바깥에서 먼저 돈다. CORS가 바깥이어야 거절 응답에도 헤더가 붙는다.
+    # 나중에 더한 것이 바깥에서 먼저 돈다. CORS가 바깥이어야 거절 응답에도 헤더가 붙고,
+    # 화면 파일도 NetworkGuard를 거쳐야 '다른 기기 연결'이 꺼졌을 때 밖에서 못 본다.
+    app.add_middleware(WebApp, folder=settings.web_path)
     app.add_middleware(NetworkGuard)
     app.add_middleware(
         CORSMiddleware,
