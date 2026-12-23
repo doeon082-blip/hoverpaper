@@ -195,6 +195,13 @@ class Device(BaseModel):
     revoked_at: str | None = None
 
 
+class ImportResult(BaseModel):
+    """다른 앱 필기 가져오기 결과."""
+
+    found: int  # PDF에서 읽은 주석
+    imported: int  # 새로 옮긴 것(이미 있던 것은 빼고)
+
+
 class ExplainFeedback(BaseModel):
     kind: Literal["good", "missing", "wrong"]
     text: str

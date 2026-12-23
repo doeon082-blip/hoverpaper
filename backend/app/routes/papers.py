@@ -5,7 +5,8 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
 from app.deps import get_user_id
-from app.models import PaperOut, PaperSummary
+from app.models import ImportResult, PaperOut, PaperSummary
+from app.services.import_marks import import_marks
 from app.services.papers import MAX_UPLOAD_BYTES, PaperService
 
 router = APIRouter(prefix="/papers")
@@ -37,6 +38,20 @@ async def upload_paper(
 ) -> PaperOut:
     data = await file.read(MAX_UPLOAD_BYTES + 1)  # 상한을 넘는지만 알면 된다.
     return papers.to_out(await papers.add_upload(user_id, file.filename or "", data))
+
+
+@router.post("/{paper_id}/import-annotations")
+def import_annotations(
+    paper_id: str,
+    file: UploadFile,
+    request: Request,
+    user_id: str = Depends(get_user_id),
+    papers: PaperService = Depends(get_papers),
+) -> ImportResult:
+    stored = papers.pdf_path(papers.get(user_id, paper_id).paper_key)
+    data = file.file.read(MAX_UPLOAD_BYTES + 1)
+    state = request.app.state
+    return import_marks(state.repo, state.clock, user_id, paper_id, data, stored)
 
 
 @router.get("")
