@@ -4,6 +4,7 @@
  */
 
 import { termKey } from '@/lib/highlight'
+import { gloss } from '@/lib/text'
 import type {
   Paper,
   PaperSummary,
@@ -114,13 +115,14 @@ async function dueCards(): Promise<StudyCard[]> {
 
 async function quiz(): Promise<QuizItem[]> {
   const words = (await vocabulary()).filter((v) => v.short_def && v.state !== 'known')
-  const meanings = [...new Set(words.map((w) => w.short_def))]
+  const meanings = [...new Set(words.map((w) => gloss(w.short_def)))]
   if (meanings.length < 4) return []
   return words.slice(0, 10).map((word, n) => {
-    const wrong = meanings.filter((m) => m !== word.short_def)
+    const right = gloss(word.short_def)
+    const wrong = meanings.filter((m) => m !== right)
     const choices = [0, 1, 2].map((i) => wrong[(n + i) % wrong.length])
     const answer = n % 4
-    choices.splice(answer, 0, word.short_def)
+    choices.splice(answer, 0, right)
     return { term: word.term, kind: word.kind, choices, answer, paper_title: word.paper_titles[0] }
   })
 }

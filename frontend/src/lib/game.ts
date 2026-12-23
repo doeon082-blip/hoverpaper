@@ -1,5 +1,6 @@
 /** 짝 맞추기 놀이의 한 판 고르기. 화면과 떼어 두어 따로 검사한다. */
 
+import { gloss } from '@/lib/text'
 import type { VocabEntry } from '@/lib/types'
 
 export const PAIRS = 5
@@ -27,8 +28,9 @@ export function pickRound(
   const round: VocabEntry[] = []
   for (const entry of [...weak, ...rest]) {
     const word = entry.term.toLowerCase()
-    if (meanings.has(entry.short_def) || words.has(word)) continue
-    meanings.add(entry.short_def)
+    const meaning = gloss(entry.short_def)
+    if (meanings.has(meaning) || words.has(word)) continue
+    meanings.add(meaning)
     words.add(word)
     round.push(entry)
     if (round.length === count) break

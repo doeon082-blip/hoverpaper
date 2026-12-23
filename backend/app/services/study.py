@@ -6,6 +6,7 @@
 
 import hashlib
 import random
+import re
 import uuid
 from collections import defaultdict
 from collections.abc import Callable
@@ -315,28 +316,38 @@ def _plain(text: str) -> str:
     return " ".join(text.split()).strip(" .").lower()
 
 
+# 문장 부호 없는 짧은 이름표만 뗀다("3:1"처럼 붙여 쓴 쌍점은 그대로).
+_LABEL = re.compile(r"^[^:：.!?。]{1,30}(?:：\s*|:\s+)(?=\S)")
+
+
+def gloss(short_def: str) -> str:
+    """퀴즈 보기에 쓸 뜻. 모델이 앞에 붙인 "파인튜닝: "이 남으면 보기만 보고 정답을 안다."""
+    return _LABEL.sub("", short_def, count=1)
+
+
 def quiz(repo: Repository, user_id: str, limit: int) -> list[QuizItem]:
     """용어 → 뜻 고르기. 오답 보기는 다른 용어의 뜻이라 모델을 부르지 않는다."""
     entries = [e for e in vocabulary(repo, user_id) if e.short_def]
     entries.sort(key=lambda e: (e.state == "known", e.state is None, e.term.lower()))
     items: list[QuizItem] = []
     for entry in entries:
-        right = _plain(entry.short_def)
+        answer = gloss(entry.short_def)
+        right = _plain(answer)
         same_paper: dict[str, str] = {}
         others: dict[str, str] = {}
         for other in entries:
-            text = _plain(other.short_def)
+            text = _plain(gloss(other.short_def))
             if text == right or other.term.lower() == entry.term.lower():
                 continue
             target = same_paper if set(other.paper_titles) & set(entry.paper_titles) else others
-            target.setdefault(text, other.short_def)
+            target.setdefault(text, gloss(other.short_def))
         # 같은 용어라면 늘 같은 순서(다시 열어도 문제가 바뀌지 않게).
         order = random.Random(hashlib.sha256(entry.term.lower().encode()).digest())
         pool = order.sample(list(same_paper.values()), len(same_paper))
         pool += order.sample(list(others.values()), len(others))
         if not pool:
             continue
-        choices = [entry.short_def, *pool[:QUIZ_WRONG_CHOICES]]
+        choices = [answer, *pool[:QUIZ_WRONG_CHOICES]]
         order.shuffle(choices)
         items.append(
             QuizItem(
@@ -344,7 +355,7 @@ def quiz(repo: Repository, user_id: str, limit: int) -> list[QuizItem]:
                 key=entry.key,
                 kind=entry.kind,
                 choices=choices,
-                answer=choices.index(entry.short_def),
+                answer=choices.index(answer),
                 paper_title=entry.paper_titles[0] if entry.paper_titles else "",
             )
         )

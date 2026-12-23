@@ -17,7 +17,7 @@ from app.models import StudyCard
 from app.repo.sqlite_repo import SqliteRepository
 from app.services.readiness import score
 from app.services.references import MATCH_URL, guess_title
-from app.services.study import mix, next_due
+from app.services.study import gloss, mix, next_due
 
 TEXT = (
     "Quantization reduces precision of every parameter. "
@@ -156,6 +156,20 @@ def test_quiz_wrong_choices_never_match_the_answer(
         assert len(item["choices"]) > 1
         assert [c for c in item["choices"] if c.lower() == right.lower()] == [right]
     assert client.get("/study/quiz").json() == items  # 다시 열어도 같은 문제
+
+
+@pytest.mark.parametrize(
+    ("short_def", "shown"),
+    [
+        ("파인튜닝: 사전 학습된 모델을 다듬는 과정", "사전 학습된 모델을 다듬는 과정"),
+        ("손실 함수(loss)： 틀린 정도를 재는 식", "틀린 정도를 재는 식"),
+        ("비율이 3:1인 혼합", "비율이 3:1인 혼합"),
+        ("긴 설명을 먼저 하는 문장이다. 예: 가중치", "긴 설명을 먼저 하는 문장이다. 예: 가중치"),
+    ],
+)
+def test_quiz_choice_drops_the_name_label(short_def: str, shown: str) -> None:
+    # "파인튜닝: …"처럼 낱말의 한글 이름이 앞에 붙으면 보기만 보고 정답을 안다.
+    assert gloss(short_def) == shown
 
 
 def test_term_from_another_paper_is_announced(client: TestClient, repo: SqliteRepository) -> None:

@@ -12,6 +12,7 @@ import { pickRound, shuffle } from '@/lib/game'
 import { errorMessage } from '@/lib/messages'
 import { useSettings } from '@/lib/settings'
 import { speak } from '@/lib/speak'
+import { gloss } from '@/lib/text'
 import type { VocabEntry } from '@/lib/types'
 
 function Match({ round, onNext }: { round: VocabEntry[]; onNext: () => void }) {
@@ -71,7 +72,7 @@ function Match({ round, onNext }: { round: VocabEntry[]; onNext: () => void }) {
                 onClick={() => answer(entry)}
               >
                 {done.has(entry.term) && <Check aria-label="맞힘" />}
-                {entry.short_def}
+                {gloss(entry.short_def)}
               </Button>
             </li>
           ))}

@@ -2,3 +2,8 @@
 export function head(text: string, max: number): string {
   return text.length <= max ? text : [...text].slice(0, max).join('')
 }
+
+/** 퀴즈·놀이에 쓸 뜻. 모델이 앞에 붙인 "파인튜닝: "이 남으면 보기만 보고 정답을 안다. 서버 study.gloss와 같은 규칙. */
+export function gloss(shortDef: string): string {
+  return shortDef.replace(/^[^:：.!?。]{1,30}(?:：\s*|:\s+)(?=\S)/, '')
+}
