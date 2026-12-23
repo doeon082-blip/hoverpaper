@@ -1,6 +1,6 @@
 /** 리더(핵심 화면): 목차 · 본문 또는 원본 PDF · 이 섹션의 용어. */
 
-import { lazy, Suspense, useCallback, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { toast } from 'sonner'
 
@@ -16,6 +16,7 @@ import { Progress } from '@/components/ui/progress'
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Textarea } from '@/components/ui/textarea'
+import { Toggle } from '@/components/ui/toggle'
 import { useAnalysis, type AnalysisState } from '@/hooks/useAnalysis'
 import { usePaper } from '@/hooks/usePaper'
 import { useReadingPlace } from '@/hooks/useReadingPlace'
@@ -27,7 +28,7 @@ import { termKey } from '@/lib/highlight'
 import { STATE_LABEL, type HighlightColor } from '@/lib/labels'
 import { errorMessage } from '@/lib/messages'
 import { isTouchFirst } from '@/lib/platform'
-import { useSettings } from '@/lib/settings'
+import { updateSettings, useSettings } from '@/lib/settings'
 import type { Annotation, KnowState, NoteGeometry, Paper, SyncRow, Term } from '@/lib/types'
 import { useLive } from '@/lib/useLive'
 import type { PdfActions } from '@/pdf/PdfView'
@@ -143,7 +144,14 @@ function Reader({ paper }: { paper: Paper }) {
   const [touch] = useState(isTouchFirst)
   const { idx, ready, go } = useReadingPlace(paper.id, paper.sections.length)
   const section = paper.sections[idx]
-  const state = useAnalysis(paper.id, idx, settings.level, section?.analyzed ?? false)
+  const announce = useCallback(
+    (at: number) => {
+      const heading = paper.sections[at]?.heading || `섹션 ${at + 1}`
+      toast(`'${heading}' 분석이 끝났어요`, { action: { label: '보기', onClick: () => go(at) } })
+    },
+    [paper.sections, go],
+  )
+  const state = useAnalysis(paper.id, idx, settings.level, section?.analyzed ?? false, announce)
   const { states, hidden, setState } = useTermStates()
   const history = useUndoStack()
   const [view, setView] = useState<'text' | 'pdf'>('text')
@@ -176,6 +184,12 @@ function Reader({ paper }: { paper: Paper }) {
     [paper.id],
     [] as Term[],
   )
+
+  const { prefetch, status } = state
+  useEffect(() => {
+    const next = paper.sections[idx + 1]
+    if (settings.prefetch && status === 'done' && next && !next.analyzed) void prefetch(idx + 1)
+  }, [settings.prefetch, status, idx, paper.sections, prefetch])
 
   const shownKind = useCallback(
     (term: Term) => settings.highlight === 'both' || settings.highlight === term.kind,
@@ -444,6 +458,16 @@ function Reader({ paper }: { paper: Paper }) {
         </main>
         <aside className="sticky top-4 hidden max-h-[90vh] w-80 shrink-0 space-y-3 overflow-y-auto lg:block">
           <AnalyzeControls state={state} />
+          {state.status === 'done' && (
+            <Toggle
+              variant="outline"
+              size="sm"
+              pressed={settings.prefetch}
+              onPressedChange={(prefetch) => updateSettings({ prefetch })}
+            >
+              다음 섹션 미리 분석
+            </Toggle>
+          )}
           <TermList terms={sectionTerms} states={states} onPick={select} />
           {selected && !touch && (
             <div className="rounded-xl border p-3">

@@ -214,4 +214,17 @@ describe('리더', () => {
       ]),
     )
   })
+
+  it('미리 분석을 켜면 다음 섹션도 뒤에서 분석한다', async () => {
+    updateSettings({ prefetch: true })
+    const server = fakeServer({
+      ...analyzeRoute,
+      'POST /papers/p1/sections/1/analyze': () => analysis(1),
+    })
+    open()
+    fireEvent.click(await analyzeButton())
+    await waitFor(() =>
+      expect(server.calls.map((c) => c.path)).toContain('/papers/p1/sections/1/analyze'),
+    )
+  })
 })

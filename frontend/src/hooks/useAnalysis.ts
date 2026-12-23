@@ -12,6 +12,19 @@ import { refreshCounts } from '@/sync/engine'
 
 export const ANALYSIS_TIMEOUT_MS = 120_000
 
+const SECONDS_KEY = 'hp.analysisSeconds'
+
+/** 이 기기에서 분석이 보통 몇 초 걸렸는지. 처음에는 모른다. */
+export function typicalSeconds(): number | null {
+  return Number(localStorage.getItem(SECONDS_KEY)) || null
+}
+
+function rememberSeconds(seconds: number): void {
+  if (seconds < 3) return // 저장해 둔 답이 바로 온 경우
+  const before = typicalSeconds()
+  localStorage.setItem(SECONDS_KEY, String(Math.round(before ? (before * 2 + seconds) / 3 : seconds)))
+}
+
 function omit<T>(record: Record<string, T>, key: string): Record<string, T> {
   return Object.fromEntries(Object.entries(record).filter(([name]) => name !== key))
 }
@@ -21,6 +34,8 @@ export interface AnalysisState {
   status: 'none' | 'running' | 'queued' | 'done' | 'error'
   error: string | null
   run: (force?: boolean) => Promise<void>
+  /** 뒤에서 조용히 분석(다음 섹션 미리). 이미 있으면 아무것도 안 한다. */
+  prefetch: (at: number) => Promise<void>
   cancel: () => void
 }
 
@@ -29,6 +44,8 @@ export function useAnalysis(
   idx: number,
   level: Level,
   onServer: boolean,
+  /** 다른 섹션을 읽는 동안 분석이 끝나면. */
+  onDoneElsewhere?: (at: number) => void,
 ): AnalysisState {
   const key = analysisKey(paperId, idx, level)
   const analysis = useLive(
@@ -41,6 +58,10 @@ export function useAnalysis(
   const [running, setRunning] = useState<Record<string, boolean>>({})
   const [errors, setErrors] = useState<Record<string, string>>({})
   const controllers = useRef(new Map<string, AbortController>())
+  const shown = useRef(key)
+  useEffect(() => {
+    shown.current = key
+  }, [key])
 
   // 서버에 이미 해설이 있으면 모델을 부르지 않고 가져온다.
   useEffect(() => {
@@ -60,35 +81,56 @@ export function useAnalysis(
     }
   }, [key, onServer, paperId, idx, level])
 
-  const run = useCallback(
-    async (force = false) => {
-      if (controllers.current.has(key)) return
+  const analyze = useCallback(
+    async (at: number, force: boolean, quiet: boolean) => {
+      const target = analysisKey(paperId, at, level)
+      if (controllers.current.has(target)) return
       const controller = new AbortController()
-      controllers.current.set(key, controller)
+      controllers.current.set(target, controller)
       const timer = setTimeout(() => controller.abort('timeout'), ANALYSIS_TIMEOUT_MS)
-      setRunning((r) => ({ ...r, [key]: true }))
-      setErrors((e) => omit(e, key))
+      const started = Date.now()
+      setRunning((r) => ({ ...r, [target]: true }))
+      setErrors((e) => omit(e, target))
       try {
-        const result = await api.analyze(paperId, idx, level, force, controller.signal)
-        await db.analyses.put({ key, analysis: result })
-        await db.pending.delete(key)
+        const result = await api.analyze(paperId, at, level, force, controller.signal)
+        await db.analyses.put({ key: target, analysis: result })
+        await db.pending.delete(target)
+        rememberSeconds((Date.now() - started) / 1000)
+        if (!quiet && shown.current !== target) onDoneElsewhere?.(at)
       } catch (error) {
+        // 미리 분석은 실패해도 조용히 둔다. 그 섹션을 열면 '분석' 버튼이 있다.
+        if (quiet) return
         if (error instanceof ApiError && error.code === 'OFFLINE') {
-          await db.pending.put({ key, paper_id: paperId, idx, level })
+          await db.pending.put({ key: target, paper_id: paperId, idx: at, level })
           toast('맥 연결 안 됨. 분석 대기에 담았어요.')
         } else if (controller.signal.reason === 'timeout') {
-          setErrors((e) => ({ ...e, [key]: MESSAGES.TIMEOUT }))
+          setErrors((e) => ({ ...e, [target]: MESSAGES.TIMEOUT }))
         } else if (!controller.signal.aborted) {
-          setErrors((e) => ({ ...e, [key]: errorMessage(error) }))
+          setErrors((e) => ({ ...e, [target]: errorMessage(error) }))
         }
       } finally {
         clearTimeout(timer)
-        controllers.current.delete(key)
-        setRunning((r) => omit(r, key))
+        controllers.current.delete(target)
+        setRunning((r) => omit(r, target))
         await refreshCounts()
       }
     },
-    [key, paperId, idx, level],
+    [paperId, level, onDoneElsewhere],
+  )
+
+  const run = useCallback((force = false) => analyze(idx, force, false), [analyze, idx])
+
+  // 실패한 미리 분석을 화면이 다시 그려질 때마다 되풀이하지 않게 한 번만 해 본다.
+  const prefetched = useRef(new Set<string>())
+  const prefetch = useCallback(
+    async (at: number) => {
+      const target = analysisKey(paperId, at, level)
+      if (prefetched.current.has(target)) return
+      prefetched.current.add(target)
+      if (await db.analyses.get(target)) return
+      await analyze(at, false, true)
+    },
+    [analyze, paperId, level],
   )
 
   const cancel = useCallback(() => controllers.current.get(key)?.abort('user'), [key])
@@ -102,5 +144,5 @@ export function useAnalysis(
         : queued
           ? 'queued'
           : 'none'
-  return { analysis, status, error: errors[key] ?? null, run, cancel }
+  return { analysis, status, error: errors[key] ?? null, run, prefetch, cancel }
 }

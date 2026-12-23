@@ -7,6 +7,7 @@ import remarkGfm from 'remark-gfm'
 import remarkMath from 'remark-math'
 
 import { Skeleton } from '@/components/ui/skeleton'
+import { typicalSeconds } from '@/hooks/useAnalysis'
 import { compileTerms, termKey } from '@/lib/highlight'
 import { HIGHLIGHT_COLORS } from '@/lib/labels'
 import { rehypeTerms } from '@/lib/rehypeTerms'
@@ -39,6 +40,7 @@ interface Props {
 /** 진행 표시: 가짜 퍼센트 대신 지난 시간. 읽기는 그대로 할 수 있다. */
 function Analyzing() {
   const [seconds, setSeconds] = useState(0)
+  const [usual] = useState(typicalSeconds)
   useEffect(() => {
     const timer = setInterval(() => setSeconds((s) => s + 1), 1000)
     return () => clearInterval(timer)
@@ -46,7 +48,8 @@ function Analyzing() {
   return (
     <div className="mb-4 space-y-2" role="status" aria-label="분석 중">
       <p className="text-sm text-muted-foreground">
-        모델이 용어와 근거를 찾는 중이에요 · {seconds}초 (읽기는 계속할 수 있어요)
+        모델이 용어와 근거를 찾는 중이에요 · {seconds}초
+        {usual ? ` (보통 ${usual}초쯤)` : ''} · 읽기는 계속할 수 있어요
       </p>
       <Skeleton className="h-3 w-full" />
       <Skeleton className="h-3 w-11/12" />

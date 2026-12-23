@@ -238,6 +238,13 @@ export default function SettingsSheet({
             >
               반복 낱말도 모두 밑줄
             </Toggle>
+            <Toggle
+              variant="outline"
+              pressed={settings.prefetch}
+              onPressedChange={(prefetch) => updateSettings({ prefetch })}
+            >
+              다음 섹션 미리 분석
+            </Toggle>
           </div>
           <p>
             분석 모델:{' '}
