@@ -75,6 +75,10 @@ export interface VocabEntry {
   kind: TermKind
   short_def: string
   in_paper: string
+  analogy?: string | null
+  pronunciation?: string | null
+  example?: string | null
+  evidence?: string
   state: KnowState | null
   paper_count: number
   paper_titles: string[]

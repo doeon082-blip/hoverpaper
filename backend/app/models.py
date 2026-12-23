@@ -87,6 +87,10 @@ class VocabEntry(BaseModel):
     kind: TermKind
     short_def: str = ""
     in_paper: str = ""
+    analogy: str | None = None
+    pronunciation: str | None = None
+    example: str | None = None
+    evidence: str = ""  # 본문에서 확인된 문장만
     state: KnowState | None = None
     paper_count: int = 0
     paper_titles: list[str] = Field(default_factory=list)

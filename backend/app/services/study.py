@@ -50,11 +50,17 @@ def vocabulary(repo: Repository, user_id: str) -> list[VocabEntry]:
         for record in repo.paper_analyses(paper_id):
             for term in record.terms:
                 name = repo.canonical_term(term.term.lower())
+                old = found.get(name) or VocabEntry(term=term.term, kind=term.kind)
+                # 나중 해설에 예문이 없어도 앞에서 받은 예문은 남긴다.
                 found[name] = VocabEntry(
                     term=term.term,
                     kind=term.kind,
                     short_def=term.short_def,
                     in_paper=term.in_paper,
+                    analogy=term.analogy or old.analogy,
+                    pronunciation=term.pronunciation or old.pronunciation,
+                    example=term.example or old.example,
+                    evidence=term.evidence if term.evidence_ok else old.evidence,
                 )
     states = {s.term: s for s in repo.list_term_states(user_id)}
     entries: list[VocabEntry] = []

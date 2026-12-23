@@ -235,6 +235,17 @@ def test_citation_numbers_in_the_arxiv_fixture_point_at_their_entries() -> None:
     assert all(document.references[n - 1].strip() for n in cited)
 
 
+def test_vocabulary_carries_examples_and_the_sentence_from_the_paper(
+    client: TestClient, repo: SqliteRepository
+) -> None:
+    paper = _paper(repo, "a", "Alpha")
+    client.post(f"/papers/{paper}/sections/0/analyze", json={"level": "normal"})
+    entries = client.get("/terms/vocab").json()
+    english = [e for e in entries if e["kind"] == "english"]
+    assert english and all(e["example"] and e["pronunciation"] for e in english)
+    assert all(e["evidence"] for e in entries if e["short_def"])
+
+
 def test_title_is_picked_from_a_reference_line() -> None:
     assert guess_title(REFERENCES[0]) == "Lora: Low-rank adaptation of large language models"
     quoted = 'A. Kim, "Reading papers with spaced repetition," in Proc. X, 2024.'
