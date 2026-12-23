@@ -46,6 +46,16 @@ describe('보낼 목록', () => {
     expect(await liveRows('user_term_states')).toHaveLength(0)
   })
 
+  it('이미 지운 것을 또 지워도 바뀌지 않고, 되돌리기 한 번에 살아난다', async () => {
+    // 지우개를 문지르면 화면이 새로 그려지기 전에 같은 획에 여러 번 닿는다.
+    const made = await write('annotations', { paper_id: 'p1', page: 0, kind: 'ink', geometry: [] })
+    const first = await write('annotations', made.after!, { deleted: true })
+    const again = await write('annotations', made.after!, { deleted: true })
+    expect(again.after).toBeUndefined()
+    await undo(first)
+    expect(await liveRows('annotations', 'p1')).toHaveLength(1)
+  })
+
   it('충돌 규칙은 서버와 같다', () => {
     const newer = row({ updated_at: '1800000000001-0000-b' })
     expect(wins('annotations', newer, row({}))).toBe(true)

@@ -15,7 +15,10 @@ export function useUndoStack() {
   const [future, setFuture] = useState<Change[][]>([])
 
   const push = useCallback((changes: Change[]) => {
-    setPast((list) => [...list.slice(-49), changes])
+    // 아무것도 안 바꾼 쓰기는 담지 않는다. 담으면 '되돌리기'가 헛돈다.
+    const made = changes.filter((change) => change.after)
+    if (made.length === 0) return
+    setPast((list) => [...list.slice(-49), made])
     setFuture([])
   }, [])
 

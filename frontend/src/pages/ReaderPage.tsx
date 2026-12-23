@@ -317,6 +317,7 @@ function Reader({ paper }: { paper: Paper }) {
 
   const erase = (row: Annotation) => {
     void write('annotations', row, { deleted: true }).then((change) => {
+      if (!change.after) return // 이미 지운 것
       history.push([change])
       toast('지웠어요', {
         duration: 5000,

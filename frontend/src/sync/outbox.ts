@@ -53,6 +53,8 @@ export async function write(
     if (typeof seen?.value === 'string') getClock().receive(seen.value)
     const key = rowKey(table, values)
     const before = (await db.rows.get([table, key]))?.row
+    // 지운 것은 다시 지우지 않는다. 지우개를 문지르면 같은 획에 여러 번 닿는다.
+    if (options.deleted && before?.deleted_at) return { table, before, after: undefined }
     if (before) getClock().receive(before.updated_at)
     const stamp = getClock().now()
     const row: SyncRow = {
