@@ -99,6 +99,29 @@ def test_due_cards_and_review(client: TestClient, repo: SqliteRepository) -> Non
     assert client.post("/study/review", json={**body, "grade": "wrong"}).status_code == 422
 
 
+def test_card_title_and_link_point_to_the_same_paper(
+    client: TestClient, repo: SqliteRepository
+) -> None:
+    titles = {_paper(repo, "a", "Zeta"): "Zeta", _paper(repo, "b", "Alpha"): "Alpha"}
+    for paper in titles:
+        _analyze(client, paper)
+    _state(client, "quantization", "fuzzy")
+
+    def card(term: str) -> dict:
+        return next(c for c in client.get("/study/due").json() if c["front"].lower() == term)
+
+    first = card("quantization")
+    assert first["paper_title"] == titles[first["paper_id"]]
+    # 목록에서 뺀 논문으로는 보내지 않는다. 남은 논문에서 본 곳으로.
+    assert client.delete(f"/papers/{first['paper_id']}").status_code == 204
+    second = card("quantization")
+    assert second["paper_id"] != first["paper_id"]
+    assert second["paper_title"] == titles[second["paper_id"]]
+    assert client.delete(f"/papers/{second['paper_id']}").status_code == 204
+    assert card("quantization")["paper_id"] is None
+    assert card("we show that")["paper_id"] is None
+
+
 def test_wrong_answer_comes_back_with_first_answer(
     client: TestClient, repo: SqliteRepository
 ) -> None:

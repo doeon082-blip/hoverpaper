@@ -8,6 +8,7 @@ import hashlib
 import random
 import uuid
 from collections import defaultdict
+from collections.abc import Callable
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
@@ -15,6 +16,7 @@ from fsrs import Card, Rating, Scheduler
 
 from app.models import (
     Grade,
+    Paper,
     PhraseEntry,
     PhraseOut,
     QuizItem,
@@ -107,22 +109,34 @@ def collect_phrases(
         sync_service.apply_change(repo, user_id, SyncChange(table="phrases", row=row))
 
 
+def _my_papers(repo: Repository, user_id: str) -> Callable[[object], Paper | None]:
+    """내 목록에 있는 논문 찾기(같은 것은 한 번만 읽는다). 목록에서 뺀 논문은 None."""
+    found: dict[str, Paper | None] = {}
+
+    def paper(paper_id: object) -> Paper | None:
+        if paper_id is None:
+            return None
+        key = str(paper_id)
+        if key not in found:
+            found[key] = repo.get_paper(user_id, key)
+        return found[key]
+
+    return paper
+
+
 def phrase_entries(repo: Repository, user_id: str) -> list[PhraseEntry]:
-    titles: dict[str, str] = {}
+    mine = _my_papers(repo, user_id)
     entries: list[PhraseEntry] = []
     for row in repo.list_rows(user_id, "phrases"):
-        paper_id = row.get("paper_id")
-        if paper_id is not None and paper_id not in titles:
-            paper = repo.get_paper(user_id, str(paper_id))
-            titles[str(paper_id)] = paper.title if paper else ""
+        paper = mine(row.get("paper_id"))
         entries.append(
             PhraseEntry(
                 id=row["id"],
                 phrase=row["phrase"],
                 meaning=row.get("meaning") or "",
                 example=row.get("example"),
-                paper_id=paper_id,
-                paper_title=titles.get(str(paper_id), ""),
+                paper_id=paper.id if paper else None,
+                paper_title=paper.title if paper else "",
             )
         )
     return sorted(entries, key=lambda e: e.phrase.lower())
@@ -188,15 +202,18 @@ def _candidates(
 ) -> list[StudyCard]:
     """복습 대상: 헷갈려·몰라 용어, 모은 표현, 한 번이라도 틀린 질문."""
     words = {e.term.lower(): e for e in vocabulary(repo, user_id)}
-    where: dict[str, tuple[str, int]] = {}
+    mine = _my_papers(repo, user_id)
+    # 카드의 링크와 제목은 같은 논문이어야 한다: 처음 본 곳 가운데 아직 목록에 있는 것.
+    where: dict[str, tuple[Paper, int]] = {}
     for row in repo.occurrences(user_id):
-        where.setdefault(row["term"], (str(row["paper_id"]), int(row["section_idx"])))
+        if row["term"] not in where and (seen_in := mine(row["paper_id"])):
+            where[row["term"]] = (seen_in, int(row["section_idx"]))
     cards: list[StudyCard] = []
     for state in repo.list_term_states(user_id):
         if state.state == "known":
             continue
         entry = words.get(state.term) or words.get(repo.canonical_term(state.term))
-        paper_id, idx = where.get(state.term, (None, None))
+        paper, idx = where.get(state.term, (None, None))
         cards.append(
             StudyCard(
                 term=state.term,
@@ -204,8 +221,8 @@ def _candidates(
                 front=entry.term if entry else state.term,
                 back=entry.short_def if entry else "",
                 detail=entry.in_paper if entry else "",
-                paper_id=paper_id,
-                paper_title=entry.paper_titles[0] if entry and entry.paper_titles else "",
+                paper_id=paper.id if paper else None,
+                paper_title=paper.title if paper else "",
                 section_idx=idx,
             )
         )
