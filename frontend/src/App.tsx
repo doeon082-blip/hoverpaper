@@ -2,7 +2,7 @@
 
 import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query'
 import { lazy, Suspense, useEffect, useState } from 'react'
-import { BrowserRouter, Link, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, Link, NavLink, Route, Routes } from 'react-router-dom'
 
 import { NativeBridge } from '@/components/NativeBridge'
 import { SpeakSelection } from '@/components/SpeakSelection'
@@ -60,12 +60,22 @@ function Shell() {
         </h1>
         <RemoteBadge />
         <SyncBadge />
-        <Button asChild variant="ghost" size="sm">
-          <Link to="/review">복습</Link>
-        </Button>
-        <Button asChild variant="ghost" size="sm">
-          <Link to="/vocab">단어장</Link>
-        </Button>
+        {(
+          [
+            ['/review', '복습'],
+            ['/vocab', '단어장'],
+          ] as const
+        ).map(([to, label]) => (
+          <Button
+            key={to}
+            asChild
+            variant="ghost"
+            size="sm"
+            className="aria-[current=page]:bg-muted aria-[current=page]:font-bold"
+          >
+            <NavLink to={to}>{label}</NavLink>
+          </Button>
+        ))}
         <Button variant="ghost" size="sm" onClick={() => setSettingsOpen(true)}>
           설정
         </Button>

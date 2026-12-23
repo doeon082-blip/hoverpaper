@@ -16,6 +16,7 @@ import { errorMessage } from '@/lib/messages'
 import type { PaperSummary } from '@/lib/types'
 
 const AddPaperDialog = lazy(() => import('@/components/AddPaperDialog'))
+const TodayPanel = lazy(() => import('@/components/TodayPanel'))
 
 /** 맥이 꺼져 있으면 마지막으로 받은 목록을 보여 준다. 아직 못 올린 PDF는 항상 맨 앞에. */
 async function loadLibrary(): Promise<PaperSummary[]> {
@@ -114,6 +115,11 @@ export default function LibraryPage() {
         />
         <Button onClick={() => setAdding(true)}>논문 추가</Button>
       </div>
+      {listed.length > 0 && (
+        <Suspense fallback={null}>
+          <TodayPanel papers={listed} />
+        </Suspense>
+      )}
       <SearchBox />
       {papers.isPending && (
         <div className="grid gap-3 md:grid-cols-2" role="status" aria-label="불러오는 중">
@@ -132,6 +138,11 @@ export default function LibraryPage() {
       {papers.data && listed.length === 0 && (
         <section className="space-y-3 rounded-xl border p-6 text-center">
           <p className="font-medium">아직 논문이 없어요. 샘플로 바로 시작해 보세요.</p>
+          <ol className="mx-auto max-w-md list-inside list-decimal text-left text-sm text-muted-foreground">
+            <li>논문을 넣어요 (arXiv 주소나 PDF)</li>
+            <li>섹션을 분석하면 어려운 말에 밑줄과 뜻이 달려요</li>
+            <li>모르는 말은 ‘복습’에서 다시 만나요</li>
+          </ol>
           <div className="flex flex-wrap justify-center gap-2">
             {SAMPLES.map((sample) => (
               <Button

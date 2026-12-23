@@ -25,12 +25,19 @@ export function PaperCard({
       <Link to={`/papers/${paper.id}`} className="block h-full rounded-xl focus-visible:ring-3">
         <Card className="h-full gap-3 p-4 pb-14 hover:bg-muted/50">
           <h3 className="line-clamp-2 text-base font-semibold">{paper.title}</h3>
-          <p className="text-sm text-muted-foreground">{paper.authors[0] ?? '저자 미상'}</p>
+          {paper.authors[0] && (
+            <p className="text-sm text-muted-foreground">{paper.authors[0]}</p>
+          )}
           <div className="flex items-center justify-between text-sm">
             <Badge variant="secondary">{paper.source_kind === 'arxiv' ? 'arXiv' : 'PDF'}</Badge>
             <span className="text-muted-foreground">{read}</span>
           </div>
           <Progress value={percent} aria-label={`진도 ${percent}%`} />
+          {paper.section_count > 0 && (
+            <p className="text-sm text-muted-foreground">
+              {paper.section_count}개 섹션 중 {paper.read_count}개 읽음
+            </p>
+          )}
         </Card>
       </Link>
       <Button
