@@ -10,6 +10,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { typicalSeconds } from '@/hooks/useAnalysis'
 import { compileTerms, termKey } from '@/lib/highlight'
 import { HIGHLIGHT_COLORS } from '@/lib/labels'
+import { rehypeRefs } from '@/lib/rehypeRefs'
 import { rehypeTerms } from '@/lib/rehypeTerms'
 import { findTextRange, paintRanges } from '@/lib/textRange'
 import type { KnowState, Term } from '@/lib/types'
@@ -35,6 +36,9 @@ interface Props {
   analyzing: boolean
   allUnderlines: boolean
   onSelect: (term: Term) => void
+  /** 참고문헌 개수. 0이면 인용 번호를 누를 수 없다. */
+  references?: number
+  onReference?: (n: number) => void
 }
 
 /** 진행 표시: 가짜 퍼센트 대신 지난 시간. 읽기는 그대로 할 수 있다. */
@@ -61,7 +65,7 @@ function Analyzing() {
 export const SectionView = memo(function SectionView(props: Props) {
   const { markdown, terms, hidden, states, highlights, actions, touch, analyzing, onSelect } =
     props
-  const { allUnderlines } = props
+  const { allUnderlines, references = 0, onReference } = props
   const container = useRef<HTMLDivElement>(null)
   const hasMath = markdown.includes('$')
   const [katex, setKatex] = useState<Plugin | null>(null)
@@ -75,13 +79,37 @@ export const SectionView = memo(function SectionView(props: Props) {
   const byKey = useMemo(() => new Map(terms.map((t) => [termKey(t.term), t])), [terms])
 
   const plugins = useMemo(() => {
-    const list: Plugin[] = [rehypeSanitize, [rehypeTerms, { matchers }]]
+    const list: Plugin[] = [
+      rehypeSanitize,
+      [rehypeTerms, { matchers }],
+      [rehypeRefs, { count: references }],
+    ]
     if (katex) list.push(katex)
     return list
-  }, [matchers, katex])
+  }, [matchers, katex, references])
 
   const components = useMemo<Components>(
     () => ({
+      cite: ({ children, ...rest }) => {
+        const n = Number((rest as Record<string, unknown>)['data-ref'])
+        if (!n) return <cite>{children}</cite>
+        return (
+          <span
+            role="button"
+            tabIndex={0}
+            aria-label={`참고문헌 ${n}`}
+            className="cursor-pointer text-primary underline"
+            onClick={() => onReference?.(n)}
+            onKeyDown={(event) => {
+              if (event.key !== 'Enter' && event.key !== ' ') return
+              event.preventDefault()
+              onReference?.(n)
+            }}
+          >
+            {children}
+          </span>
+        )
+      },
       mark: ({ children, ...rest }) => {
         const data = rest as Record<string, unknown>
         const key = String(data['data-term'] ?? '')
@@ -103,7 +131,7 @@ export const SectionView = memo(function SectionView(props: Props) {
         )
       },
     }),
-    [byKey, states, actions, touch, onSelect, allUnderlines],
+    [byKey, states, actions, touch, onSelect, allUnderlines, onReference],
   )
 
   useEffect(() => {

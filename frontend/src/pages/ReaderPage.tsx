@@ -1,14 +1,16 @@
 /** 리더(핵심 화면): 목차 · 본문 또는 원본 PDF · 이 섹션의 용어. */
 
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
 
 import { MyMarks } from '@/components/MyMarks'
 import { Onboarding } from '@/components/Onboarding'
 import { ReaderToolbar } from '@/components/ReaderToolbar'
+import { ReferenceDialog } from '@/components/ReferenceDialog'
 import { SectionView, type TextHighlight } from '@/components/SectionView'
 import { SelectionBar } from '@/components/SelectionBar'
+import { ComprehensionCheck, ReadinessBox, RecallNotes } from '@/components/StudyAids'
 import { TermCard, type TermActions } from '@/components/TermCard'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -169,6 +171,8 @@ function Reader({ paper }: { paper: Paper }) {
   const [spot, setSpot] = useState<{ quote: string; section: number; at: number } | null>(null)
   const jumped = useRef(0)
   const article = useRef<HTMLElement>(null)
+  const [reference, setReference] = useState<number | null>(null)
+  const [params, setParams] = useSearchParams()
 
   const annotationRows = useLive(
     () => liveRows('annotations', paper.id),
@@ -269,6 +273,31 @@ function Reader({ paper }: { paper: Paper }) {
     setView('pdf')
     setFind({ page: mark.at.page, top: mark.at.top, at: Date.now() })
   }
+
+  // 검색·복습에서 "그 자리로" 온 주소(?mark= · ?section= · ?q=). 한 번 옮기고 주소에서 지운다.
+  useEffect(() => {
+    if (!ready) return
+    const markId = params.get('mark')
+    const query = params.get('q')
+    const at = params.get('section')
+    if (markId === null && query === null && at === null) return
+    const move = () => {
+      if (markId !== null) {
+        const mark = marks.find((m) => m.row.id === markId)
+        if (!mark) return // 표시를 아직 못 읽었으면 다음에.
+        openMark(mark)
+      } else {
+        const holds = (text: string) => fold(text).includes(fold(query ?? ''))
+        const found = query ? paper.sections.findIndex((s) => holds(s.markdown)) : -1
+        const target = at !== null ? Number(at) : found < 0 ? idx : found
+        if (query) showQuote(target, query)
+        else go(target)
+      }
+      setParams({}, { replace: true })
+    }
+    const timer = setTimeout(move, 0)
+    return () => clearTimeout(timer)
+  })
 
   const erase = (row: Annotation) => {
     void write('annotations', row, { deleted: true }).then((change) => {
@@ -440,6 +469,10 @@ function Reader({ paper }: { paper: Paper }) {
           </Link>
           <h2 className="my-1 text-xl font-semibold">{paper.title}</h2>
           <p className="mb-2 text-sm text-muted-foreground">{paper.authors.join(', ')}</p>
+          {!isLocalId(paper.id) &&
+            (paper.source_kind === 'arxiv' || paper.references.length > 0) && (
+              <ReadinessBox paperId={paper.id} />
+            )}
           <Tabs value={view} onValueChange={(value) => setView(value as 'text' | 'pdf')}>
             <div
               className={`mb-3 space-y-2 ${view === 'pdf' ? 'sticky top-0 z-20 bg-background py-2' : ''}`}
@@ -496,7 +529,10 @@ function Reader({ paper }: { paper: Paper }) {
                 <div className="mb-3 lg:hidden">
                   <AnalyzeStatus state={state} />
                 </div>
+                <RecallNotes notes={analysis?.recall ?? []} states={states} />
                 <SectionView
+                  references={paper.references.length}
+                  onReference={setReference}
                   markdown={section.markdown}
                   terms={textTerms}
                   hidden={hidden}
@@ -508,6 +544,13 @@ function Reader({ paper }: { paper: Paper }) {
                   allUnderlines={settings.allUnderlines}
                   onSelect={select}
                 />
+                {analysis?.question && (
+                  <ComprehensionCheck
+                    key={`${paper.id}:${idx}`}
+                    id={`q:${paper.id}:${idx}`}
+                    question={analysis.question}
+                  />
+                )}
                 <div className="mt-6 hidden justify-between lg:flex">
                   <Button variant="outline" disabled={idx === 0} onClick={() => pick(idx - 1)}>
                     ← 이전 섹션
@@ -626,6 +669,14 @@ function Reader({ paper }: { paper: Paper }) {
           </div>
         </DrawerContent>
       </Drawer>
+      {reference !== null && (
+        <ReferenceDialog
+          paperId={paper.id}
+          n={reference}
+          text={paper.references[reference - 1] ?? ''}
+          onClose={() => setReference(null)}
+        />
+      )}
       <Sheet open={note !== null} onOpenChange={(open) => !open && setNote(null)}>
         <SheetContent side="bottom" className="space-y-2 p-4">
           <SheetTitle>메모</SheetTitle>
