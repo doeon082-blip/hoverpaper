@@ -1,0 +1,256 @@
+/** 원본 PDF: pdf.js 화면 + 글자 층 + 형광펜·용어 밑줄 + 펜. 보이는 쪽만 그린다. */
+
+import * as pdfjs from 'pdfjs-dist'
+import type { PDFDocumentProxy } from 'pdfjs-dist'
+import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
+import { useEffect, useMemo, useRef, useState } from 'react'
+
+import { Button } from '@/components/ui/button'
+import { api } from '@/lib/api'
+import { compileTerms, type Matcher } from '@/lib/highlight'
+import type { HighlightColor } from '@/lib/labels'
+import { errorMessage } from '@/lib/messages'
+import type { Annotation, KnowState, StrokePoint, Term } from '@/lib/types'
+import { db } from '@/sync/db'
+
+import { HighlightLayer, type TermSpot } from './HighlightLayer'
+import { InkLayer } from './InkLayer'
+import { selectionIn, termSpots, wordsUnder } from './textLayer'
+import type { Tool } from './tools'
+
+pdfjs.GlobalWorkerOptions.workerSrc = workerUrl
+
+export interface PdfActions {
+  onStroke: (page: number, points: StrokePoint[], words: string[]) => void
+  onHighlight: (page: number, quote: string, rects: number[][]) => void
+  onNote: (page: number, x: number, y: number) => void
+  onOpenNote: (annotation: Annotation) => void
+  onErase: (annotation: Annotation) => void
+  onSpot: (term: Term) => void
+}
+
+interface Props {
+  paperId: string
+  tool: Tool
+  color: HighlightColor
+  annotations: Annotation[]
+  terms: Term[]
+  hidden: ReadonlySet<string>
+  states: ReadonlyMap<string, KnowState>
+  actions: PdfActions
+  /** '그림 2'처럼 찾아갈 글. 바뀔 때마다 그 쪽으로 이동. */
+  find?: { label: string; at: number } | null
+}
+
+async function loadFile(paperId: string): Promise<ArrayBuffer> {
+  const cached = await db.files.get(paperId)
+  if (cached) return cached.data
+  const data = await api.paperFile(paperId)
+  await db.files.put({ id: paperId, data })
+  return data
+}
+
+function PdfPage({
+  document: pdf,
+  number,
+  width,
+  matchers,
+  ...props
+}: Omit<Props, 'paperId' | 'terms' | 'hidden' | 'find'> & {
+  document: PDFDocumentProxy
+  number: number
+  width: number
+  matchers: Matcher[]
+}) {
+  const host = useRef<HTMLDivElement>(null)
+  const canvas = useRef<HTMLCanvasElement>(null)
+  const layer = useRef<HTMLDivElement>(null)
+  const [visible, setVisible] = useState(number <= 2)
+  const [size, setSize] = useState({ width, height: width * 1.414 })
+  const [spots, setSpots] = useState<TermSpot[]>([])
+  const [rendered, setRendered] = useState(0)
+  const page = number - 1
+  const mine = props.annotations.filter((a) => a.page === page)
+
+  useEffect(() => {
+    if (visible || !host.current || typeof IntersectionObserver === 'undefined') return
+    const observer = new IntersectionObserver(
+      (entries) => entries.some((e) => e.isIntersecting) && setVisible(true),
+      { rootMargin: '600px' },
+    )
+    observer.observe(host.current)
+    return () => observer.disconnect()
+  }, [visible])
+
+  useEffect(() => {
+    if (!visible) return
+    let cancelled = false
+    let task: { cancel: () => void } | undefined
+    void (async () => {
+      const source = await pdf.getPage(number)
+      if (cancelled || !canvas.current || !layer.current) return
+      const scale = width / source.getViewport({ scale: 1 }).width
+      const viewport = source.getViewport({ scale })
+      setSize({ width: viewport.width, height: viewport.height })
+      const ratio = window.devicePixelRatio || 1
+      canvas.current.width = Math.floor(viewport.width * ratio)
+      canvas.current.height = Math.floor(viewport.height * ratio)
+      const render = source.render({
+        canvas: canvas.current,
+        viewport,
+        transform: ratio === 1 ? undefined : [ratio, 0, 0, ratio, 0, 0],
+      })
+      task = render
+      await render.promise
+      layer.current.replaceChildren()
+      layer.current.style.setProperty('--total-scale-factor', String(scale))
+      await new pdfjs.TextLayer({
+        textContentSource: source.streamTextContent(),
+        container: layer.current,
+        viewport,
+      }).render()
+      if (!cancelled) setRendered((n) => n + 1)
+    })().catch((error: unknown) => {
+      if (!cancelled) console.warn('PDF 쪽 그리기 실패', error)
+    })
+    return () => {
+      cancelled = true
+      task?.cancel()
+    }
+  }, [visible, pdf, number, width])
+
+  useEffect(() => {
+    if (!rendered || !host.current || !layer.current) return
+    setSpots(termSpots(layer.current, host.current.getBoundingClientRect(), matchers))
+  }, [rendered, matchers])
+
+  const stroke = (points: StrokePoint[]) => {
+    const words =
+      layer.current && host.current
+        ? wordsUnder(layer.current, host.current.getBoundingClientRect(), points)
+        : []
+    props.actions.onStroke(page, points, words)
+  }
+
+  const select = () => {
+    if (props.tool !== 'highlight' || !host.current) return
+    const found = selectionIn(host.current)
+    if (!found) return
+    props.actions.onHighlight(page, found.quote, found.rects)
+    window.getSelection()?.removeAllRanges()
+  }
+
+  return (
+    <div
+      ref={host}
+      data-page={number}
+      className="relative mx-auto mb-4 bg-white shadow"
+      style={{ width: size.width, height: size.height }}
+      onPointerUp={select}
+    >
+      <canvas ref={canvas} style={{ width: size.width, height: size.height }} />
+      <div ref={layer} className="textLayer" />
+      <HighlightLayer
+        annotations={mine}
+        spots={spots}
+        states={props.states}
+        onSpot={props.actions.onSpot}
+        onNote={props.actions.onOpenNote}
+      />
+      <InkLayer
+        width={size.width}
+        height={size.height}
+        tool={props.tool}
+        color={props.color}
+        annotations={mine}
+        onStroke={stroke}
+        onErase={props.actions.onErase}
+        onNote={(x, y) => props.actions.onNote(page, x, y)}
+      />
+    </div>
+  )
+}
+
+export default function PdfView({ paperId, terms, hidden, find, ...props }: Props) {
+  const [pdf, setPdf] = useState<PDFDocumentProxy | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [attempt, setAttempt] = useState(0)
+  const [width, setWidth] = useState(0)
+  const host = useRef<HTMLDivElement>(null)
+  const matchers = useMemo(() => compileTerms(terms, hidden), [terms, hidden])
+
+  useEffect(() => {
+    let cancelled = false
+    let task: ReturnType<typeof pdfjs.getDocument> | undefined
+    setError(null)
+    void (async () => {
+      const data = await loadFile(paperId)
+      if (cancelled) return
+      task = pdfjs.getDocument({ data: new Uint8Array(data.slice(0)) })
+      const loaded = await task.promise
+      if (!cancelled) setPdf(loaded)
+    })().catch((failure: unknown) => {
+      if (!cancelled) setError(errorMessage(failure))
+    })
+    return () => {
+      cancelled = true
+      void task?.destroy()
+    }
+  }, [paperId, attempt])
+
+  useEffect(() => {
+    const element = host.current
+    if (!element) return
+    const measure = () => setWidth(Math.min(900, element.clientWidth || 800))
+    measure()
+    window.addEventListener('resize', measure)
+    return () => window.removeEventListener('resize', measure)
+  }, [])
+
+  useEffect(() => {
+    if (!pdf || !find) return
+    void (async () => {
+      const wanted = find.label.replace(/\s+/g, '').toLowerCase()
+      let fallback = 0
+      for (let number = 1; number <= pdf.numPages; number++) {
+        const content = await (await pdf.getPage(number)).getTextContent()
+        const items = content.items.map((item) => ('str' in item ? item.str : ''))
+        const text = items.join('').replace(/\s+/g, '').toLowerCase()
+        if (!text.includes(wanted)) continue
+        fallback ||= number
+        // 줄 첫머리에 있으면 언급이 아니라 그 그림·식 자체일 가능성이 높다.
+        if (items.some((s) => s.replace(/\s+/g, '').toLowerCase().startsWith(wanted))) {
+          fallback = number
+          break
+        }
+      }
+      host.current?.querySelector(`[data-page="${fallback || 1}"]`)?.scrollIntoView()
+    })()
+  }, [pdf, find])
+
+  return (
+    <div ref={host} className="w-full">
+      {error && (
+        <div role="alert" className="space-y-2">
+          <p>{error}</p>
+          <Button variant="outline" onClick={() => setAttempt((n) => n + 1)}>
+            다시 시도
+          </Button>
+        </div>
+      )}
+      {!pdf && !error && <p role="status">PDF를 여는 중…</p>}
+      {pdf &&
+        width > 0 &&
+        Array.from({ length: pdf.numPages }, (_, i) => (
+          <PdfPage
+            key={i}
+            document={pdf}
+            number={i + 1}
+            width={width}
+            matchers={matchers}
+            {...props}
+          />
+        ))}
+    </div>
+  )
+}
