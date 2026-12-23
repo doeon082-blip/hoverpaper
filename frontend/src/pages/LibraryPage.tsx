@@ -107,6 +107,11 @@ export default function LibraryPage() {
 
   return (
     <main className="mx-auto max-w-5xl space-y-4 p-4">
+      {listed.length > 0 && (
+        <Suspense fallback={null}>
+          <TodayPanel papers={listed} />
+        </Suspense>
+      )}
       <div className="flex gap-2">
         <Input
           aria-label="내 논문 검색"
@@ -116,12 +121,6 @@ export default function LibraryPage() {
         />
         {!DEMO && <Button onClick={() => setAdding(true)}>논문 추가</Button>}
       </div>
-      {listed.length > 0 && (
-        <Suspense fallback={null}>
-          <TodayPanel papers={listed} />
-        </Suspense>
-      )}
-      <SearchBox />
       {papers.isPending && (
         <div className="grid gap-3 md:grid-cols-2" role="status" aria-label="불러오는 중">
           <Skeleton className="h-32" />
@@ -179,6 +178,7 @@ export default function LibraryPage() {
           <PaperCard key={paper.id} paper={paper} onRemove={(p) => void remove(p)} />
         ))}
       </div>
+      {listed.length > 0 && <SearchBox />}
       {adding && (
         <Suspense fallback={null}>
           <AddPaperDialog open onOpenChange={setAdding} onAdded={(paper) => opened(paper.id)} />

@@ -2,12 +2,13 @@
 
 import { useSyncExternalStore } from 'react'
 
+import type { ReadingMode } from './themes'
 import type { Level } from './types'
 
 export interface LocalSettings {
   serverUrl: string
   token: string
-  readingMode: 'light' | 'sepia' | 'dark' | 'system'
+  readingMode: ReadingMode
   fontScale: number
   highlight: 'both' | 'term' | 'english' | 'off'
   /** 반복해서 나오는 낱말에도 모두 밑줄. 기본은 처음만. */
@@ -16,6 +17,14 @@ export interface LocalSettings {
   prefetch: boolean
   level: Level
   onboarded: boolean
+  lineGap: 'tight' | 'normal' | 'wide'
+  bodyFont: 'serif' | 'sans'
+  bodyWidth: 'narrow' | 'normal' | 'wide'
+  /** 읽어 주는 빠르기(1이 보통). */
+  speechRate: 0.75 | 1 | 1.25
+  /** 짝 맞추기 한 판의 낱말 수. */
+  pairs: 3 | 5 | 7
+  reduceMotion: boolean
 }
 
 const KEY = 'hp.settings'
@@ -29,6 +38,12 @@ const DEFAULTS: LocalSettings = {
   prefetch: false,
   level: 'normal',
   onboarded: false,
+  lineGap: 'normal',
+  bodyFont: 'serif',
+  bodyWidth: 'normal',
+  speechRate: 1,
+  pairs: 5,
+  reduceMotion: false,
 }
 
 let cache: LocalSettings | null = null
@@ -54,6 +69,12 @@ export function updateSettings(patch: Partial<LocalSettings>): void {
     // 저장 공간이 막힌 브라우저에서도 이번 실행 동안은 적용된다.
   }
   listeners.forEach((listener) => listener())
+}
+
+/** 화면·읽기 설정만 처음으로. 서버 연결과 토큰은 그대로 둔다. */
+export function resetLookSettings(): void {
+  const { serverUrl, token, onboarded } = getSettings()
+  updateSettings({ ...DEFAULTS, serverUrl, token, onboarded })
 }
 
 /** 테스트에서 저장된 값을 다시 읽게 한다. */

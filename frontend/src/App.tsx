@@ -1,6 +1,7 @@
 /** 앱의 뿌리: 라우터, 위쪽 막대, 동기화 시작, 알림. 무거운 화면은 필요할 때 불러온다. */
 
 import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query'
+import { BookA, Gamepad2, RotateCcw, Settings } from 'lucide-react'
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { BrowserRouter, HashRouter, Link, NavLink, Route, Routes } from 'react-router-dom'
 
@@ -19,6 +20,7 @@ import LibraryPage from '@/pages/LibraryPage'
 const ReaderPage = lazy(() => import('@/pages/ReaderPage'))
 const VocabPage = lazy(() => import('@/pages/VocabPage'))
 const ReviewPage = lazy(() => import('@/pages/ReviewPage'))
+const PlayPage = lazy(() => import('@/pages/PlayPage'))
 const SettingsSheet = lazy(() => import('@/components/SettingsSheet'))
 const Toaster = lazy(() => import('sonner').then((m) => ({ default: m.Toaster })))
 
@@ -59,29 +61,38 @@ function Shell() {
       <NativeBridge />
       <SpeakSelection />
       <header className="flex flex-wrap items-center gap-2 border-b px-4 py-2">
-        <h1 className="mr-auto text-lg font-semibold">
-          <Link to="/">HoverPaper</Link>
+        <h1 className="hp-title mr-auto text-xl font-bold">
+          <Link to="/">
+            Hover<span className="hp-marker">Paper</span>
+          </Link>
         </h1>
         <RemoteBadge />
-        <SyncBadge />
+        {!DEMO && <SyncBadge />}
+        {/* 좁은 화면에서는 메뉴를 아래 줄에 고르게 편다. */}
+        <nav aria-label="메뉴" className="order-last flex w-full justify-around sm:order-none sm:w-auto">
         {(
           [
-            ['/review', '복습'],
-            ['/vocab', '단어장'],
+            ['/play', '놀이', Gamepad2],
+            ['/review', '복습', RotateCcw],
+            ['/vocab', '단어장', BookA],
           ] as const
-        ).map(([to, label]) => (
+        ).map(([to, label, Icon]) => (
           <Button
             key={to}
             asChild
             variant="ghost"
             size="sm"
-            className="aria-[current=page]:bg-muted aria-[current=page]:font-bold"
+            className="aria-[current=page]:bg-primary aria-[current=page]:text-primary-foreground"
           >
-            <NavLink to={to}>{label}</NavLink>
+            <NavLink to={to}>
+              <Icon aria-hidden />
+              {label}
+            </NavLink>
           </Button>
         ))}
-        <Button variant="ghost" size="sm" onClick={() => setSettingsOpen(true)}>
-          설정
+        </nav>
+        <Button variant="ghost" size="sm" aria-label="설정" onClick={() => setSettingsOpen(true)}>
+          <Settings aria-hidden />
         </Button>
       </header>
       {DEMO && (
@@ -102,6 +113,7 @@ function Shell() {
           <Route path="/papers/:id" element={<ReaderPage />} />
           <Route path="/vocab" element={<VocabPage />} />
           <Route path="/review" element={<ReviewPage />} />
+          <Route path="/play" element={<PlayPage />} />
           <Route path="*" element={<LibraryPage />} />
         </Routes>
         {settingsOpen && <SettingsSheet open onOpenChange={setSettingsOpen} />}

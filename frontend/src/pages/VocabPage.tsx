@@ -2,6 +2,7 @@
 
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
+import { flushSync } from 'react-dom'
 import { Link } from 'react-router-dom'
 import { toast } from 'sonner'
 
@@ -52,7 +53,7 @@ function VocabRow({
   const details =
     entry.short_def || entry.in_paper || entry.analogy || entry.example || entry.evidence
   return (
-    <li className="space-y-1 rounded-xl border p-3">
+    <li className="hp-sheet space-y-1 rounded-lg border bg-card p-3">
       <div className="flex flex-wrap items-center gap-2">
         <button
           type="button"
@@ -112,6 +113,7 @@ export default function VocabPage() {
   const [kind, setKind] = useState<TermKind>('term')
   const [filter, setFilter] = useState<Filter>('all')
   const [query, setQuery] = useState('')
+  const [hidden, setHidden] = useState(false)
   const { states, setState } = useTermStates()
   const vocab = useQuery({ queryKey: ['vocab'], queryFn: api.vocab, retry: false })
 
@@ -134,13 +136,30 @@ export default function VocabPage() {
     }
   }
 
+  // 화면에 보이는 낱말만 찍는다. 뜻을 비우면 손으로 푸는 시험지가 된다.
+  const print = (hide: boolean) => {
+    flushSync(() => setHidden(hide))
+    window.print()
+  }
+
   return (
     <main className="mx-auto max-w-3xl space-y-4 p-4">
+      <div className="hp-screen space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-xl font-semibold">단어장</h2>
-        <Button variant="outline" onClick={() => void copyMarkdown()}>
-          노션용 마크다운 복사
-        </Button>
+        <h2 className="hp-title text-2xl font-bold">
+          <span className="hp-marker">단어장</span>
+        </h2>
+        <div className="flex flex-wrap gap-1.5">
+          <Button variant="outline" size="sm" onClick={() => print(false)}>
+            인쇄·PDF
+          </Button>
+          <Button variant="outline" size="sm" onClick={() => print(true)}>
+            뜻 가리고 인쇄
+          </Button>
+          <Button variant="outline" size="sm" onClick={() => void copyMarkdown()}>
+            노션용 마크다운 복사
+          </Button>
+        </div>
       </div>
       <p className="text-sm text-muted-foreground">
         낱말을 누르면 소리 내어 읽고 뜻과 예문을 보여 줘요.
@@ -204,6 +223,28 @@ export default function VocabPage() {
       </ul>
         </TabsContent>
       </Tabs>
+      </div>
+      <div className="hp-print">
+        <h2 className="hp-title mb-2 text-xl font-bold">
+          HoverPaper {kind === 'term' ? '전문 용어' : '영어 단어'} {rows.length}개
+        </h2>
+        <table>
+          <thead>
+            <tr>
+              <th>낱말</th>
+              <th>{hidden ? '뜻 (적어 보기)' : '뜻'}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((entry) => (
+              <tr key={`${entry.term}-${entry.kind}`}>
+                <td>{entry.term}</td>
+                <td className={hidden ? 'w-2/3' : undefined}>{hidden ? '' : entry.short_def}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </main>
   )
 }

@@ -7,6 +7,8 @@ import { Progress } from '@/components/ui/progress'
 import { DEMO } from '@/lib/platform'
 import type { PaperSummary } from '@/lib/types'
 
+const SPINES = ['border-l-emerald-700', 'border-l-amber-600', 'border-l-rose-700', 'border-l-sky-700']
+
 export function PaperCard({
   paper,
   onRemove,
@@ -20,12 +22,16 @@ export function PaperCard({
   const read = paper.last_read_at
     ? `${new Date(paper.last_read_at).toLocaleDateString('ko-KR')} 읽음`
     : '아직 안 읽음'
+  // 책등 색은 논문마다 늘 같게(제목으로 고른다). 색은 꾸밈일 뿐 뜻은 없다.
+  const spine = SPINES[[...paper.title].reduce((sum, c) => sum + c.charCodeAt(0), 0) % SPINES.length]
   // 버튼은 링크 안에 넣을 수 없어 카드 위에 겹쳐 둔다.
   return (
     <div className="relative">
       <Link to={`/papers/${paper.id}`} className="block h-full rounded-xl focus-visible:ring-3">
-        <Card className="h-full gap-3 p-4 pb-14 hover:bg-muted/50">
-          <h3 className="line-clamp-2 text-base font-semibold">{paper.title}</h3>
+        <Card
+          className={`hp-sheet h-full gap-3 border-l-8 p-4 pb-14 transition-transform hover:-translate-y-0.5 ${spine}`}
+        >
+          <h3 className="hp-title line-clamp-3 text-lg leading-snug font-semibold">{paper.title}</h3>
           {paper.authors[0] && (
             <p className="text-sm text-muted-foreground">{paper.authors[0]}</p>
           )}

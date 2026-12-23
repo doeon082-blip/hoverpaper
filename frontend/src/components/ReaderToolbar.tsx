@@ -4,15 +4,9 @@ import { Button } from '@/components/ui/button'
 import { Toggle } from '@/components/ui/toggle'
 import { COLOR_LABEL, COLOR_VALUE, HIGHLIGHT_COLORS, type HighlightColor } from '@/lib/labels'
 import { updateSettings, useSettings, type LocalSettings } from '@/lib/settings'
+import { MODE_OPTIONS } from '@/lib/themes'
 import { TOOL_LABEL, type Tool } from '@/pdf/tools'
 
-const NEXT_MODE: Record<LocalSettings['readingMode'], LocalSettings['readingMode']> = {
-  system: 'light',
-  light: 'sepia',
-  sepia: 'dark',
-  dark: 'light',
-}
-const MODE_LABEL = { system: '시스템', light: '밝게', sepia: '세피아', dark: '어둡게' }
 const NEXT_HIGHLIGHT: Record<LocalSettings['highlight'], LocalSettings['highlight']> = {
   both: 'term',
   term: 'english',
@@ -46,9 +40,9 @@ export function ReaderToolbar(props: ToolbarProps) {
         variant="outline"
         size="sm"
         className="hidden sm:inline-flex"
-        onClick={() => updateSettings({ readingMode: NEXT_MODE[settings.readingMode] })}
+        onClick={() => updateSettings({ readingMode: MODE_OPTIONS[(MODE_OPTIONS.findIndex(([id]) => id === settings.readingMode) + 1) % MODE_OPTIONS.length][0] })}
       >
-        테마: {MODE_LABEL[settings.readingMode]}
+        테마: {MODE_OPTIONS.find(([id]) => id === settings.readingMode)?.[1]}
       </Button>
       {!props.pdf && (
         <>

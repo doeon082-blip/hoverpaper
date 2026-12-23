@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from 'react'
 
 import { nativeSpeech } from '@/lib/platform'
+import { getSettings } from '@/lib/settings'
 
 export type VoiceLang = 'ko-KR' | 'en-US'
 
@@ -94,7 +95,9 @@ function localVoice(voices: SpeechSynthesisVoice[], lang: VoiceLang): SpeechSynt
   )
 }
 
-const rateOf = (lang: VoiceLang): number => (lang === 'en-US' ? 0.9 : 1) // 영어는 조금 천천히.
+// 영어는 조금 천천히. 설정의 빠르기를 곱한다.
+const rateOf = (lang: VoiceLang): number =>
+  (lang === 'en-US' ? 0.9 : 1) * getSettings().speechRate
 
 export function speak(text: string): void {
   stopSpeaking()

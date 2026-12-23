@@ -16,15 +16,9 @@ import { isPlainRemote } from '@/lib/network'
 import { LEVEL_LABEL } from '@/lib/labels'
 import { errorMessage } from '@/lib/messages'
 import { checkForUpdate, DEMO, getPlatform, type AppUpdate } from '@/lib/platform'
-import { updateSettings, useSettings, type LocalSettings } from '@/lib/settings'
+import { resetLookSettings, updateSettings, useSettings } from '@/lib/settings'
+import { MODE_OPTIONS } from '@/lib/themes'
 import type { Level } from '@/lib/types'
-
-const MODES: [LocalSettings['readingMode'], string][] = [
-  ['system', '시스템'],
-  ['light', '밝게'],
-  ['sepia', '세피아'],
-  ['dark', '어둡게'],
-]
 
 function isThisComputer(): boolean {
   return /\/\/(localhost|127\.0\.0\.1|\[::1\])(:|\/|$)/.test(serverUrl())
@@ -273,7 +267,7 @@ export default function SettingsSheet({
           <SheetDescription>이 기기에만 저장되는 설정이에요.</SheetDescription>
           <Choice
             label="읽기 모드"
-            options={MODES}
+            options={MODE_OPTIONS}
             value={settings.readingMode}
             onChange={(readingMode) => updateSettings({ readingMode })}
           />
@@ -282,6 +276,42 @@ export default function SettingsSheet({
             options={Object.entries(LEVEL_LABEL) as [Level, string][]}
             value={settings.level}
             onChange={(level) => updateSettings({ level })}
+          />
+          <Choice
+            label="글자 크기"
+            options={[['0.9', '작게'], ['1', '보통'], ['1.2', '크게'], ['1.4', '아주 크게']]}
+            value={String(settings.fontScale)}
+            onChange={(v) => updateSettings({ fontScale: Number(v) })}
+          />
+          <Choice
+            label="본문 글꼴"
+            options={[['serif', '명조'], ['sans', '고딕']]}
+            value={settings.bodyFont}
+            onChange={(bodyFont) => updateSettings({ bodyFont })}
+          />
+          <Choice
+            label="줄 간격"
+            options={[['tight', '좁게'], ['normal', '보통'], ['wide', '넓게']]}
+            value={settings.lineGap}
+            onChange={(lineGap) => updateSettings({ lineGap })}
+          />
+          <Choice
+            label="본문 폭"
+            options={[['narrow', '좁게'], ['normal', '보통'], ['wide', '꽉 차게']]}
+            value={settings.bodyWidth}
+            onChange={(bodyWidth) => updateSettings({ bodyWidth })}
+          />
+          <Choice
+            label="읽어 주는 빠르기"
+            options={[['0.75', '천천히'], ['1', '보통'], ['1.25', '빠르게']]}
+            value={String(settings.speechRate)}
+            onChange={(v) => updateSettings({ speechRate: Number(v) as 0.75 | 1 | 1.25 })}
+          />
+          <Choice
+            label="놀이 낱말 수"
+            options={[['3', '3쌍'], ['5', '5쌍'], ['7', '7쌍']]}
+            value={String(settings.pairs)}
+            onChange={(v) => updateSettings({ pairs: Number(v) as 3 | 5 | 7 })}
           />
           <div className="flex flex-wrap items-center gap-2">
             <Toggle
@@ -305,14 +335,29 @@ export default function SettingsSheet({
               </span>
             </Toggle>
           </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <Toggle
+              variant="outline"
+              pressed={settings.reduceMotion}
+              onPressedChange={(reduceMotion) => updateSettings({ reduceMotion })}
+            >
+              움직임 줄이기
+              <span aria-hidden="true" className="font-normal text-muted-foreground">
+                {settings.reduceMotion ? '켜짐' : '꺼짐'}
+              </span>
+            </Toggle>
+            <Button size="sm" variant="ghost" onClick={resetLookSettings}>
+              화면 설정 처음으로
+            </Button>
+          </div>
           {getPlatform() !== 'web' && <UpdateCheck />}
           <p>
             분석 모델:{' '}
             {health.data ? `${health.data.model} (${health.data.llm_provider})` : '확인할 수 없음'}
           </p>
-          <Separator />
           {!DEMO && (
             <>
+              <Separator />
               {isThisComputer() ? <HostDevices /> : null}
               {/* 맥에서 열었을 때는 '연결하러 가기'가 헷갈리지 않게 접어 둔다. */}
               <details open={!isThisComputer()}>

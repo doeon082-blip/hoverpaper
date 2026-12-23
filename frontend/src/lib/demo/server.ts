@@ -46,12 +46,9 @@ async function rows(table: SyncTable): Promise<SyncRow[]> {
   return found.map((r) => r.row).filter((r) => !r.deleted_at)
 }
 
-/** 방문자가 '분석'을 누른 섹션만 단어장·복습에 넣는다(설치판과 같은 흐름). */
+/** 체험판은 설명이 모두 준비돼 있어, 열자마자 단어장과 놀이를 써 볼 수 있다. */
 async function seen(): Promise<{ item: Recorded; analysis: SectionAnalysis }[]> {
-  const opened = new Set((await db.analyses.toArray()).map((a) => a.analysis.cache_key))
-  return PAPERS.flatMap((item) =>
-    item.analyses.filter((a) => opened.has(a.cache_key)).map((analysis) => ({ item, analysis })),
-  )
+  return PAPERS.flatMap((item) => item.analyses.map((analysis) => ({ item, analysis })))
 }
 
 async function states(): Promise<Map<string, SyncRow>> {
@@ -234,15 +231,17 @@ export async function handle(url: URL, method: string, body: unknown): Promise<R
     if (method === 'DELETE' || !item) {
       return item ? fail(400, 'DEMO', BLOCKED) : fail(404, 'NOT_FOUND', '논문을 찾을 수 없어요.')
     }
-    if (!sub) return json(item.paper)
+    if (!sub) {
+      // 준비된 설명이 있는 섹션은 '분석됨'으로 알려 화면이 바로 불러오게 한다.
+      const ready = new Set(item.analyses.map((a) => a.idx))
+      const sections = item.paper.sections.map((s) => ({ ...s, analyzed: ready.has(s.idx) }))
+      return json({ ...item.paper, sections })
+    }
     if (sub === 'file') return new Response(await (await fetch(FILES[item.file])).arrayBuffer())
     if (sub === 'readiness') return json({ percent: 0, first_concepts: [] })
     if (sub === 'sections' && (action === 'analyze' || action === 'analysis')) {
       const found = item.analyses.find((a) => a.idx === Number(idx))
-      // 저장된 해설 조회(GET)는 '아직 없음'으로: 방문자가 직접 분석을 눌러 보게.
-      if (!found || action === 'analysis') return fail(404, 'NOT_FOUND', '')
-      await new Promise((done) => setTimeout(done, 600))
-      return json(found)
+      return found ? json(found) : fail(404, 'NOT_FOUND', '')
     }
     return fail(400, 'DEMO', BLOCKED)
   }

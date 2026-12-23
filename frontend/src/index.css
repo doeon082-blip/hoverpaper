@@ -54,30 +54,30 @@
 }
 
 :root {
-    --background: oklch(1 0 0);
-    --foreground: oklch(0.145 0 0);
-    --card: oklch(1 0 0);
-    --card-foreground: oklch(0.145 0 0);
-    --popover: oklch(1 0 0);
-    --popover-foreground: oklch(0.145 0 0);
-    --primary: oklch(0.511 0.262 276.966);
-    --primary-foreground: oklch(0.985 0 0);
-    --secondary: oklch(0.97 0 0);
+    --background: oklch(0.972 0.012 85);
+    --foreground: oklch(0.25 0.02 60);
+    --card: oklch(0.995 0.005 85);
+    --card-foreground: oklch(0.25 0.02 60);
+    --popover: oklch(0.995 0.005 85);
+    --popover-foreground: oklch(0.25 0.02 60);
+    --primary: oklch(0.45 0.09 165);
+    --primary-foreground: oklch(0.985 0.01 90);
+    --secondary: oklch(0.935 0.018 85);
     --secondary-foreground: oklch(0.205 0 0);
-    --muted: oklch(0.97 0 0);
-    --muted-foreground: oklch(0.556 0 0);
-    --accent: oklch(0.97 0 0);
+    --muted: oklch(0.94 0.016 85);
+    --muted-foreground: oklch(0.47 0.022 65);
+    --accent: oklch(0.93 0.022 85);
     --accent-foreground: oklch(0.205 0 0);
     --destructive: oklch(0.577 0.245 27.325);
-    --border: oklch(0.922 0 0);
-    --input: oklch(0.922 0 0);
-    --ring: oklch(0.585 0.233 277.117);
+    --border: oklch(0.875 0.022 80);
+    --input: oklch(0.84 0.028 80);
+    --ring: oklch(0.55 0.1 165);
     --chart-1: oklch(0.87 0 0);
     --chart-2: oklch(0.556 0 0);
     --chart-3: oklch(0.439 0 0);
     --chart-4: oklch(0.371 0 0);
     --chart-5: oklch(0.269 0 0);
-    --radius: 0.75rem;
+    --radius: 0.5rem;
     --sidebar: oklch(0.985 0 0);
     --sidebar-foreground: oklch(0.145 0 0);
     --sidebar-primary: oklch(0.205 0 0);
@@ -89,24 +89,24 @@
 }
 
 .dark {
-    --background: oklch(0.145 0 0);
-    --foreground: oklch(0.985 0 0);
-    --card: oklch(0.205 0 0);
-    --card-foreground: oklch(0.985 0 0);
-    --popover: oklch(0.205 0 0);
-    --popover-foreground: oklch(0.985 0 0);
-    --primary: oklch(0.673 0.182 276.935);
-    --primary-foreground: oklch(0.205 0 0);
-    --secondary: oklch(0.269 0 0);
+    --background: oklch(0.19 0.01 70);
+    --foreground: oklch(0.93 0.015 85);
+    --card: oklch(0.235 0.012 70);
+    --card-foreground: oklch(0.93 0.015 85);
+    --popover: oklch(0.235 0.012 70);
+    --popover-foreground: oklch(0.93 0.015 85);
+    --primary: oklch(0.8 0.1 165);
+    --primary-foreground: oklch(0.2 0.03 165);
+    --secondary: oklch(0.29 0.015 70);
     --secondary-foreground: oklch(0.985 0 0);
-    --muted: oklch(0.269 0 0);
-    --muted-foreground: oklch(0.708 0 0);
-    --accent: oklch(0.269 0 0);
+    --muted: oklch(0.28 0.014 70);
+    --muted-foreground: oklch(0.74 0.02 80);
+    --accent: oklch(0.3 0.018 70);
     --accent-foreground: oklch(0.985 0 0);
     --destructive: oklch(0.704 0.191 22.216);
     --border: oklch(1 0 0 / 10%);
     --input: oklch(1 0 0 / 15%);
-    --ring: oklch(0.673 0.182 276.935);
+    --ring: oklch(0.8 0.1 165);
     --chart-1: oklch(0.87 0 0);
     --chart-2: oklch(0.556 0 0);
     --chart-3: oklch(0.439 0 0);
@@ -240,9 +240,10 @@
 
 /* ---- 논문 본문 ---- */
 .hp-prose {
-    font-family: var(--font-serif);
+    font-family: var(--reader-font, var(--font-serif));
     font-size: calc(17px * var(--font-scale, 1));
-    line-height: 1.7;
+    line-height: var(--reader-leading, 1.7);
+    max-width: var(--reader-width, 72ch);
     overflow-wrap: break-word;
 }
 @media (min-width: 768px) {
@@ -328,3 +329,50 @@ body {
         transition-duration: 0.01ms !important;
     }
 }
+
+/* ---- 종이 책상: 제목은 세리프, 강조는 형광펜 한 줄 ---- */
+.hp-title { font-family: var(--font-serif); letter-spacing: -0.01em; }
+.hp-marker { background: linear-gradient(transparent 58%, rgb(251 191 36 / 0.55) 58%); padding-inline: 0.1em; }
+.hp-sheet { box-shadow: 0 1px 0 var(--border), 0 8px 18px -14px rgb(60 40 20 / 0.45); }
+
+/* ---- 인쇄: 단어장 표만 남긴다 ---- */
+.hp-print { display: none; }
+@media print {
+    :root, .dark, .sepia { --background: #fff; --foreground: #000; }
+    header, [role="note"], [data-sonner-toaster], .hp-screen { display: none !important; }
+    .hp-print { display: block; font-size: 11pt; }
+    .hp-print table { width: 100%; border-collapse: collapse; }
+    .hp-print :is(th, td) { border: 1px solid #999; padding: 6px 8px; text-align: left; vertical-align: top; }
+    .hp-print tr { break-inside: avoid; }
+}
+
+/* ---- 더 고를 수 있는 테마 ---- */
+/* 흑백: 색을 모두 뺀다. 밑줄은 모양(실선·점선)이 달라 그대로 구분된다. */
+html.mono { filter: grayscale(1); }
+.mono:not(.dark) {
+    --background: #fff; --card: #fff; --popover: #fff; --foreground: #111; --card-foreground: #111;
+    --popover-foreground: #111; --primary: #111; --primary-foreground: #fff; --muted: #f1f1f1;
+    --secondary: #ececec; --accent: #ececec; --muted-foreground: #4a4a4a; --border: #cfcfcf; --input: #b5b5b5;
+}
+.sea {
+    --background: oklch(0.97 0.015 230); --card: oklch(0.995 0.005 230); --popover: oklch(0.995 0.005 230);
+    --foreground: oklch(0.25 0.04 250); --card-foreground: oklch(0.25 0.04 250); --popover-foreground: oklch(0.25 0.04 250);
+    --primary: oklch(0.45 0.11 250); --primary-foreground: oklch(0.99 0 0); --muted: oklch(0.935 0.022 230);
+    --secondary: oklch(0.93 0.025 230); --accent: oklch(0.92 0.03 230); --muted-foreground: oklch(0.45 0.04 250);
+    --border: oklch(0.87 0.03 230); --input: oklch(0.82 0.04 230); --ring: oklch(0.55 0.11 250);
+}
+.blossom {
+    --background: oklch(0.975 0.012 10); --card: oklch(0.996 0.004 10); --popover: oklch(0.996 0.004 10);
+    --foreground: oklch(0.27 0.04 350); --card-foreground: oklch(0.27 0.04 350); --popover-foreground: oklch(0.27 0.04 350);
+    --primary: oklch(0.48 0.14 0); --primary-foreground: oklch(0.99 0 0); --muted: oklch(0.945 0.022 10);
+    --secondary: oklch(0.94 0.025 10); --accent: oklch(0.93 0.03 10); --muted-foreground: oklch(0.46 0.05 350);
+    --border: oklch(0.89 0.03 10); --input: oklch(0.84 0.04 10); --ring: oklch(0.58 0.14 0);
+}
+.contrast {
+    --background: #fff; --card: #fff; --popover: #fff; --foreground: #000; --card-foreground: #000;
+    --popover-foreground: #000; --primary: #00317a; --primary-foreground: #fff; --muted: #fff;
+    --secondary: #eee; --accent: #e8e8e8; --muted-foreground: #222; --border: #000; --input: #000; --ring: #00317a;
+}
+.contrast .hp-marker { background: none; text-decoration: underline 3px; }
+/* 설정의 '움직임 줄이기' */
+.calm *, .calm *::before, .calm *::after { animation: none !important; transition: none !important; }

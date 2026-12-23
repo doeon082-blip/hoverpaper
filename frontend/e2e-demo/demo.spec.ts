@@ -18,7 +18,7 @@ test('체험판: 분석 → 몰라 → 브라우저를 껐다 켜도 남고 → 
   await expect(page.getByRole('note')).toContainText('체험판')
   await page.getByRole('link', { name: /Spaced Review/ }).first().click()
   await page.getByRole('button', { name: '알겠어요' }).click()
-  await page.getByRole('button', { name: '이 섹션 분석' }).click()
+  // 체험판은 밑줄이 바로 보인다.
   await page.locator('mark.hp-term[role="button"]').first().click()
   await page.getByRole('button', { name: '몰라', exact: true }).first().click()
   await page.getByRole('tab', { name: '원본 PDF' }).click()
@@ -38,6 +38,15 @@ test('체험판: 분석 → 몰라 → 브라우저를 껐다 켜도 남고 → 
   await expect(page.getByText('오늘 몫은 끝!', { exact: false })).toBeVisible()
   await page.getByRole('link', { name: '단어장' }).click()
   await expect(page.getByRole('group', { name: '상태 필터' })).toContainText('몰라1')
+  // 놀이: 낱말을 고르고 그 뜻을 누르면 맞힘.
+  await page.getByRole('link', { name: '놀이' }).click()
+  const game = page.getByRole('region', { name: '짝 맞추기' })
+  const word = game.getByRole('list', { name: '낱말' }).getByRole('button').first()
+  await word.click()
+  const meanings = game.getByRole('list', { name: '뜻' }).getByRole('button')
+  for (let i = 0; i < 5 && (await word.isEnabled()); i += 1) await meanings.nth(i).click()
+  await expect(word).toBeDisabled()
+  await page.getByRole('link', { name: '단어장' }).click()
   await page.reload() // 정적 호스팅에서 새로고침해도 같은 화면.
   await expect(page.getByRole('heading', { name: '단어장' })).toBeVisible()
   await context.close()
