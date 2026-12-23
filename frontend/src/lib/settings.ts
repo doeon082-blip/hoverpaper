@@ -46,6 +46,33 @@ const DEFAULTS: LocalSettings = {
   reduceMotion: false,
 }
 
+/** 고를 수 있는 값. 저장된 값이 여기 없으면 기본값으로 돌린다. */
+const ALLOWED: { [K in keyof LocalSettings]?: readonly LocalSettings[K][] } = {
+  highlight: ['both', 'term', 'english', 'off'],
+  level: ['easy', 'normal', 'deep'],
+  lineGap: ['tight', 'normal', 'wide'],
+  bodyFont: ['serif', 'sans'],
+  bodyWidth: ['narrow', 'normal', 'wide'],
+  speechRate: [0.75, 1, 1.25],
+  pairs: [3, 5, 7],
+}
+
+/** 손으로 고쳤거나 옛 버전이 남긴 이상한 값에도 앱이 켜지게 종류와 범위를 확인한다. */
+function sanitize(stored: unknown): LocalSettings {
+  const out: Record<string, unknown> = { ...DEFAULTS }
+  if (stored && typeof stored === 'object') {
+    for (const [key, value] of Object.entries(stored)) {
+      const fallback = DEFAULTS[key as keyof LocalSettings]
+      if (fallback === undefined || typeof value !== typeof fallback) continue
+      const allowed = ALLOWED[key as keyof LocalSettings] as readonly unknown[] | undefined
+      if (!allowed || allowed.includes(value)) out[key] = value
+    }
+  }
+  const scale = out.fontScale as number
+  out.fontScale = Number.isFinite(scale) ? Math.min(1.5, Math.max(0.8, scale)) : 1
+  return out as unknown as LocalSettings
+}
+
 let cache: LocalSettings | null = null
 const listeners = new Set<() => void>()
 
@@ -57,7 +84,7 @@ export function getSettings(): LocalSettings {
   } catch {
     // 깨진 값은 버리고 기본값으로.
   }
-  cache = { ...DEFAULTS, ...stored }
+  cache = sanitize(stored)
   return cache
 }
 

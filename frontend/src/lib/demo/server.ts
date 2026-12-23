@@ -34,6 +34,14 @@ interface Recorded {
 const PAPERS = recorded as unknown as Recorded[]
 const FILES: Record<string, string> = { 'sample.pdf': samplePdf, 'sample2.pdf': samplePdf2 }
 const DAY = 86_400_000
+const TABLES: SyncTable[] = [
+  'user_term_states',
+  'reading_progress',
+  'reading_position',
+  'annotations',
+  'review_log',
+  'phrases',
+]
 const BLOCKED = '체험판에서는 안 돼요. 설치해서 쓰면 내 논문으로 할 수 있어요.'
 
 const json = (body: unknown, status = 200) =>
@@ -204,14 +212,20 @@ async function exportFile(format: string): Promise<Response> {
 }
 
 async function restore(data: unknown): Promise<Response> {
-  const backup = data as { demo?: boolean; rows?: unknown[]; analyses?: unknown[] }
-  if (!backup?.demo || !Array.isArray(backup.rows) || !Array.isArray(backup.analyses)) {
+  const backup = data as { demo?: boolean; rows?: unknown[] } | null
+  if (!backup?.demo || !Array.isArray(backup.rows)) {
     return fail(422, 'BAD_FILE', '체험판에서 내려받은 전체 JSON 파일을 골라 주세요.')
   }
-  const restored = backup.rows as { table: SyncTable; row: SyncRow; paper_id: string }[]
+  type Stored = { table: SyncTable; row: SyncRow; paper_id: string }
+  // 손댄 파일이 섞여 들어와도 모양이 맞는 줄만 넣는다.
+  const restored = (backup.rows as Partial<Stored>[]).filter(
+    (r): r is Stored =>
+      TABLES.includes(r?.table as SyncTable) &&
+      typeof r.row?.updated_at === 'string' &&
+      (typeof r.row.id === 'string' || typeof r.row.term === 'string' || typeof r.row.paper_id === 'string'),
+  )
   await db.rows.bulkPut(restored.map((r) => ({ ...r, key: rowKey(r.table, r.row) })))
-  await db.analyses.bulkPut(backup.analyses as never[])
-  return json({ papers: PAPERS.length, rows: restored.length, skipped: 0 })
+  return json({ papers: PAPERS.length, rows: restored.length, skipped: backup.rows.length - restored.length })
 }
 
 export async function handle(url: URL, method: string, body: unknown): Promise<Response> {

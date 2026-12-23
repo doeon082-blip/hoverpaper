@@ -63,6 +63,8 @@ def test_mineru_command(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None
         seen["env"] = kwargs.get("env")
         Path(command[command.index("-o") + 1]).write_text("## 1 Introduction\n\ntext $x$\n")
 
+    # mineru-kit은 선택 설치라 CI에는 없다. 찾는 부분만 가짜로.
+    monkeypatch.setattr(pdf_module.shutil, "which", lambda name, path=None: f"/fake/{name}")
     monkeypatch.setattr(pdf_module.subprocess, "run", fake_run)
     markdown = pdf_module.mineru_markdown(tmp_path / "p.pdf")
     command, env = seen["command"], seen["env"]
