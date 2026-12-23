@@ -615,22 +615,23 @@ function Reader({ paper }: { paper: Paper }) {
           </Tabs>
         </main>
         <aside className="sticky top-4 hidden max-h-[90vh] w-80 shrink-0 space-y-3 overflow-y-auto lg:block">
-          <AnalyzeControls state={state} />
+          <div className="flex flex-wrap items-start gap-2">
+            <AnalyzeControls state={state} />
+            {state.status === 'done' && (
+              <Toggle
+                variant="outline"
+                pressed={settings.prefetch}
+                onPressedChange={(prefetch) => updateSettings({ prefetch })}
+              >
+                다음 섹션 미리 분석
+              </Toggle>
+            )}
+          </div>
           {state.status === 'none' && (
             <p className="text-sm text-muted-foreground">
               누르면 이 섹션의 어려운 말에 밑줄을 긋고 쉬운 뜻을 달아 줘요. 기다리는 동안에도 읽을 수
               있어요.
             </p>
-          )}
-          {state.status === 'done' && (
-            <Toggle
-              variant="outline"
-              size="sm"
-              pressed={settings.prefetch}
-              onPressedChange={(prefetch) => updateSettings({ prefetch })}
-            >
-              다음 섹션 미리 분석
-            </Toggle>
           )}
           <TermList terms={sectionTerms} states={states} onPick={select} />
           <MyMarks
