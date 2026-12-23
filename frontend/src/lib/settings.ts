@@ -63,7 +63,7 @@ function sanitize(stored: unknown): LocalSettings {
   if (stored && typeof stored === 'object') {
     for (const [key, value] of Object.entries(stored)) {
       const fallback = DEFAULTS[key as keyof LocalSettings]
-      if (fallback === undefined || typeof value !== typeof fallback) continue
+      if (!Object.hasOwn(DEFAULTS, key) || typeof value !== typeof fallback) continue
       const allowed = ALLOWED[key as keyof LocalSettings] as readonly unknown[] | undefined
       if (!allowed || allowed.includes(value)) out[key] = value
     }
