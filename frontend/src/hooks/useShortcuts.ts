@@ -26,7 +26,9 @@ const KEYS: Record<string, keyof Shortcuts> = {
 
 export function shortcutFor(event: KeyboardEvent): keyof Shortcuts | null {
   const target = event.target as HTMLElement | null
-  if (target?.closest('input, textarea, select, [contenteditable="true"]')) return null
+  const typing = 'input, textarea, select, [contenteditable="true"]'
+  // 대상이 window인 이벤트에는 closest가 없다.
+  if (target instanceof Element && target.closest(typing)) return null
   // 한글 자판에서도 같은 키가 먹게 code를 본다.
   const key = event.code.startsWith('Key')
     ? event.code.slice(3).toLowerCase()
