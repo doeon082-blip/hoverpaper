@@ -1,0 +1,11 @@
+# 기본 규칙을 그대로 쓰고, 오탐 하나만 뺀다:
+# 체험판 자료의 cache_key는 '본문 해시:모델:버전'이라 키가 아니다.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "demo cache_key hashes"
+condition = "AND"
+regexTarget = "line"
+paths = ['''frontend/src/lib/demo/data\.json''']
+regexes = ['''"cache_key":''']
