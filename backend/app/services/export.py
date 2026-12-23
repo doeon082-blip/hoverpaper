@@ -6,7 +6,16 @@ from typing import Any
 
 from pydantic import BaseModel, ValidationError
 
-from app.models import AnalysisRecord, AppError, NotFoundError, Paper, SyncChange, TermOut
+from app.models import (
+    AnalysisRecord,
+    AppError,
+    NotFoundError,
+    Paper,
+    Section,
+    SourceKind,
+    SyncChange,
+    TermOut,
+)
 from app.repo.base import SYNC_TABLES, Repository, now_iso
 from app.sync.service import apply_change
 
@@ -20,14 +29,15 @@ class BadImportError(AppError):
 
 
 class _PaperRow(BaseModel):
+    # 가져온 값이 그대로 저장되니, 읽을 때 깨지지 않을 모양인지 여기서 확인한다.
     id: str
     paper_key: str
-    source_kind: str
+    source_kind: SourceKind
     source_ref: str
     title: str
     authors: list[str]
     license_url: str | None = None
-    sections: list[dict[str, str]] | None = None
+    sections: list[Section] | None = None
     section_headings: list[str]
     reference_items: list[str] = []
     owner_id: str | None = None

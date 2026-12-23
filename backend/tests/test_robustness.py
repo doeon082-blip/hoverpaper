@@ -201,6 +201,33 @@ def test_junk_sync_rows(client: TestClient, table: str) -> None:
         _calm(client.get(path))
 
 
+@pytest.mark.parametrize(
+    "broken", [{"sections": [{"heading": "h"}]}, {"source_kind": "word"}, {"section_headings": 1}]
+)
+def test_broken_paper_in_import(client: TestClient, broken: dict[str, Any]) -> None:
+    """손댄 JSON이 '성공'으로 저장되면 그 뒤로 라이브러리가 열리지 않는다."""
+    paper = {
+        "id": "p1",
+        "paper_key": "pdf:x",
+        "source_kind": "pdf",
+        "source_ref": "a.pdf",
+        "title": "t",
+        "authors": [],
+        "sections": [{"heading": "h", "markdown": "m"}],
+        "section_headings": ["h"],
+        "owner_id": "local",
+        "created_at": "2026-12-24",
+        "added_at": "2026-12-24",
+    }
+    body = {"version": 1, "exported_at": "x", "analyses": [], "aliases": [], "tables": {}}
+    response = client.post("/import", json={**body, "papers": [{**paper, **broken}]})
+    assert response.status_code == 422, response.text
+    assert client.get("/papers").status_code == 200
+    # 멀쩡한 것은 그대로 들어간다.
+    assert client.post("/import", json={**body, "papers": [paper]}).json()["papers"] == 1
+    assert client.get("/papers/p1").json()["sections"][0]["markdown"] == "m"
+
+
 def _valid_rows(paper_id: str) -> dict[str, dict[str, Any]]:
     """표마다 그대로 보내면 저장되는 행. 여기서 한 칸씩 망가뜨린다."""
     common = {"updated_at": "1800000000000-0000-d", "device_id": "d", "deleted_at": None}
