@@ -1,0 +1,50 @@
+import AxeBuilder from '@axe-core/playwright'
+import { expect, test, type Page } from '@playwright/test'
+
+import { openPaper, underline, upload } from './helpers'
+
+async function violations(page: Page): Promise<string[]> {
+  const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze()
+  return result.violations.map(
+    (v) =>
+      `${v.id}: ${v.nodes
+        .slice(0, 3)
+        .map((n) => `${n.html.slice(0, 120)} :: ${n.any[0]?.message ?? v.help}`)
+        .join(' | ')}`,
+  )
+}
+
+for (const mode of ['light', 'sepia', 'dark']) {
+  test(`주요 화면 4개 접근성 위반 0 (${mode})`, async ({ page, request }) => {
+    // 색이 바뀌는 중간을 재지 않도록 움직임을 끈다(앱이 이 설정을 따른다).
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.addInitScript((readingMode) => {
+      localStorage.setItem('hp.settings', JSON.stringify({ readingMode }))
+    }, mode)
+
+    // 라이브러리에 카드가 보이도록 먼저 한 편을 올린다.
+    await upload(request, 5)
+    await page.goto('/')
+    await expect(page.getByRole('button', { name: '논문 추가' })).toBeVisible()
+    await expect(page.locator('a[href^="/papers/"]').first()).toBeVisible()
+    expect(await violations(page), '라이브러리').toEqual([])
+
+    await openPaper(page, request, 5)
+    const analyze = page.getByRole('button', { name: '이 섹션 분석' })
+    await expect(analyze.or(page.getByRole('button', { name: '다시 분석' }))).toBeVisible()
+    if (await analyze.isVisible()) await analyze.click()
+    await expect(underline(page)).toBeVisible()
+    expect(await violations(page), '리더').toEqual([])
+
+    await page.goto('/vocab')
+    await expect(page.getByRole('heading', { name: '단어장' })).toBeVisible()
+    await expect(page.getByRole('listitem').first()).toBeVisible()
+    expect(await violations(page), '단어장').toEqual([])
+
+    await page.getByRole('button', { name: '설정' }).click()
+    await expect(page.getByRole('dialog')).toBeVisible()
+    // 열리는 움직임이 끝난 뒤에 대비를 잰다.
+    await page.waitForTimeout(400)
+    expect(await violations(page), '설정').toEqual([])
+  })
+}

@@ -23,6 +23,7 @@ target/
 *.tsbuildinfo
 playwright-report/
 test-results/
+dist-e2e/
 frontend/android/app/build/
 frontend/android/build/
 frontend/android/.gradle/
