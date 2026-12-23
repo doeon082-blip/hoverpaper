@@ -60,7 +60,8 @@ export async function rawRequest(path: string, options: RequestOptions = {}): Pr
       signal: options.signal,
     })
   } catch (error) {
-    if (error instanceof DOMException && error.name === 'AbortError') throw error
+    // 취소·시간 초과는 연결 끊김이 아니다. abort(이유)를 부르면 fetch는 그 이유 그대로 실패한다.
+    if (options.signal?.aborted) throw error
     setStatus({ state: 'offline' })
     throw new ApiError(0, 'OFFLINE', MESSAGES.OFFLINE)
   }

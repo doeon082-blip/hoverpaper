@@ -30,6 +30,12 @@ function open() {
   )
 }
 
+/** 진짜 fetch처럼: abort(이유)를 부르면 그 이유 그대로 실패한다. */
+const abortable = (init?: RequestInit) =>
+  new Promise<Response>((_, reject) => {
+    init?.signal?.addEventListener('abort', () => reject(init.signal?.reason))
+  })
+
 const analyzeRoute = { 'POST /papers/p1/sections/0/analyze': () => analysis() }
 const analyzeButton = () => screen.findByRole('button', { name: '이 섹션 분석' })
 const underline = () => screen.findByRole('button', { name: 'adapter 설명 열기' })
@@ -80,17 +86,27 @@ describe('리더', () => {
     expect(screen.queryByRole('status', { name: '분석 중' })).toBeNull()
   })
 
+  it('취소는 연결 끊김이 아니다: 대기열에 담지 않는다', async () => {
+    fakeServer()
+    const original = vi.mocked(fetch).getMockImplementation()!
+    vi.mocked(fetch).mockImplementation((input, init) =>
+      String(input).endsWith('/analyze') ? abortable(init) : original(input, init),
+    )
+    open()
+    fireEvent.click(await analyzeButton())
+    fireEvent.click((await screen.findAllByRole('button', { name: '분석 취소' }))[0])
+    expect(await analyzeButton()).toBeInTheDocument()
+    expect(screen.queryByText(/분석 대기/)).toBeNull()
+    expect(await db.pending.count()).toBe(0)
+  })
+
   it('120초가 넘으면 멈추고 다시 시도 버튼', async () => {
     fakeServer()
     const fetchMock = vi.mocked(fetch)
     const original = fetchMock.getMockImplementation()!
     fetchMock.mockImplementation((input, init) => {
       if (!String(input).endsWith('/analyze')) return original(input, init)
-      return new Promise((_, reject) => {
-        init?.signal?.addEventListener('abort', () =>
-          reject(new DOMException('aborted', 'AbortError')),
-        )
-      })
+      return abortable(init)
     })
     open()
     const button = await analyzeButton()
