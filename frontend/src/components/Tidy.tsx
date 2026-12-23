@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { api } from '@/lib/api'
 import { errorMessage } from '@/lib/messages'
 import { DEMO } from '@/lib/platform'
+import { head } from '@/lib/text'
 
 const MAX = 8000
 type Result = Awaited<ReturnType<typeof api.tidy>>
@@ -28,7 +29,7 @@ export function Tidy({ text }: { text: string }) {
     setBusy(true)
     setStatus('정리하는 중… 10초쯤 걸려요.')
     try {
-      setResult(await api.tidy(text.slice(0, MAX)))
+      setResult(await api.tidy(head(text, MAX)))
       setStatus(text.length > MAX ? '글이 길어 앞부분만 정리했어요.' : '')
     } catch (error) {
       setStatus(errorMessage(error))

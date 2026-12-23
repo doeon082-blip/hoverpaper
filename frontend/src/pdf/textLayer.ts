@@ -1,6 +1,7 @@
 /** pdf.js 글자 층에서 낱말·용어의 자리를 페이지 비율 좌표로 읽는다(화면 배치가 필요해 E2E에서 검증). */
 
 import { findRanges, termKey, type Matcher } from '@/lib/highlight'
+import { head } from '@/lib/text'
 import type { Rect, StrokePoint } from '@/lib/types'
 
 import { boxesUnderStroke, mergeRects, toPageRect, type Box } from './coords'
@@ -68,6 +69,6 @@ export function selectionIn(pageElement: Element): { quote: string; rects: Rect[
   if (!pageElement.contains(range.startContainer)) return null
   const page = pageElement.getBoundingClientRect()
   const rects = mergeRects(Array.from(range.getClientRects(), (r) => toPageRect(r, page)))
-  const quote = selection.toString().trim().slice(0, 5000)
+  const quote = head(selection.toString().trim(), 5000)
   return rects.length > 0 && quote ? { quote, rects } : null
 }

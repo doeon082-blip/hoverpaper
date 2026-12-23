@@ -1,5 +1,6 @@
 /** 복습 결과 남기기: 이 기기에 먼저 적고 동기화가 맥으로 보낸다(끊겨 있어도 된다). */
 
+import { head } from '@/lib/text'
 import { db } from '@/sync/db'
 import { write } from '@/sync/outbox'
 
@@ -15,7 +16,7 @@ export async function recordReview(
     term,
     kind,
     grade,
-    answer: answer?.trim().slice(0, 5000) || null,
+    answer: head(answer?.trim() ?? '', 5000) || null,
     reviewed_at: new Date().toISOString(),
   })
 }

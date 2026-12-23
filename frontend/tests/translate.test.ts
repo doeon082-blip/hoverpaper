@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import { head } from '@/lib/text'
 import { pieces, strangeNumbers, targetFor } from '@/lib/translate'
 
 describe('번역 준비', () => {
@@ -19,6 +20,14 @@ describe('번역 준비', () => {
     const parts = pieces(long)
     expect(parts.every((p) => p.length <= 1500)).toBe(true)
     expect(parts.join('').replace(/\s/g, '')).toBe(long.replace(/\s/g, ''))
+  })
+
+  it('이모지를 반 토막 내지 않는다(서버는 반 토막 글자를 거절한다)', () => {
+    const half = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/
+    expect(pieces(`a${'😀'.repeat(2000)}`).filter((p) => half.test(p))).toEqual([])
+    expect(head('ab😀', 3)).toBe('ab😀')
+    expect(head('ab😀c', 3)).toBe('ab😀')
+    expect(head('abc', 5)).toBe('abc')
   })
 })
 

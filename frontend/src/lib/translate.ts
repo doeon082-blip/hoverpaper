@@ -2,6 +2,7 @@
 
 import { api } from '@/lib/api'
 import { DEMO } from '@/lib/platform'
+import { head } from '@/lib/text'
 
 export type Target = 'ko' | 'en'
 
@@ -31,7 +32,7 @@ export function pieces(text: string, size = CHUNK): string[] {
   const units = text.split('\n').flatMap((line) =>
     line.length <= size
       ? [line]
-      : (line.match(new RegExp(`[\\s\\S]{1,${size}}(?:(?<=[.!?。])|$|(?=\\s))|[\\s\\S]{1,${size}}`, 'g')) ??
+      : (line.match(new RegExp(`[\\s\\S]{1,${size}}(?:(?<=[.!?。])|$|(?=\\s))|[\\s\\S]{1,${size}}`, 'gu')) ??
         [line]),
   )
   for (const unit of units) {
@@ -66,7 +67,7 @@ export async function translateText(
   onProgress: (translated: string, done: number, total: number) => void,
   signal?: AbortSignal,
 ): Promise<void> {
-  const parts = pieces(text.slice(0, MAX_TRANSLATE))
+  const parts = pieces(head(text, MAX_TRANSLATE))
   let local = DEMO ? await browserTranslator(target) : null
   if (DEMO && !local) throw new NoTranslator()
   const done: string[] = []
@@ -76,7 +77,7 @@ export async function translateText(
       let byModel = false
       if (!local) {
         try {
-          const previous = (done.at(-1) ?? '').slice(-600)
+          const previous = [...(done.at(-1) ?? '')].slice(-600).join('')
           done.push((await api.translate(part, target, previous, signal)).translation)
           byModel = true
         } catch (error) {

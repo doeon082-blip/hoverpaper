@@ -41,6 +41,7 @@ import { errorMessage } from '@/lib/messages'
 import { DEMO, isTouchFirst } from '@/lib/platform'
 import { updateSettings, useSettings } from '@/lib/settings'
 import { speakable, stopSpeaking } from '@/lib/speak'
+import { head } from '@/lib/text'
 import { findTextRange, fold, paintRanges } from '@/lib/textRange'
 import type { Annotation, KnowState, NoteGeometry, Paper, SyncRow, Term } from '@/lib/types'
 import { useLive } from '@/lib/useLive'
@@ -369,7 +370,7 @@ function Reader({ paper }: { paper: Paper }) {
 
   const markSelection = async (picked: HighlightColor = color) => {
     setColor(picked)
-    const quote = window.getSelection()?.toString().trim().slice(0, 5000)
+    const quote = head(window.getSelection()?.toString().trim() ?? '', 5000)
     if (!quote) {
       toast('본문에서 칠할 글을 먼저 골라 주세요.')
       return
@@ -430,7 +431,7 @@ function Reader({ paper }: { paper: Paper }) {
 
   const saveNote = async (remove = false) => {
     if (!note) return
-    const geometry = { x: note.x, y: note.y, text: note.text.slice(0, 2000) }
+    const geometry = { x: note.x, y: note.y, text: head(note.text, 2000) }
     const change = note.row
       ? await write('annotations', { ...note.row, geometry }, { deleted: remove })
       : await add({ page: note.page, kind: 'note', geometry })
@@ -738,6 +739,7 @@ function Reader({ paper }: { paper: Paper }) {
           <Textarea
             aria-label="메모 내용"
             autoFocus
+            maxLength={2000}
             value={note?.text ?? ''}
             onChange={(event) => setNote((n) => (n ? { ...n, text: event.target.value } : n))}
           />
