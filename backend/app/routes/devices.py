@@ -2,6 +2,7 @@
 
 from typing import Any
 
+import segno
 from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, Field
 
@@ -33,8 +34,13 @@ def pair(body: PairRequest, repo: Repository = Depends(get_repo)) -> dict[str, s
 def pairing_code(request: Request, repo: Repository = Depends(get_repo)) -> dict[str, Any]:
     code, expires_at = local.create_pairing_code(repo)
     port = request.url.port or 8000
-    urls = [f"http://{ip}:{port}" for ip in local.lan_addresses()]
-    return {"code": code, "expires_at": expires_at, "urls": urls}
+    # Tailscale 주소(100.x)를 먼저: 암호화되고 어느 네트워크에서나 된다.
+    ips = sorted(local.lan_addresses(), key=lambda ip: not local.is_tailscale(ip))
+    urls = [f"http://{ip}:{port}" for ip in ips]
+    # 코드는 # 뒤에 붙여서 서버 기록에 남지 않게 한다.
+    qr = segno.make_qr(f"{urls[0]}/#pair={code}", error="m") if urls else None
+    image = qr.svg_data_uri(scale=4, light="white") if qr else ""
+    return {"code": code, "expires_at": expires_at, "urls": urls, "qr": image}
 
 
 @router.get("/devices", dependencies=[Depends(require_local)])

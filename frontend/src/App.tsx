@@ -9,7 +9,9 @@ import { SpeakSelection } from '@/components/SpeakSelection'
 import { SyncBadge } from '@/components/SyncBadge'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { usePairing } from '@/hooks/usePairing'
 import { api } from '@/lib/api'
+import { takeCodeFromLink } from '@/lib/pairing'
 import { useTheme } from '@/lib/theme'
 import LibraryPage from '@/pages/LibraryPage'
 
@@ -28,6 +30,12 @@ function RemoteBadge() {
 function Shell() {
   const theme = useTheme()
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const pair = usePairing()
+
+  useEffect(() => {
+    const code = takeCodeFromLink()
+    if (code) void pair(code)
+  }, [pair])
 
   useEffect(() => {
     let stop: (() => void) | undefined

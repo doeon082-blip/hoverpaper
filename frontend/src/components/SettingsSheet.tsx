@@ -9,8 +9,10 @@ import { Toggle } from '@/components/ui/toggle'
 import { Input } from '@/components/ui/input'
 import { Separator } from '@/components/ui/separator'
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet'
+import { usePairing } from '@/hooks/usePairing'
 import { useTermStates } from '@/hooks/useTermStates'
 import { api, serverUrl } from '@/lib/api'
+import { isPlainRemote } from '@/lib/network'
 import { LEVEL_LABEL } from '@/lib/labels'
 import { errorMessage } from '@/lib/messages'
 import { checkForUpdate, getPlatform, type AppUpdate } from '@/lib/platform'
@@ -112,7 +114,7 @@ function HostDevices() {
   const client = useQueryClient()
   const remote = useQuery({ queryKey: ['remote'], queryFn: api.remoteAccess, retry: false })
   const devices = useQuery({ queryKey: ['devices'], queryFn: api.devices, retry: false })
-  const [pairing, setPairing] = useState<{ code: string; urls: string[] } | null>(null)
+  const [pairing, setPairing] = useState<{ code: string; urls: string[]; qr: string } | null>(null)
 
   const attempt = async (task: () => Promise<unknown>) => {
     try {
@@ -147,6 +149,18 @@ function HostDevices() {
         <div role="status" className="rounded-lg border p-3">
           <p className="font-mono text-2xl tracking-widest">{pairing.code}</p>
           <p className="text-muted-foreground">5분 안에 한 번만 쓸 수 있어요.</p>
+          {pairing.qr && (
+            <>
+              <img src={pairing.qr} alt="연결 QR 코드" className="my-2 size-44" />
+              <p>새 기기의 카메라로 찍으면 바로 연결돼요.</p>
+            </>
+          )}
+          {pairing.urls.length === 0 && (
+            <p>
+              이 네트워크에서는 직접 연결할 주소가 없어요. 맥과 기기에 Tailscale을 켜고 다시
+              만들어 주세요.
+            </p>
+          )}
           {pairing.urls.map((url) => (
             <p key={url} className="font-mono break-all">
               {url}
@@ -177,20 +191,12 @@ function HostDevices() {
 /** 이 기기를 맥에 연결한다(폰·아이패드·다른 PC). */
 function JoinDevice() {
   const settings = useSettings()
+  const pair = usePairing()
   const [url, setUrl] = useState(settings.serverUrl)
   const [code, setCode] = useState('')
   const connect = async () => {
     updateSettings({ serverUrl: url.trim() })
-    if (!code.trim()) return
-    try {
-      const name = navigator.userAgent.match(/iPad|iPhone|Android|Windows|Mac/)?.[0] ?? '새 기기'
-      const paired = await api.pair(code.trim(), name)
-      updateSettings({ token: paired.token })
-      setCode('')
-      toast('연결했어요.')
-    } catch (error) {
-      toast(errorMessage(error))
-    }
+    if (code.trim() && (await pair(code.trim()))) setCode('')
   }
   return (
     <form
@@ -201,6 +207,12 @@ function JoinDevice() {
       }}
     >
       <h3 className="font-medium">맥 서버 연결</h3>
+      {isPlainRemote(url || serverUrl()) && (
+        <p role="note" className="text-muted-foreground">
+          평문 http 연결이라 같은 와이파이의 다른 사람이 볼 수 있어요. 공용 와이파이에서는 쓰지 말고,
+          가능하면 Tailscale을 쓰세요.
+        </p>
+      )}
       <Input
         aria-label="서버 주소"
         placeholder={serverUrl()}

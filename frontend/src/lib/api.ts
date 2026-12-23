@@ -143,7 +143,7 @@ export const api = {
   pair: (code: string, name: string) =>
     request<{ token: string; device_id: string }>('/pair', { method: 'POST', body: { code, name } }),
   pairingCode: () =>
-    request<{ code: string; expires_at: string; urls: string[] }>('/devices/pairing-code', {
+    request<{ code: string; expires_at: string; urls: string[]; qr: string }>('/devices/pairing-code', {
       method: 'POST',
     }),
   devices: () => request<Device[]>('/devices'),

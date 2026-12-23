@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { ExplainPractice } from '@/components/ExplainPractice'
 import { ImportMarks } from '@/components/ImportMarks'
 import { api } from '@/lib/api'
+import { isPlainRemote } from '@/lib/network'
 import { rehypeRefs } from '@/lib/rehypeRefs'
 import { recordReview, withoutUnsent } from '@/lib/review'
 import { hitLink } from '@/lib/searchLink'
@@ -106,5 +107,21 @@ describe('다른 앱 필기 가져오기', () => {
     send.mockResolvedValue({ found: 0, imported: 0 })
     await user.upload(screen.getByLabelText('필기한 PDF 고르기'), file)
     expect(await screen.findByText(/주석을 찾지 못했어요/)).toBeInTheDocument()
+  })
+})
+
+describe('평문 연결 경고', () => {
+  it('집 와이파이의 http만 경고하고, 이 컴퓨터·Tailscale·https는 아니다', () => {
+    const plain = ['http://192.168.0.5:8000', 'http://10.0.0.2:8000', 'http://100.1.2.3:8000']
+    const safe = [
+      'http://localhost:8000',
+      'http://127.0.0.1:8000',
+      'http://100.101.102.103:8000',
+      'http://mac.tail1234.ts.net:8000',
+      'https://mac.example',
+      '',
+    ]
+    expect(plain.map(isPlainRemote)).toEqual(plain.map(() => true))
+    expect(safe.map(isPlainRemote)).toEqual(safe.map(() => false))
   })
 })

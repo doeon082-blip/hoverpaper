@@ -1,5 +1,6 @@
 """다른 기기 접속 보안(docs/spec/19 테스트 7개)과 '토큰 없이는 이 컴퓨터만' 규칙."""
 
+import threading
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 
@@ -10,7 +11,7 @@ from fastapi.testclient import TestClient
 from app.auth import local
 from app.deps import get_user_id
 from app.repo.sqlite_repo import SqliteRepository
-from app.serve import listen_host
+from app.serve import listen_addresses, listen_host, watch
 
 Clients = Callable[..., TestClient]
 LAN = "192.168.0.20"
@@ -106,6 +107,53 @@ def test_6_remote_access_off_means_loopback_only(
     assert listen_host("127.0.0.1", local.remote_access_enabled(repo)) == "127.0.0.1"
     local.set_remote_access(repo, True)
     assert listen_host("127.0.0.1", local.remote_access_enabled(repo)) == "0.0.0.0"
+
+
+@pytest.mark.parametrize(
+    ("addresses", "expected"),
+    [
+        (["192.168.0.5"], ["0.0.0.0"]),
+        (["8.8.8.8", "100.100.1.2"], ["127.0.0.1", "100.100.1.2"]),
+        (["8.8.8.8"], ["127.0.0.1"]),
+        (["169.254.3.4", "10.0.0.2"], ["0.0.0.0"]),
+    ],
+)
+def test_public_address_is_never_listened_on(
+    addresses: list[str], expected: list[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(local, "interface_addresses", lambda: addresses)
+    assert listen_addresses("127.0.0.1", True) == expected
+    assert listen_addresses("127.0.0.1", False) == ["127.0.0.1"]
+    assert listen_addresses("0.0.0.0", True) == ["0.0.0.0"]  # 직접 지정한 값은 그대로.
+
+
+def test_server_reopens_when_addresses_change() -> None:
+    seen = iter([["127.0.0.1"], ["127.0.0.1"], ["127.0.0.1", "100.100.1.2"]])
+    changed: list[bool] = []
+    watch(["127.0.0.1"], lambda: next(seen), lambda: changed.append(True), threading.Event(), 0)
+    assert changed == [True]
+
+
+def test_tailscale_serve_requests_are_not_treated_as_this_computer(
+    make_client: Clients, repo: SqliteRepository
+) -> None:
+    local.set_remote_access(repo, True)
+    # tailscale serve는 루프백에서 오지만 원래 Host 이름과 X-Forwarded-For를 붙인다.
+    client = make_client("127.0.0.1", "https://mac.tail1234.ts.net")
+    response = client.get("/papers", headers={"x-forwarded-for": "100.101.102.103"})
+    assert response.status_code == 401
+
+
+def test_pairing_answer_has_qr_with_tailscale_first(
+    make_client: Clients, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(local, "interface_addresses", lambda: ["192.168.0.5", "100.100.1.2"])
+    host = make_client("127.0.0.1", "http://localhost:8000")
+    body = host.post("/devices/pairing-code").json()
+    assert body["urls"] == ["http://100.100.1.2:8000", "http://192.168.0.5:8000"]
+    assert body["qr"].startswith("data:image/svg+xml")
+    monkeypatch.setattr(local, "interface_addresses", lambda: ["8.8.8.8"])
+    assert host.post("/devices/pairing-code").json()["qr"] == ""
 
 
 def test_7_database_keeps_only_hashes(lan: TestClient, repo: SqliteRepository) -> None:

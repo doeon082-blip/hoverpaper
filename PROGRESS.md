@@ -1,7 +1,7 @@
 # PROGRESS
 
 ## 지금
-- G1·G2·M1~M7 완료, M8·M9는 코드까지(Rust·Java·Android SDK가 없어 빌드 확인 못 함). M10~M12 완료. M13(아이패드·원격) 진행 중
+- G1·G2·M1~M7 완료, M8·M9는 코드까지(Rust·Java·Android SDK가 없어 빌드 확인 못 함). M10~M12 완료. M13(아이패드·원격) 완료, M14(Supabase) 진행 중
 
 ## 끝난 마일스톤
 | M | 커밋 | 메모 |
@@ -20,6 +20,7 @@
 | M10 | [M10] 커밋 | FSRS 복습·퀴즈·논문 사이 용어 기억·준비도·학술 표현·연속 기록·검색·참고문헌 미리보기. pytest 141개, 화면 테스트 71개 |
 | M11 | [M11] 커밋 | 설명 연습(글·말). 피드백마다 근거 확인, 근거 없으면 표시(fake 테스트) |
 | M12 | [M12] 커밋 | 스캔 PDF·이미지 OCR(실제 RapidOCR·MinerU 확인), 다른 앱 주석 가져오기(pypdf). pytest 156개(+slow 1) |
+| M13 | [M13] 커밋 | 서버가 화면 서빙, manifest·아이콘, 6자리 코드+QR, 원격 안내 문서. 맥의 Tailscale 주소로 브라우저 테스트 2개 통과(`npm run e2e:lan`) |
 
 M7 뒤에 실제 화면을 눈으로 보고 고친 것: 원본 PDF 글자 층이 5% 어긋남(a1338aa), 본문 반복 문장이 머리글로 지워짐(4a11644).
 사용자 요청 UX 개선 9건(c0e8416~c97dd08, `docs/ux-research.md`). E2E 8개 통과, 번들 109/184/134KB.
@@ -65,6 +66,8 @@ Docling은 재지 않음.
 
 ## 재시도 횟수
 
+- M13: 아이패드에 Tailscale 설치 → QR로 연결 → 홈 화면에 추가 → 펜슬로 밑줄(`docs/remote-access.md`). `tailscale serve` HTTPS는 안 돌려 봄.
+
 ## 다음 할 일
-- M13: 서버가 빌드된 화면을 직접 서빙, manifest, Tailscale 안내, 맥 IP 접속 테스트.
+- M14: Supabase 저장소(mock 클라이언트로 같은 테스트), JWT, RLS SQL, 공유 캐시, 라이선스 규칙.
 - (완료) 사용자 요청: 읽어 주기(TTS), 단어장에서 누르면 발음·뜻·예문·논문 속 문장. 실제 기기 소리는 사람 확인.

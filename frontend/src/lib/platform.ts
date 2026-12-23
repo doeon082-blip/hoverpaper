@@ -1,6 +1,7 @@
 /** 실행 환경 구분은 여기 한 곳에서만. */
 
 import type { Incoming } from './incoming'
+import { isLoopbackUrl } from './network'
 
 export type Platform = 'tauri' | 'capacitor' | 'web'
 
@@ -19,9 +20,18 @@ export function getPlatform(): Platform {
 /** 서버 주소의 기본값. 맥 서버가 화면까지 주는 경우(아이패드 브라우저)는 같은 주소를 쓴다. */
 export function defaultServerUrl(): string {
   const configured = import.meta.env.VITE_API_BASE_URL as string | undefined
-  if (configured) return configured
-  if (getPlatform() === 'web' && import.meta.env.PROD) return globalThis.location.origin
-  return 'http://localhost:8000'
+  if (getPlatform() === 'web' && import.meta.env.PROD) {
+    const here = globalThis.location.origin
+    // 다른 기기에서 연 화면에서 localhost는 그 기기 자신이라, 빌드에 적힌 값을 쓰면 안 된다.
+    if (!configured || (isLoopbackUrl(configured) && !isLoopbackUrl(here))) return here
+  }
+  return configured || 'http://localhost:8000'
+}
+
+/** 기기 목록에 보일 이름. 아이패드 Safari는 자기를 Mac이라고 해서 터치로 가른다. */
+export function deviceName(): string {
+  const found = navigator.userAgent.match(/iPad|iPhone|Android|Windows|Mac/)?.[0] ?? '새 기기'
+  return found === 'Mac' && navigator.maxTouchPoints > 1 ? 'iPad' : found
 }
 
 /** hover가 안 되는 기기(폰·태블릿)는 설명을 아래 시트로 보여 준다. */

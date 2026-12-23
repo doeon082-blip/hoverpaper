@@ -59,6 +59,11 @@ def is_private(host: str) -> bool:
     return any(address.version == n.version and address in n for n in _PRIVATE_NETWORKS)
 
 
+def is_tailscale(host: str) -> bool:
+    address = _address(host)
+    return address is not None and address in ipaddress.ip_network("100.64.0.0/10")
+
+
 def is_local_hostname(host_header: str) -> bool:
     """Host 헤더가 내 컴퓨터를 가리키는 이름인지. DNS 리바인딩과 프록시를 거른다."""
     return (urlsplit(f"//{host_header}").hostname or "") in _LOCAL_HOSTNAMES
@@ -68,23 +73,37 @@ def hash_token(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
 
 
-def lan_addresses() -> list[str]:
-    """이 컴퓨터의 사설망 IPv4 주소(다른 기기에 알려 줄 주소)."""
+# 어느 길로 나가는지 물어볼 목적지들: 집 공유기 대역 3개와 Tailscale(100.100.100.100).
+_PROBES = ("10.255.255.255", "172.31.255.255", "192.168.255.255", "100.100.100.100")
+
+
+def interface_addresses() -> list[str]:
+    """이 컴퓨터의 IPv4 주소. UDP connect는 패킷을 보내지 않고 출구 주소만 정한다."""
     found: list[str] = []
-    probe = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-    try:
-        probe.connect(("10.255.255.255", 1))  # UDP connect는 패킷을 보내지 않고 출구 주소만 정한다.
-        found.append(probe.getsockname()[0])
-    except OSError:
-        pass
-    finally:
-        probe.close()
+    for target in _PROBES:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
+            try:
+                probe.connect((target, 1))
+                found.append(probe.getsockname()[0])
+            except OSError:
+                pass
     try:
         for info in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET):
             found.append(str(info[4][0]))
     except OSError:
         pass
-    return [ip for ip in dict.fromkeys(found) if is_private(ip) and not is_loopback(ip)]
+    return list(dict.fromkeys(found))
+
+
+def lan_addresses() -> list[str]:
+    """다른 기기에 알려 줄 사설망·Tailscale 주소."""
+    return [ip for ip in interface_addresses() if is_private(ip) and not is_loopback(ip)]
+
+
+def has_public_address() -> bool:
+    """공유기 없이 인터넷에 바로 물린 주소가 있는가."""
+    addresses = (_address(ip) for ip in interface_addresses())
+    return any(address is not None and address.is_global for address in addresses)
 
 
 def create_pairing_code(repo: Repository) -> tuple[str, str]:
