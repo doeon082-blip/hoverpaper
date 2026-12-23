@@ -30,10 +30,22 @@ const LIST: usize = 12;
 /// 한 문장이 이보다 길면 잘라서 보여 준다(줄바꿈 없는 긴 글 대비).
 const MAX_SENTENCE: usize = 400;
 
-const TODO_MARKS: [&str; 16] = [
-    "해야", "하여야", "바랍니다", "해 주세요", "해주세요", "제출", "마감", "기한", "필수", "신청",
-    "납부", "must ", "should ", "deadline", "due ", "required",
+/// 요구하는 말투. 이것이 있으면 할 일이다.
+const MUST: [&str; 22] = [
+    "해야", "하여야", "야 합니", "야 한다", "야 해요", "야 됩니", "야 된다", "바랍니다", "주세요", "주십시오",
+    "주시기", "십시오", "하세요", "필수", "반드시", "must ", "should ", "deadline", "due ", "required",
+    "please ", "need to ",
 ];
+/// "신청"·"제출"만 있는 문장은 안내일 뿐이라, 마감을 말할 때만 할 일로 센다.
+const DEADLINE: [&str; 4] = ["까지", "마감", "기한", "기간"];
+const ACTION: [&str; 7] = ["신청", "제출", "납부", "접수", "등록", "회신", "응시"];
+
+fn is_todo(sentence: &str) -> bool {
+    // 인사말과 "due to"(때문에)는 요구가 아니다.
+    let lower = sentence.to_lowercase().replace("안녕하세요", "").replace("due to ", "");
+    let has = |marks: &[&str]| marks.iter().any(|m| lower.contains(m));
+    has(&MUST) || (has(&DEADLINE) && has(&ACTION))
+}
 
 pub fn scan(input: &str) -> Report {
     // 제목 줄은 차례에만 쓰고 문장 고르기에서는 뺀다.
@@ -81,13 +93,7 @@ pub fn scan(input: &str) -> Report {
         summary: summarize(&sentences, &tokens, &counts),
         keywords,
         todos: unique(
-            sentences
-                .iter()
-                .filter(|s| {
-                    let lower = s.to_lowercase();
-                    TODO_MARKS.iter().any(|m| lower.contains(m))
-                })
-                .map(|s| clip(s)),
+            sentences.iter().filter(|s| is_todo(s)).map(|s| clip(s)),
             LIST,
         ),
         dates: unique(dates::dates(input).into_iter(), LIST),
