@@ -43,3 +43,19 @@ fn 접힌_줄은_잇고_짧은_줄은_둔다() {
     assert_eq!(r.sentences, 3);
     assert!(r.todos[0].ends_with("in writing.") && r.todos[0].starts_with("The committee"));
 }
+
+#[test]
+fn 접힌_줄을_이은_뒤의_짧은_줄은_따로_둔다() {
+    let text = "지원 자격은 다음과 같고 아래 서류를 빠짐없이 모두 갖추어 제출한 사람으로서 그리고\n서류\n성적표\n";
+    assert_eq!(scan(text).sentences, 2);
+}
+
+#[test]
+fn 큰_숫자_목록과_부호_없는_긴_글에도_멈추지_않는다() {
+    let started = std::time::Instant::now();
+    assert!(scan(&"1,".repeat(100_000)).money.is_empty());
+    let rows = "alpha beta gamma delta epsilon zeta eta theta iota kappa\n".repeat(10_000);
+    assert_eq!(scan(&rows).sentences, 1);
+    assert_eq!(scan("총 1,200,000원").money, ["1,200,000원"]);
+    assert!(started.elapsed().as_secs() < 10, "{:?}", started.elapsed());
+}

@@ -107,6 +107,8 @@ pub fn money(input: &str) -> Vec<String> {
     let mut i = 0;
     while i < chars.len() {
         let mut end = None;
+        // 단위가 없는 숫자 뭉치는 통째로 건너뛴다. 쉼표로 이은 긴 목록을 되풀이해 훑지 않는다.
+        let mut next = i + 1;
         if matches!(chars[i], '$' | '₩' | '€' | '¥') && chars.get(i + 1).is_some_and(char::is_ascii_digit) {
             let mut e = number(&chars, i + 1, true);
             if chars.get(e) == Some(&'.') && chars.get(e + 1).is_some_and(char::is_ascii_digit) {
@@ -115,6 +117,7 @@ pub fn money(input: &str) -> Vec<String> {
             end = Some(e);
         } else if starts_number(&chars, i) {
             let mut e = number(&chars, i, true);
+            next = e;
             while matches!(chars.get(e), Some('천' | '만' | '억' | '조')) {
                 e += 1;
             }
@@ -130,7 +133,7 @@ pub fn money(input: &str) -> Vec<String> {
                 out.push(chars[i..end].iter().collect());
                 i = end;
             }
-            None => i += 1,
+            None => i = next,
         }
     }
     out

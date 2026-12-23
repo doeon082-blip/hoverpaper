@@ -7,9 +7,10 @@ pub fn is_hangul(c: char) -> bool {
 /// 화면 폭 때문에 접힌 줄을 잇는다. PDF에서 꺼낸 글은 문장 가운데서 줄이 바뀐다.
 pub fn unwrap(input: &str) -> String {
     let mut out = String::new();
+    // 이은 결과가 아니라 원래의 바로 앞 줄을 본다(짧은 줄 뒤는 잇지 않고, 매번 다시 세지 않는다).
+    let mut previous = "";
     for line in input.lines() {
         let line = line.trim();
-        let previous = out.lines().next_back().unwrap_or("");
         let wrapped = previous.chars().count() >= WRAP
             && !previous.ends_with(['.', '!', '?', '。', ':'])
             && !line.is_empty()
@@ -21,6 +22,7 @@ pub fn unwrap(input: &str) -> String {
             out.push('\n');
         }
         out.push_str(line);
+        previous = line;
     }
     out
 }
