@@ -15,6 +15,7 @@ from typing import Any, Literal
 import pypdfium2 as pdfium
 from pypdf import PageObject, PdfReader
 
+from app.ingest.pdfium_lock import PDFIUM_LOCK
 from app.ingest.types import BadPdfError
 
 MAX_MARKS = 2000
@@ -33,11 +34,12 @@ class ImportedMark:
 
 
 def page_count(path: Path) -> int:
-    document = pdfium.PdfDocument(path)
-    try:
-        return len(document)
-    finally:
-        document.close()
+    with PDFIUM_LOCK:
+        document = pdfium.PdfDocument(path)
+        try:
+            return len(document)
+        finally:
+            document.close()
 
 
 def _color(value: Any, default: str) -> str:
@@ -139,15 +141,16 @@ def read_marks(data: bytes) -> tuple[list[ImportedMark], int]:
     marks: list[ImportedMark] = []
     try:
         reader = PdfReader(io.BytesIO(data))
-        document = pdfium.PdfDocument(data)
-        try:
-            for index, page in enumerate(reader.pages):
-                if page.annotations:
-                    marks.extend(_page_marks(index, page, document[index].get_textpage()))
-                if len(marks) >= MAX_MARKS:
-                    break
-        finally:
-            document.close()
+        with PDFIUM_LOCK:
+            document = pdfium.PdfDocument(data)
+            try:
+                for index, page in enumerate(reader.pages):
+                    if page.annotations:
+                        marks.extend(_page_marks(index, page, document[index].get_textpage()))
+                    if len(marks) >= MAX_MARKS:
+                        break
+            finally:
+                document.close()
         return marks[:MAX_MARKS], len(reader.pages)
     except Exception as error:  # 깨진 파일에서 라이브러리가 내는 오류는 종류가 많다.
         raise BadPdfError() from error

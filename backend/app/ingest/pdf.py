@@ -18,6 +18,7 @@ import pypdfium2.raw as pdfium_raw
 
 from app.ingest.markdown_sections import split_markdown
 from app.ingest.ocr import ocr_lines
+from app.ingest.pdfium_lock import PDFIUM_LOCK
 from app.ingest.types import BadPdfError, NoTextError, ParsedDocument
 
 logger = logging.getLogger(__name__)
@@ -106,15 +107,16 @@ def _page_lines(page: pdfium.PdfPage, number: int) -> list[_Line]:
 
 
 def _read_lines(path: Path) -> tuple[list[list[_Line]], str]:
-    try:
-        document = pdfium.PdfDocument(path)
-    except pdfium.PdfiumError as error:
-        raise BadPdfError() from error
-    try:
-        meta_title = (document.get_metadata_value("Title") or "").strip()
-        pages = [_page_lines(document[i], i) for i in range(len(document))]
-    finally:
-        document.close()
+    with PDFIUM_LOCK:
+        try:
+            document = pdfium.PdfDocument(path)
+        except pdfium.PdfiumError as error:
+            raise BadPdfError() from error
+        try:
+            meta_title = (document.get_metadata_value("Title") or "").strip()
+            pages = [_page_lines(document[i], i) for i in range(len(document))]
+        finally:
+            document.close()
     return pages, meta_title
 
 
@@ -369,7 +371,8 @@ def parse_pdf(path: Path, parser: str = DEFAULT_PARSER) -> ParsedDocument:
     if parser != "pypdfium2":
         try:
             if parser == "docling":
-                markdown = docling_markdown(path)
+                with PDFIUM_LOCK:  # docling도 안에서 pdfium을 부른다.
+                    markdown = docling_markdown(path)
             else:
                 markdown = mineru_markdown(path, "standard" if parser == "mineru-vlm" else "basic")
             title = _title(pages[0], meta_title)
