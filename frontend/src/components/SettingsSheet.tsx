@@ -290,6 +290,9 @@ export default function SettingsSheet({
               onPressedChange={(allUnderlines) => updateSettings({ allUnderlines })}
             >
               반복 낱말도 모두 밑줄
+              <span aria-hidden="true" className="font-normal text-muted-foreground">
+                {settings.allUnderlines ? '켜짐' : '꺼짐'}
+              </span>
             </Toggle>
             <Toggle
               variant="outline"
@@ -297,6 +300,9 @@ export default function SettingsSheet({
               onPressedChange={(prefetch) => updateSettings({ prefetch })}
             >
               다음 섹션 미리 분석
+              <span aria-hidden="true" className="font-normal text-muted-foreground">
+                {settings.prefetch ? '켜짐' : '꺼짐'}
+              </span>
             </Toggle>
           </div>
           {getPlatform() !== 'web' && <UpdateCheck />}
@@ -306,10 +312,19 @@ export default function SettingsSheet({
           </p>
           <Separator />
           {isThisComputer() ? <HostDevices /> : null}
-          <JoinDevice />
+          {/* 맥에서 열었을 때는 '연결하러 가기'가 헷갈리지 않게 접어 둔다. */}
+          <details open={!isThisComputer()}>
+            <summary className="cursor-pointer text-muted-foreground">
+              다른 맥 서버에 연결하기
+            </summary>
+            <div className="pt-2">
+              <JoinDevice />
+            </div>
+          </details>
           <Separator />
           <div className="space-y-1">
             <h3 className="font-medium">아는 용어 {known.length}개</h3>
+            <p className="text-muted-foreground">‘알아’로 고른 말은 본문에 밑줄을 긋지 않아요.</p>
             <ul className="max-h-40 overflow-y-auto">
               {known.map((term) => (
                 <li key={term} className="flex items-center justify-between">
@@ -342,12 +357,13 @@ export default function SettingsSheet({
                 전체 JSON
               </Button>
             </div>
-            <label className="block">
-              JSON 가져오기
+            {/* 브라우저 기본 파일 버튼은 영어로 나와서 감추고 우리 버튼으로 연다. */}
+            <label className="inline-flex min-h-9 cursor-pointer items-center rounded-lg border px-3 font-medium focus-within:ring-3 focus-within:ring-ring/50 hover:bg-muted">
+              JSON 파일에서 가져오기
               <input
                 type="file"
                 accept="application/json,.json"
-                className="block max-w-full"
+                className="sr-only"
                 onChange={(event) => void importFile(event.target.files?.[0])}
               />
             </label>

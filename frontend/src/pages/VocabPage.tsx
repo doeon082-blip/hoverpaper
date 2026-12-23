@@ -8,6 +8,7 @@ import { toast } from 'sonner'
 import { SpeakButton } from '@/components/SpeakButton'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useTermStates } from '@/hooks/useTermStates'
 import { api } from '@/lib/api'
@@ -20,9 +21,9 @@ import type { KnowState, TermKind, VocabEntry } from '@/lib/types'
 
 type Filter = 'all' | 'fuzzy' | 'unknown'
 const FILTERS: [Filter, string][] = [
-  ['fuzzy', '헷갈려'],
-  ['unknown', '몰라'],
   ['all', '전체'],
+  ['unknown', '몰라'],
+  ['fuzzy', '헷갈려'],
 ]
 
 function Line({ title, text, listen }: { title: string; text: string; listen: string }) {
@@ -51,7 +52,7 @@ function VocabRow({
   const details =
     entry.short_def || entry.in_paper || entry.analogy || entry.example || entry.evidence
   return (
-    <li className="space-y-1 py-3">
+    <li className="space-y-1 rounded-xl border p-3">
       <div className="flex flex-wrap items-center gap-2">
         <button
           type="button"
@@ -90,12 +91,12 @@ function VocabRow({
           )}
         </dl>
       )}
-      <div className="flex gap-1.5">
+      <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={`${entry.term} 얼마나 아나요`}>
         {(['known', 'fuzzy', 'unknown'] as const).map((value) => (
           <Button
             key={value}
             size="sm"
-            variant={state === value ? 'default' : 'ghost'}
+            variant={state === value ? 'default' : 'outline'}
             aria-pressed={state === value}
             onClick={() => onState(value)}
           >
@@ -110,13 +111,18 @@ function VocabRow({
 export default function VocabPage() {
   const [kind, setKind] = useState<TermKind>('term')
   const [filter, setFilter] = useState<Filter>('all')
+  const [query, setQuery] = useState('')
   const { states, setState } = useTermStates()
   const vocab = useQuery({ queryKey: ['vocab'], queryFn: api.vocab, retry: false })
 
-  const rows = (vocab.data ?? []).filter((entry) => {
-    const state = states.get(termKey(entry.term)) ?? entry.state
-    return entry.kind === kind && (filter === 'all' || state === filter)
-  })
+  const stateOf = (entry: VocabEntry) => states.get(termKey(entry.term)) ?? entry.state
+  const ofKind = (vocab.data ?? []).filter((entry) => entry.kind === kind)
+  const needle = query.trim().toLowerCase()
+  const rows = ofKind.filter(
+    (entry) =>
+      (filter === 'all' || stateOf(entry) === filter) &&
+      `${entry.term} ${entry.short_def}`.toLowerCase().includes(needle),
+  )
 
   const copyMarkdown = async () => {
     try {
@@ -136,6 +142,15 @@ export default function VocabPage() {
           노션용 마크다운 복사
         </Button>
       </div>
+      <p className="text-sm text-muted-foreground">
+        낱말을 누르면 소리 내어 읽고 뜻과 예문을 보여 줘요.
+      </p>
+      <Input
+        aria-label="낱말 찾기"
+        placeholder="영어나 뜻으로 찾기"
+        value={query}
+        onChange={(event) => setQuery(event.target.value)}
+      />
       <Tabs value={kind} onValueChange={(value) => setKind(value as TermKind)}>
         <TabsList>
           <TabsTrigger value="term">전문 용어</TabsTrigger>
@@ -152,6 +167,9 @@ export default function VocabPage() {
             onClick={() => setFilter(value)}
           >
             {label}
+            <span aria-hidden="true">
+              {ofKind.filter((e) => value === 'all' || stateOf(e) === value).length}
+            </span>
           </Button>
         ))}
       </div>
@@ -163,7 +181,10 @@ export default function VocabPage() {
           </Button>
         </div>
       )}
-      {vocab.data && rows.length === 0 && (
+      {vocab.data && rows.length === 0 && needle !== '' && (
+        <p role="status">‘{query}’에 맞는 낱말이 없어요.</p>
+      )}
+      {vocab.data && rows.length === 0 && needle === '' && (
         <div className="space-y-2">
           <p>여기에 담긴 말이 없어요. 논문에서 섹션을 분석하고 표시해 보세요.</p>
           <Button asChild>
@@ -171,7 +192,7 @@ export default function VocabPage() {
           </Button>
         </div>
       )}
-      <ul className="divide-y">
+      <ul className="space-y-2">
         {rows.map((entry) => (
           <VocabRow
             key={`${entry.term}-${entry.kind}`}

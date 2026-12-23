@@ -43,6 +43,11 @@ function Stats({ stats }: { stats: StudyStats }) {
   ]
   return (
     <section aria-label="이해도" className="space-y-1">
+      {rows.every(([, value]) => value === '기록 없음') ? (
+        <p className="rounded-lg border p-3 text-sm text-muted-foreground">
+          복습을 몇 번 하면 정답률과 기억 유지율이 여기에 보여요.
+        </p>
+      ) : (
       <dl className="grid grid-cols-3 gap-2">
         {rows.map(([label, value]) => (
           <div key={label} className="rounded-lg border p-2">
@@ -51,6 +56,7 @@ function Stats({ stats }: { stats: StudyStats }) {
           </div>
         ))}
       </dl>
+      )}
       <p className="text-sm text-muted-foreground">
         연속 {stats.streak}일 · 오늘 읽은 섹션 {stats.sections_today}개
       </p>
@@ -95,7 +101,12 @@ function Flashcard({ card, onDone }: { card: StudyCard; onDone: () => void }) {
         />
       )}
       {!shown ? (
-        <Button onClick={() => setShown(true)}>떠올렸어 · 답 보기</Button>
+        <div className="space-y-2">
+          <p className="text-sm text-muted-foreground">뜻을 먼저 속으로 말해 본 뒤 눌러 보세요.</p>
+          <Button className="w-full" onClick={() => setShown(true)}>
+            떠올렸어 · 답 보기
+          </Button>
+        </div>
       ) : (
         <div className="space-y-2">
           <p>
@@ -114,6 +125,9 @@ function Flashcard({ card, onDone }: { card: StudyCard; onDone: () => void }) {
               논문에서 보기
             </Link>
           )}
+          <p className="pt-2 text-sm font-medium">
+            얼마나 기억났나요? 고른 정도에 따라 다음에 나올 날이 정해져요.
+          </p>
           <div className="flex flex-wrap gap-1.5" role="group" aria-label="얼마나 기억났나요">
             {GRADES.map(([value, label]) => (
               <Button key={value} variant="outline" onClick={() => grade(value)}>
