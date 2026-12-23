@@ -17,6 +17,7 @@
 | M7 | 15f2cee | Playwright 8개(시나리오 5 + 접근성 3 테마), axe 위반 0, 번들 108/181/134KB |
 
 M7 뒤에 실제 화면을 눈으로 보고 고친 것: 원본 PDF 글자 층이 5% 어긋남(a1338aa), 본문 반복 문장이 머리글로 지워짐(4a11644).
+사용자 요청 UX 개선 9건(c0e8416~c97dd08, `docs/ux-research.md`). E2E 8개 통과, 번들 109/184/134KB.
 
 ## G1 실측 (2026-12-23, 논문 20편 659쪽, HTML 비교 19편)
 기준: 섹션 제목 90% · 블록 수식 90% · 인라인 수식 50% · 쪽당 5초. 원자료는 `backend/bench/results/g1.json`.
@@ -48,6 +49,7 @@ Docling은 재지 않음.
 ## 사람 확인 대기
 - M0: `bash scripts/setup-mac.sh` → `cd backend && uv run pre-commit install && uv run pre-commit run --all-files` → `npm run doctor`
 - M6: 실제 마우스·터치 화면·펜에서 설명 카드, 아래 시트, 필압과 손바닥 무시 확인
+- UX: 터치 기기에서 고른 글 옆 색 버튼이 복사 메뉴와 겹치지 않는지, '내 표시'에서 이동 확인
 
 ## 재시도 횟수
 
