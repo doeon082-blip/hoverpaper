@@ -1,5 +1,7 @@
-import { render, screen } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
 
 import { ExplainPractice } from '@/components/ExplainPractice'
@@ -9,8 +11,11 @@ import { isPlainRemote, withScheme } from '@/lib/network'
 import { rehypeRefs } from '@/lib/rehypeRefs'
 import { recordReview, withoutUnsent } from '@/lib/review'
 import { hitLink } from '@/lib/searchLink'
+import ReviewPage from '@/pages/ReviewPage'
 import type { ExplainResult, StudyCard } from '@/lib/types'
 import { db } from '@/sync/db'
+
+import { fakeServer, resetLocal } from './fakeServer'
 
 const card = (term: string): StudyCard => ({
   term,
@@ -92,6 +97,38 @@ describe('설명 연습', () => {
     expect(screen.getByText(/믿지 말고 원문을 보세요/)).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: '본문에서 찾기' }))
     expect(show).toHaveBeenCalledWith('We freeze.')
+  })
+})
+
+describe('복습 화면', () => {
+  it('점수 버튼을 빠르게 두 번 눌러도 기록은 한 번만 남는다', async () => {
+    await resetLocal()
+    fakeServer({
+      'GET /study/due': () => [card('adapter'), card('other')],
+      'GET /study/stats': () => ({
+        question_accuracy: null,
+        days_to_known: null,
+        retention: null,
+        streak: 0,
+        sections_today: 0,
+      }),
+    })
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter>
+          <ReviewPage />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    )
+    fireEvent.click(await screen.findByRole('button', { name: '떠올렸어 · 답 보기' }))
+    const good = screen.getByRole('button', { name: '알맞음' })
+    fireEvent.click(good)
+    fireEvent.click(good)
+    await screen.findByText('2 / 2')
+    await new Promise((resolve) => setTimeout(resolve, 100))
+    const sent = await db.outbox.filter((e) => e.table === 'review_log').count()
+    const logged = await db.rows.where('table').equals('review_log').count()
+    expect([logged, sent <= 1]).toEqual([1, true])
   })
 })
 

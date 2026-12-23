@@ -79,8 +79,14 @@ function Flashcard({ card, onDone }: { card: StudyCard; onDone: () => void }) {
   const [shown, setShown] = useState(false)
   const [answer, setAnswer] = useState('')
   const { setState } = useTermStates()
+  // 저장이 끝나기 전에 또 누르면 기록이 두 번 남아 다음 복습일이 어긋난다.
+  const [sent, setSent] = useState(false)
   const word = card.kind === 'term' || card.kind === 'english'
-  const grade = (value: Grade) => void recordReview(card.term, card.kind, value, answer).then(onDone)
+  const send = (save: () => Promise<unknown>) => {
+    setSent(true)
+    void save().then(onDone, () => setSent(false))
+  }
+  const grade = (value: Grade) => send(() => recordReview(card.term, card.kind, value, answer))
 
   return (
     <Card className="space-y-3 p-4">
@@ -130,15 +136,16 @@ function Flashcard({ card, onDone }: { card: StudyCard; onDone: () => void }) {
           </p>
           <div className="flex flex-wrap gap-1.5" role="group" aria-label="얼마나 기억났나요">
             {GRADES.map(([value, label]) => (
-              <Button key={value} variant="outline" onClick={() => grade(value)}>
+              <Button key={value} variant="outline" disabled={sent} onClick={() => grade(value)}>
                 {label}
               </Button>
             ))}
             {word && (
               <Button
                 variant="ghost"
+                disabled={sent}
                 onClick={() =>
-                  void setState(card.term, card.kind as 'term' | 'english', 'known').then(onDone)
+                  send(() => setState(card.term, card.kind as 'term' | 'english', 'known'))
                 }
               >
                 이제 알아 (복습에서 빼기)
