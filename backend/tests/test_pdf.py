@@ -78,3 +78,10 @@ def test_general_document_is_chunked_by_pages() -> None:
     pages = [f"page {n}" for n in range(12)]
     doc = split_markdown("\n".join(pages), "memo", pages)
     assert len(doc.sections) == 3
+
+
+def test_repeated_body_lines_are_not_treated_as_headers(tmp_path: Path) -> None:
+    # 쪽 가장자리에 같은 글이 반복돼도, 본문 중간의 같은 줄까지 지우면 안 된다.
+    doc = parse_pdf(_write(tmp_path, paper_pdf(extra_pages=6)), "pypdfium2")
+    abstract = next(s for s in doc.sections if s.heading == "Abstract")
+    assert "The widget model keeps its original weights frozen" in abstract.markdown

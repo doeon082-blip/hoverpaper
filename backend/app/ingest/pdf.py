@@ -126,10 +126,14 @@ def _drop_noise(pages: list[list[_Line]]) -> list[_Line]:
     repeated = {text for text, count in edge_counts.items() if count >= max(3, len(pages) // 2)}
     kept: list[_Line] = []
     for lines in pages:
-        for line in lines:
+        for index, line in enumerate(lines):
             if line.text.isdigit() and len(line.text) <= 3 and not line.bold:
                 continue
-            if line.text in repeated or re.match(r"^arXiv:\d{4}\.\d{4,5}", line.text):
+            # 반복 글은 쪽 가장자리(위·아래 두 줄)에서만 지운다. 본문 중간의 같은 줄은 남긴다.
+            at_edge = index < 2 or index >= len(lines) - 2
+            if at_edge and line.text in repeated:
+                continue
+            if re.match(r"^arXiv:\d{4}\.\d{4,5}", line.text):
                 continue
             kept.append(line)
     return kept
