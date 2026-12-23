@@ -116,6 +116,10 @@
         min-height: 44px;
         min-width: 44px;
     }
+    /* 탭 바탕이 낮으면 커진 선택 표시가 위아래로 삐져나온다. */
+    [role="tablist"] {
+        height: auto;
+    }
 }
 
 @media (prefers-reduced-motion: reduce) {
