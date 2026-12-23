@@ -62,6 +62,9 @@ test('원본 PDF에 펜으로 밑줄 → 헷갈려에 담긴다', async ({ page,
   await page.getByRole('toolbar').getByRole('button', { name: '펜', exact: true }).click()
   await line.scrollIntoViewIfNeeded()
   const box = (await line.boundingBox())!
+  // 글자 층의 폭이 그림의 줄 폭(A4 210mm 중 188mm)과 맞아야 밑줄이 제자리에 온다.
+  const canvas = (await page.locator('canvas').first().boundingBox())!
+  expect(box.width / canvas.width).toBeCloseTo(188 / 210, 2)
   const y = box.y + box.height + 1
   await page.mouse.move(box.x + 1, y)
   await page.mouse.down()

@@ -104,8 +104,14 @@ function PdfPage({
       await render.promise
       layer.current.replaceChildren()
       layer.current.style.setProperty('--total-scale-factor', String(scale))
+      // 왜: 문서 언어(ko)를 따라가면 글자 층의 sans-serif가 한글 글꼴이 되어 폭이 어긋난다.
+      // 화면의 글자 층과 pdf.js가 폭을 재는 캔버스가 같은 언어를 쓰게 맞춘다.
+      const text = await source.getTextContent()
+      if (cancelled || !layer.current) return
+      const lang = text.lang || 'en'
+      layer.current.lang = lang
       await new pdfjs.TextLayer({
-        textContentSource: source.streamTextContent(),
+        textContentSource: { ...text, lang },
         container: layer.current,
         viewport,
       }).render()
