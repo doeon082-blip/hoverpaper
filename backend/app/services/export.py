@@ -1,6 +1,7 @@
 """내 기록 내보내기(md, csv, Anki, JSON)와 JSON 다시 가져오기."""
 
 import csv
+import html
 import io
 from typing import Any
 
@@ -222,6 +223,10 @@ def paper_markdown(repo: Repository, user_id: str, paper: Paper) -> str:
     return "\n".join(lines)
 
 
+def _anki(value: str) -> str:
+    return html.escape(_one_line(value), quote=False)
+
+
 def _safe_cell(value: str) -> str:
     # 스프레드시트가 =, + 로 시작하는 칸을 수식으로 실행하지 않게 한다.
     return f"'{value}" if value[:1] in ("=", "+", "-", "@", "\t") else value
@@ -259,9 +264,15 @@ def export_text(repo: Repository, user_id: str, kind: str) -> str:
         writer.writerow(columns)
         writer.writerows([_safe_cell(row[c]) for c in columns] for row in rows)
         return buffer.getvalue()
-    if kind == "anki":  # 탭 구분: 앞면 <TAB> 뒷면
+    if kind == "anki":  # 탭 구분: 앞면 <TAB> 뒷면. HTML로 읽히므로 <, >, &는 바꿔 둔다.
         return "".join(
-            f"{r['term']}\t{r['short_def']}<br>{r['in_paper']}".replace("\n", " ") + "\n"
+            "\t".join(
+                (
+                    _anki(r["term"]),
+                    f"{_anki(r['short_def'])}<br>{_anki(r['in_paper'])}",
+                )
+            )
+            + "\n"
             for r in rows
         )
     raise NotFoundError("지원하지 않는 내보내기 형식이에요.")

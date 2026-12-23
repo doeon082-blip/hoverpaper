@@ -65,6 +65,19 @@ def test_export_formats(client: TestClient) -> None:
     assert "token" not in data and "devices" not in data
 
 
+def test_anki_cards_keep_signs_that_look_like_tags(
+    client: TestClient, repo: SqliteRepository
+) -> None:
+    """Anki는 이 파일을 HTML로 읽는다. 'x<y'가 태그로 사라지면 안 된다."""
+    paper_id = _seed(client)
+    record = repo.paper_analyses(paper_id)[0]
+    record.terms[0].short_def = "x<y & y>0\t일 때"
+    repo.save_analysis("changed", record)
+    line = next(row for row in client.get("/export?format=anki").text.splitlines() if "x" in row)
+    assert "x&lt;y &amp; y&gt;0 일 때<br>" in line
+    assert line.count("\t") == 1  # 앞면과 뒷면, 두 칸
+
+
 def test_json_import_into_empty_db_is_identical(
     client: TestClient, settings: Settings, tmp_path: Path
 ) -> None:
