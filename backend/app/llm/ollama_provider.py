@@ -7,6 +7,9 @@ import ollama
 
 from app.llm.base import TEMPERATURE, TIMEOUT_SECONDS, LLMError, parse_json_object
 
+# Ollama의 기본 문맥은 4096토큰이라 그대로 두면 긴 섹션이 잘려 형식에 맞는 답이 안 온다.
+# 가장 긴 조각(한글 12,000자 ≈ 6,200토큰)에 지시문과 답까지 넉넉히 들어가는 크기.
+NUM_CTX = 16_384
 _OFF_MESSAGE = "Ollama에 연결하지 못했어요. 맥에서 Ollama가 켜져 있는지 확인해 주세요."
 
 
@@ -23,7 +26,7 @@ class OllamaProvider:
             messages=[{"role": "user", "content": prompt}],
             format=schema,
             think=False,
-            options={"temperature": TEMPERATURE},
+            options={"temperature": TEMPERATURE, "num_ctx": NUM_CTX},
         )
 
     async def analyze(self, prompt: str, schema: dict[str, Any]) -> dict[str, Any]:

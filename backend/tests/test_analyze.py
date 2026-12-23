@@ -176,7 +176,7 @@ async def test_ollama_request_shape() -> None:
     assert await provider.analyze("hi", {"type": "object"}) == {"a": 1}
     sent = json.loads(route.calls.last.request.content)
     assert sent["format"] == {"type": "object"} and sent["think"] is False
-    assert sent["options"]["temperature"] == 0.2 and sent["stream"] is False
+    assert sent["options"] == {"temperature": 0.2, "num_ctx": 16_384} and sent["stream"] is False
     assert await provider.ready() is True
 
     respx.post("http://localhost:11434/api/chat").respond(404, json={"error": "not found"})
