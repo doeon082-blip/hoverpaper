@@ -279,6 +279,8 @@
 ::highlight(hp-blue) { background-color: rgb(96 165 250 / 0.4); }
 /* 근거 문장을 찾아갔을 때 잠깐 보이는 표시(색만이 아니라 밑줄도) */
 ::highlight(hp-find) { background-color: rgb(14 165 233 / 0.3); text-decoration: underline; }
+/* 좁은 화면의 아래 고정 막대에 초점·찾아간 곳이 가리지 않게 */
+@media (max-width: 1023px) { html { scroll-padding-bottom: 5rem; } }
 
 /* ---- pdf.js 글자 층(필요한 부분만) ---- */
 .textLayer {
