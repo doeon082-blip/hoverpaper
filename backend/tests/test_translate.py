@@ -44,6 +44,8 @@ def test_tighten() -> None:
     assert tighten("2027 년 2 월 26 일, 150 만 원") == "2027년 2월 26일, 150만 원"
     assert tighten("2027년 1 학기") == "2027년 1학기"
     assert tighten("사과 3 개월치와 1 원자력") == "사과 3 개월치와 1 원자력"
+    assert tighten("10,000 배 줄이고 3 배나") == "10,000배 줄이고 3배나"
+    assert tighten("2 배추") == "2 배추"
 
 
 def test_tighten_joins_particles_after_latin_words() -> None:

@@ -17,9 +17,9 @@ _SCHEMA = {
     "required": ["translation"],
 }
 # 모델이 "2027 년", "150 만 원"처럼 띄우는 버릇이 있다.
-_UNIT = r"(?:학기|학년|년|월|일|만|억|원|명|개|시|분|초|쪽|%)"
+_UNIT = r"(?:학기|학년|년|월|일|만|억|원|명|개|시|분|초|쪽|배|%)"
 # 단위 뒤가 조사이거나 한글이 아닐 때만 붙인다("3 개월", "1 원자력"은 그대로).
-_AFTER = r"(?:$|[^가-힣]|까지|부터|에|은|는|이|가|을|를|의|로|마다|간|쯤|입)"
+_AFTER = r"(?:$|[^가-힣]|까지|부터|에|은|는|이|가|을|를|의|로|마다|간|쯤|입|나)"
 _SPACED_UNIT = re.compile(rf"(?<=\d) (?={_UNIT}{_AFTER})")
 # "LoRA 는", "Adam 으로"처럼 영어 낱말 뒤 조사도 띄운다. "이"는 "이 방법"과 헷갈려 뺀다.
 _PARTICLE = (
@@ -35,10 +35,10 @@ def tighten(text: str) -> str:
 
 
 class Tidy(BaseModel):
-    # 할 일을 먼저 쓰게 해야 모델이 빠뜨리지 않는다(필드 순서가 곧 생성 순서).
-    todos: list[str]
+    # 요점을 쓴 뒤에 할 일을 고르게 해야 덜 빠뜨린다(필드 순서 = 생성 순서, qwen3.5:9b 실측).
     gist: str
     points: list[str]
+    todos: list[str]
 
 
 async def _ask(llm: LLMProvider, prompt: str, schema: dict[str, Any]) -> dict[str, Any] | None:
