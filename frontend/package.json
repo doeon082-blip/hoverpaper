@@ -7,6 +7,7 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
+    "tauri": "tauri",
     "preview": "vite preview",
     "test": "vitest",
     "e2e": "playwright test",

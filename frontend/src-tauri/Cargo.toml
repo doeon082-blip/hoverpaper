@@ -1,0 +1,18 @@
+[package]
+name = "hoverpaper"
+version = "0.1.0"
+description = "논문을 읽으며 밑줄 긋고 용어를 배우는 앱"
+edition = "2021"
+
+[lib]
+name = "hoverpaper_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-process = "2"
+tauri-plugin-single-instance = "2"
+tauri-plugin-updater = "2"
