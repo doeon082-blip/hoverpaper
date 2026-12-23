@@ -13,6 +13,7 @@ import { useTermStates } from '@/hooks/useTermStates'
 import { api, serverUrl } from '@/lib/api'
 import { LEVEL_LABEL } from '@/lib/labels'
 import { errorMessage } from '@/lib/messages'
+import { checkForUpdate, getPlatform, type AppUpdate } from '@/lib/platform'
 import { updateSettings, useSettings, type LocalSettings } from '@/lib/settings'
 import type { Level } from '@/lib/types'
 
@@ -25,6 +26,46 @@ const MODES: [LocalSettings['readingMode'], string][] = [
 
 function isThisComputer(): boolean {
   return /\/\/(localhost|127\.0\.0\.1|\[::1\])(:|\/|$)/.test(serverUrl())
+}
+
+function UpdateCheck() {
+  const [found, setFound] = useState<AppUpdate | null>(null)
+  const [message, setMessage] = useState('')
+  const [busy, setBusy] = useState(false)
+  const attempt = async (work: () => Promise<void>) => {
+    setBusy(true)
+    try {
+      await work()
+    } catch {
+      setMessage('업데이트를 확인하지 못했어요. 맥 서버를 켜고 다시 눌러 주세요.')
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <div className="space-y-1">
+      <Button
+        size="sm"
+        variant="outline"
+        disabled={busy}
+        onClick={() =>
+          void attempt(async () => {
+            const update = await checkForUpdate()
+            setFound(update)
+            setMessage(update ? `새 버전 ${update.version}이 있어요.` : '최신 버전이에요.')
+          })
+        }
+      >
+        앱 새 버전 확인
+      </Button>
+      {message && <p role="status">{message}</p>}
+      {found && (
+        <Button size="sm" disabled={busy} onClick={() => void attempt(found.install)}>
+          설치하기
+        </Button>
+      )}
+    </div>
+  )
 }
 
 function save(blob: Blob, name: string): void {
@@ -246,6 +287,7 @@ export default function SettingsSheet({
               다음 섹션 미리 분석
             </Toggle>
           </div>
+          {getPlatform() !== 'web' && <UpdateCheck />}
           <p>
             분석 모델:{' '}
             {health.data ? `${health.data.model} (${health.data.llm_provider})` : '확인할 수 없음'}

@@ -2,8 +2,11 @@
 
 import { invoke } from '@tauri-apps/api/core'
 import { listen } from '@tauri-apps/api/event'
+import { relaunch } from '@tauri-apps/plugin-process'
+import { check } from '@tauri-apps/plugin-updater'
 
 import type { Incoming } from '@/lib/incoming'
+import type { AppUpdate } from '@/lib/platform'
 
 export async function connect(onItem: (item: Incoming) => void): Promise<() => void> {
   const take = async () => {
@@ -17,4 +20,17 @@ export async function connect(onItem: (item: Incoming) => void): Promise<() => v
   const stop = await listen('opened-files', () => void take())
   await take()
   return stop
+}
+
+/** 맥 서버의 /updates/latest.json을 보고 서명이 맞는 새 버전만 설치한다. */
+export async function checkUpdate(): Promise<AppUpdate | null> {
+  const update = await check()
+  if (!update) return null
+  return {
+    version: update.version,
+    install: async () => {
+      await update.downloadAndInstall()
+      await relaunch()
+    },
+  }
 }
