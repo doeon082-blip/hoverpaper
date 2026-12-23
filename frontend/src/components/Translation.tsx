@@ -5,7 +5,17 @@ import { useEffect, useRef, useState } from 'react'
 import { SpeakButton } from '@/components/SpeakButton'
 import { Button } from '@/components/ui/button'
 import { errorMessage } from '@/lib/messages'
-import { MAX_TRANSLATE, NoTranslator, targetFor, translateText } from '@/lib/translate'
+import { MAX_TRANSLATE, NoTranslator, strangeNumbers, targetFor, translateText } from '@/lib/translate'
+
+export function NumberWarning({ source, result }: { source: string; result: string }) {
+  const strange = strangeNumbers(source, result)
+  if (strange.length === 0) return null
+  return (
+    <p className="text-sm font-medium text-destructive">
+      ⚠ 원문에 그대로 없는 숫자가 있어요: {strange.slice(0, 5).join(', ')}. 원문을 확인하세요.
+    </p>
+  )
+}
 
 export function Translation({ text }: { text: string }) {
   const [result, setResult] = useState('')
@@ -58,6 +68,7 @@ export function Translation({ text }: { text: string }) {
           <p className="leading-relaxed break-words whitespace-pre-wrap" lang={target}>
             {result}
           </p>
+          <NumberWarning source={text} result={result} />
           <SpeakButton text={result} label="번역 듣기" caption="듣기" />
           <p className="text-xs text-muted-foreground">기계 번역이에요. 중요한 내용은 원문을 확인하세요.</p>
         </div>

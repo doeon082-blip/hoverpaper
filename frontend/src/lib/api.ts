@@ -127,10 +127,16 @@ export const api = {
   report: (body: { paper_id: string; idx: number; term: string; level: Level; reason?: string }) =>
     request<{ ok: boolean }>('/reports', { method: 'POST', body }),
   vocab: () => request<VocabEntry[]>('/terms/vocab'),
-  translate: (text: string, target: 'ko' | 'en', signal?: AbortSignal) =>
+  tidy: (text: string, signal?: AbortSignal) =>
+    request<{ todos: string[]; gist: string; points: string[] }>('/tidy', {
+      method: 'POST',
+      body: { text },
+      signal,
+    }),
+  translate: (text: string, target: 'ko' | 'en', previous = '', signal?: AbortSignal) =>
     request<{ translation: string }>('/translate', {
       method: 'POST',
-      body: { text, target },
+      body: { text, target, previous },
       signal,
     }),
   explain: (id: string, idx: number, answer: string) =>

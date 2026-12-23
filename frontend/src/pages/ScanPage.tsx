@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useLocation } from 'react-router-dom'
 
 import { SpeakButton } from '@/components/SpeakButton'
+import { Tidy } from '@/components/Tidy'
 import { Translation } from '@/components/Translation'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
@@ -153,6 +154,7 @@ export default function ScanPage() {
             </Button>
           </div>
           <div className="hp-result space-y-3">
+            <Tidy key={`tidy-${text}`} text={text} />
             <Translation key={text} text={text} />
             {report.todos.length > 0 && (
               <Card title="해야 할 일이 보이는 문장">

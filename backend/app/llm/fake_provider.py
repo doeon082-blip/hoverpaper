@@ -68,6 +68,8 @@ class FakeProvider:
                     zip(("good", "missing"), sentences, strict=False)
                 )
             ]
+        if "gist" in properties:
+            answer.update(todos=[], gist="[가짜 정리]", points=[section[:40]])
         if "translation" in properties:
             answer["translation"] = f"[가짜 번역] {section}"
         if "question" in properties:

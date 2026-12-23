@@ -1,6 +1,7 @@
-/** 번역: 브라우저에 든 번역기가 있으면 그것(기기 안), 없으면 맥의 로컬 모델. */
+/** 번역: 설치판은 더 자연스러운 맥의 로컬 모델을 먼저, 안 되면(체험판·맥 꺼짐) 브라우저 번역기. */
 
-import { api, ApiError } from '@/lib/api'
+import { api } from '@/lib/api'
+import { DEMO } from '@/lib/platform'
 
 export type Target = 'ko' | 'en'
 
@@ -66,19 +67,34 @@ export async function translateText(
   signal?: AbortSignal,
 ): Promise<void> {
   const parts = pieces(text.slice(0, MAX_TRANSLATE))
-  const local = await browserTranslator(target)
+  let local = DEMO ? await browserTranslator(target) : null
+  if (DEMO && !local) throw new NoTranslator()
   const done: string[] = []
   try {
     for (const part of parts) {
       if (signal?.aborted) return
-      if (local) done.push(await local.translate(part))
-      else done.push((await api.translate(part, target, signal)).translation)
+      let byModel = false
+      if (!local) {
+        try {
+          const previous = (done.at(-1) ?? '').slice(-600)
+          done.push((await api.translate(part, target, previous, signal)).translation)
+          byModel = true
+        } catch (error) {
+          if (signal?.aborted || !(local = await browserTranslator(target))) throw error
+        }
+      }
+      if (!byModel && local) done.push(await local.translate(part))
       onProgress(done.join('\n'), done.length, parts.length)
     }
-  } catch (error) {
-    if (error instanceof ApiError && error.code === 'DEMO') throw new NoTranslator()
-    throw error
   } finally {
     local?.destroy?.()
   }
+}
+
+/** 결과에만 있는 숫자. 번역·정리에서 숫자가 바뀌었는지 알려 주려고 본다. */
+export function strangeNumbers(source: string, result: string): string[] {
+  const numbers = (text: string) =>
+    (text.match(/\d[\d,]*(?:\.\d+)?/g) ?? []).map((n) => n.replace(/,/g, ''))
+  const known = new Set(numbers(source))
+  return [...new Set(numbers(result).filter((n) => !known.has(n)))]
 }
