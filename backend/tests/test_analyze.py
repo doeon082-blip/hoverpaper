@@ -233,3 +233,20 @@ def test_cache_key_and_chunks() -> None:
     chunks = split_chunks(text)
     assert len(chunks) > 1 and all(len(c) <= 12_000 for c in chunks)
     assert "".join(chunks).count("word.") == 5000
+
+
+@respx.mock
+async def test_ollama_connection_is_retried_once() -> None:
+    ok = httpx.Response(200, json={"model": "m", "message": {"role": "assistant", "content": "{}"}})
+    route = respx.post("http://localhost:11434/api/chat").mock(
+        side_effect=[httpx.ConnectError("starting"), ok]
+    )
+    provider = OllamaProvider("http://localhost:11434", "m")
+    assert await provider.analyze("p", {}) == {}
+    assert route.call_count == 2
+
+    slow = respx.post("http://localhost:11434/api/chat").mock(side_effect=httpx.ReadTimeout("slow"))
+    before = slow.call_count
+    with pytest.raises(LLMError):
+        await provider.analyze("p", {})
+    assert slow.call_count == before + 1

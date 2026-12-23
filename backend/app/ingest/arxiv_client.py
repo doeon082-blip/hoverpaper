@@ -49,6 +49,13 @@ class ArxivClient:
             raise ArxivNotFoundError() from error
 
     async def _get(self, url: str) -> bytes:
+        # 일시적인 연결 실패는 1번 더 해 본다(docs/spec/07).
+        try:
+            return await self._get_once(url)
+        except ArxivUnavailableError:
+            return await self._get_once(url)
+
+    async def _get_once(self, url: str) -> bytes:
         # 잠금 하나로 동시 1개를 지키고, 직전 요청에서 3초가 지날 때까지 기다린다.
         async with self._lock:
             for _ in range(_MAX_REDIRECTS + 1):

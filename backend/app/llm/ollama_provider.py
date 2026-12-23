@@ -17,15 +17,22 @@ class OllamaProvider:
         self.model = model
         self._client = ollama.AsyncClient(host=base_url, timeout=TIMEOUT_SECONDS)
 
+    async def _chat(self, prompt: str, schema: dict[str, Any]) -> ollama.ChatResponse:
+        return await self._client.chat(
+            model=self.model,
+            messages=[{"role": "user", "content": prompt}],
+            format=schema,
+            think=False,
+            options={"temperature": TEMPERATURE},
+        )
+
     async def analyze(self, prompt: str, schema: dict[str, Any]) -> dict[str, Any]:
         try:
-            response = await self._client.chat(
-                model=self.model,
-                messages=[{"role": "user", "content": prompt}],
-                format=schema,
-                think=False,
-                options={"temperature": TEMPERATURE},
-            )
+            try:
+                response = await self._chat(prompt, schema)
+            except httpx.ConnectError, ConnectionError:
+                # 막 켜지는 중일 수 있어 1번만 더. 시간 초과(120초)는 다시 하지 않는다.
+                response = await self._chat(prompt, schema)
         except ollama.ResponseError as error:
             if error.status_code == 404:
                 hint = f"'ollama pull {self.model}'로 받아 주세요."

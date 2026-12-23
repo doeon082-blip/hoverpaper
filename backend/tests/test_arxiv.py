@@ -139,3 +139,12 @@ async def test_requests_are_spaced(monkeypatch: pytest.MonkeyPatch) -> None:
     await client.fetch_html(ArxivId("2106.09685"))
     await client.fetch_html(ArxivId("1706.03762"))
     assert waits and 2.5 < waits[-1] <= 3.0
+
+
+@respx.mock
+async def test_temporary_failure_is_retried_once() -> None:
+    route = respx.get("https://arxiv.org/html/2106.09685").mock(
+        side_effect=[httpx.ConnectError("blip"), httpx.Response(200, content=b"ok")]
+    )
+    assert await _client().fetch_html(ArxivId("2106.09685")) == b"ok"
+    assert route.call_count == 2
