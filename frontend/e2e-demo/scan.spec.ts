@@ -77,3 +77,32 @@ test('서류 훑기: 이상한 파일에는 멈추지 않고 이유를 말한다
   await expect(page.getByText('읽을 글이 없어요.')).toBeVisible()
   expect(problems).toEqual([])
 })
+
+test('번역: 브라우저 번역기가 있으면 그것으로, 없으면 이유를 말한다', async ({ page }) => {
+  await page.addInitScript(() => {
+    const fake = { availability: async () => 'available', create: async () => ({ translate: async (t: string) => `옮김:${t}` }) }
+    Object.defineProperty(window, 'Translator', { value: location.hash.includes('none') ? undefined : fake })
+  })
+  await page.goto('http://127.0.0.1:4913/#/papers/13ccc753-d610-4073-8edf-e0248634d4cc')
+  await page.getByRole('button', { name: '한국어로 번역' }).click()
+  await expect(page.getByText('옮김:We explain why', { exact: false })).toBeVisible()
+  await page.goto('http://127.0.0.1:4913/?x=1#/papers/13ccc753-d610-4073-8edf-e0248634d4cc?none')
+  await page.getByRole('button', { name: '한국어로 번역' }).click()
+  await expect(page.getByRole('status').filter({ hasText: '번역기가 없어요' })).toBeVisible()
+})
+
+test('어두운 테마에서 인쇄해도 흰 종이에 검은 글씨, 그 PDF의 한글도 다시 읽힌다', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await page.goto(URL)
+  await page.getByRole('button', { name: '예시로 해 보기' }).click()
+  const todo = page.getByRole('region', { name: '해야 할 일이 보이는 문장' })
+  await expect(todo).toBeVisible()
+  await page.emulateMedia({ media: 'print', colorScheme: 'dark' })
+  await expect(todo).toHaveCSS('background-color', 'rgb(255, 255, 255)')
+  await expect(page.getByRole('button', { name: '영어로 번역' })).toBeHidden()
+  const pdf = await page.pdf({ format: 'A4' })
+  await page.emulateMedia({ media: 'screen' })
+  await page.getByLabel('파일 열기', { exact: false }).setInputFiles({ name: '한글.pdf', mimeType: 'application/pdf', buffer: pdf })
+  await expect(page.getByText('한글.pdf · 약', { exact: false })).toBeVisible()
+  await expect(page.getByRole('textbox', { name: '훑어볼 글' })).toHaveValue(/장학금 신청 서류는 2027년 2월 26일까지 학과 사무실에 제출해야 합니다/)
+})

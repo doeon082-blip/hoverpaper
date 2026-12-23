@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useLocation } from 'react-router-dom'
 
 import { SpeakButton } from '@/components/SpeakButton'
+import { Translation } from '@/components/Translation'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { DocumentError, readDocument } from '@/lib/documents'
@@ -152,6 +153,7 @@ export default function ScanPage() {
             </Button>
           </div>
           <div className="hp-result space-y-3">
+            <Translation key={text} text={text} />
             {report.todos.length > 0 && (
               <Card title="해야 할 일이 보이는 문장">
                 <Lines items={report.todos} />
@@ -180,7 +182,7 @@ export default function ScanPage() {
               <Card title="자주 나오는 말">
                 <div className="flex flex-wrap gap-1.5">
                   {report.keywords.map(({ word, count }) => (
-                    <Button key={word} size="sm" variant="outline" onClick={() => speak(word)}>
+                    <Button key={word} className="hp-keep" size="sm" variant="outline" onClick={() => speak(word)}>
                       {word} <span className="text-muted-foreground">{count}</span>
                     </Button>
                   ))}

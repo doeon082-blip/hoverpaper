@@ -127,6 +127,12 @@ export const api = {
   report: (body: { paper_id: string; idx: number; term: string; level: Level; reason?: string }) =>
     request<{ ok: boolean }>('/reports', { method: 'POST', body }),
   vocab: () => request<VocabEntry[]>('/terms/vocab'),
+  translate: (text: string, target: 'ko' | 'en', signal?: AbortSignal) =>
+    request<{ translation: string }>('/translate', {
+      method: 'POST',
+      body: { text, target },
+      signal,
+    }),
   explain: (id: string, idx: number, answer: string) =>
     request<ExplainResult>(`/papers/${encodeURIComponent(id)}/sections/${idx}/explain`, {
       method: 'POST',

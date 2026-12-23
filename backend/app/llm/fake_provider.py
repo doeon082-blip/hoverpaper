@@ -68,6 +68,8 @@ class FakeProvider:
                     zip(("good", "missing"), sentences, strict=False)
                 )
             ]
+        if "translation" in properties:
+            answer["translation"] = f"[가짜 번역] {section}"
         if "question" in properties:
             answer["question"] = "이 섹션의 핵심을 한 문장으로 말하면?"
         return answer

@@ -96,7 +96,9 @@ def test_strange_ids_and_numbers(client: TestClient) -> None:
         _calm(client.post(f"/papers/{paper['id']}/sections/{idx}/analyze", json={}))
         _calm(client.get(f"/papers/{paper['id']}/sections/{idx}/analysis"))
         _calm(client.get(f"/papers/{paper['id']}/references/{idx}"))
-        _calm(client.post(f"/papers/{paper['id']}/sections/{idx}/explain", json={"answer": "x" * 20}))
+        _calm(
+            client.post(f"/papers/{paper['id']}/sections/{idx}/explain", json={"answer": "x" * 20})
+        )
 
 
 @pytest.mark.parametrize("text", WEIRD_TEXT)
@@ -163,7 +165,11 @@ FIELDS = [
 def test_junk_sync_rows(client: TestClient, table: str) -> None:
     for value in JUNK:
         row = dict.fromkeys(FIELDS, value)
-        _calm(client.post("/sync/push", json={"device_id": "d", "changes": [{"table": table, "row": row}]}))
+        _calm(
+            client.post(
+                "/sync/push", json={"device_id": "d", "changes": [{"table": table, "row": row}]}
+            )
+        )
     for field in FIELDS:
         for value in JUNK:
             row: dict[str, Any] = {
@@ -175,9 +181,22 @@ def test_junk_sync_rows(client: TestClient, table: str) -> None:
                 "device_id": "d",
                 field: value,
             }
-            _calm(client.post("/sync/push", json={"device_id": "d", "changes": [{"table": table, "row": row}]}))
+            _calm(
+                client.post(
+                    "/sync/push", json={"device_id": "d", "changes": [{"table": table, "row": row}]}
+                )
+            )
     # 쓰레기를 받은 뒤에도 읽기는 멀쩡해야 한다.
-    for path in ["/sync/pull", "/terms/vocab", "/terms/states", "/study/due", "/study/stats", "/export?format=json", "/search?q=t", "/papers"]:
+    for path in [
+        "/sync/pull",
+        "/terms/vocab",
+        "/terms/states",
+        "/study/due",
+        "/study/stats",
+        "/export?format=json",
+        "/search?q=t",
+        "/papers",
+    ]:
         _calm(client.get(path))
 
 
@@ -193,5 +212,11 @@ def test_junk_sync_rows(client: TestClient, table: str) -> None:
     ],
 )
 def test_junk_import(client: TestClient, body: Any) -> None:
-    _calm(client.post("/import", content=json.dumps(body), headers={"Content-Type": "application/json"}))
-    _calm(client.post("/import", content=b"{not json", headers={"Content-Type": "application/json"}))
+    _calm(
+        client.post(
+            "/import", content=json.dumps(body), headers={"Content-Type": "application/json"}
+        )
+    )
+    _calm(
+        client.post("/import", content=b"{not json", headers={"Content-Type": "application/json"})
+    )

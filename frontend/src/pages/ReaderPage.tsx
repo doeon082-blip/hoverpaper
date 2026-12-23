@@ -24,6 +24,7 @@ import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Textarea } from '@/components/ui/textarea'
 import { Toggle } from '@/components/ui/toggle'
+import { Translation } from '@/components/Translation'
 import { WholePaper } from '@/components/WholePaper'
 import { useAnalysis, type AnalysisState } from '@/hooks/useAnalysis'
 import { usePaper } from '@/hooks/usePaper'
@@ -563,6 +564,9 @@ function Reader({ paper }: { paper: Paper }) {
                   </div>
                 )}
                 <RecallNotes notes={analysis?.recall ?? []} states={states} />
+                <div className="mb-3">
+                  <Translation key={`${paper.id}-${idx}`} text={speakable(section.markdown)} />
+                </div>
                 <SectionView
                   references={paper.references.length}
                   onReference={setReference}
@@ -643,7 +647,7 @@ function Reader({ paper }: { paper: Paper }) {
       </div>
 
       {/* 좁은 화면: 아래 고정 바 */}
-      <div className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-between gap-1 border-t bg-background p-2 lg:hidden">
+      <div className="hp-screen fixed inset-x-0 bottom-0 z-30 flex items-center justify-between gap-1 border-t bg-background p-2 lg:hidden">
         <Button variant="ghost" className="h-11" disabled={idx === 0} onClick={() => pick(idx - 1)}>
           이전
         </Button>
