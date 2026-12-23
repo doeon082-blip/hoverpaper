@@ -45,6 +45,8 @@ export interface Term {
   evidence_ok: boolean
   pronunciation: string | null
   example: string | null
+  /** 상태를 저장하는 정식 이름(약어 → 원어). 없으면 term. */
+  key?: string | null
 }
 
 export interface Phrase {

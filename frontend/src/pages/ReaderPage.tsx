@@ -33,7 +33,7 @@ import { useShortcuts } from '@/hooks/useShortcuts'
 import { useTermStates } from '@/hooks/useTermStates'
 import { useUndoStack } from '@/hooks/useUndoStack'
 import { api } from '@/lib/api'
-import { termKey } from '@/lib/highlight'
+import { stateKey } from '@/lib/highlight'
 import { isLocalId } from '@/lib/id'
 import { STATE_LABEL, type HighlightColor } from '@/lib/labels'
 import { listMarks, plainPart, type Mark } from '@/lib/marks'
@@ -137,7 +137,7 @@ function TermList({
       <h3 className="font-semibold">이 섹션의 낱말 {terms.length}개</h3>
       <ul aria-label="이 섹션의 용어" className="divide-y">
       {terms.map((term) => {
-        const state = states.get(termKey(term.term))
+        const state = states.get(stateKey(term))
         return (
           <li key={`${term.term}-${term.kind}`}>
             <button
@@ -330,7 +330,7 @@ function Reader({ paper }: { paper: Paper }) {
   const actions = useMemo<TermActions>(
     () => ({
       onState: (term, value) => {
-        void setState(term.term, term.kind, value)
+        void setState(stateKey(term), term.kind, value, term.term)
         setSheet(null)
       },
       onReport: (term) => {
@@ -446,7 +446,7 @@ function Reader({ paper }: { paper: Paper }) {
   }
 
   const mark = (value: KnowState) =>
-    selected ? () => void setState(selected.term, selected.kind, value) : undefined
+    selected ? () => void setState(stateKey(selected), selected.kind, value, selected.term) : undefined
 
   useShortcuts({
     next: () => go(idx + 1),
@@ -642,7 +642,7 @@ function Reader({ paper }: { paper: Paper }) {
           {!DEMO && !isLocalId(paper.id) && <ImportMarks paperId={paper.id} />}
           {selected && !touch && (
             <div className="rounded-xl border p-3">
-              <TermCard term={selected} state={states.get(termKey(selected.term))} actions={actions} />
+              <TermCard term={selected} state={states.get(stateKey(selected))} actions={actions} />
             </div>
           )}
         </aside>
@@ -694,7 +694,7 @@ function Reader({ paper }: { paper: Paper }) {
             </DrawerTitle>
             <DrawerDescription className="sr-only">눌러서 상태를 고를 수 있어요.</DrawerDescription>
             {sheet === 'card' && selected ? (
-              <TermCard term={selected} state={states.get(termKey(selected.term))} actions={actions} />
+              <TermCard term={selected} state={states.get(stateKey(selected))} actions={actions} />
             ) : (
               <div className="space-y-3">
                 {sectionTerms.length > 0 ? (

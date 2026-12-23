@@ -8,7 +8,7 @@ import remarkMath from 'remark-math'
 
 import { Skeleton } from '@/components/ui/skeleton'
 import { typicalSeconds } from '@/hooks/useAnalysis'
-import { compileTerms, termKey } from '@/lib/highlight'
+import { compileTerms, stateKey, termKey } from '@/lib/highlight'
 import { HIGHLIGHT_COLORS } from '@/lib/labels'
 import { rehypeRefs } from '@/lib/rehypeRefs'
 import { rehypeTerms } from '@/lib/rehypeTerms'
@@ -121,7 +121,7 @@ export const SectionView = memo(function SectionView(props: Props) {
           <TermMark
             repeat={repeat}
             term={term}
-            state={states.get(key)}
+            state={states.get(stateKey(term))}
             actions={actions}
             touch={touch}
             onSelect={onSelect}

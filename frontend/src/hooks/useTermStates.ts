@@ -19,14 +19,15 @@ export function useTermStates() {
     () => new Set([...states].filter(([, state]) => state === 'known').map(([term]) => term)),
     [states],
   )
-  const setState = useCallback(async (term: string, kind: TermKind, state: KnowState) => {
+  // shown: 알림에 보여 줄 말(약어는 원어 이름으로 저장하되 누른 말을 그대로 보여 준다).
+  const setState = useCallback(async (term: string, kind: TermKind, state: KnowState, shown = term) => {
     const change = await write('user_term_states', {
       term: termKey(term),
       kind,
       state,
       source: 'button',
     })
-    toast(`'${term}' → ${STATE_LABEL[state]}`, {
+    toast(`'${shown}' → ${STATE_LABEL[state]}`, {
       duration: 5000,
       action: { label: '되돌리기', onClick: () => void undo(change) },
     })

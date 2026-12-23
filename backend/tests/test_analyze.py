@@ -267,3 +267,19 @@ def test_cached_analysis_never_calls_the_model(
     assert cached.status_code == 200 and cached.json()["cached"] is True
     assert client.get(url + "?level=deep").status_code == 404
     assert llm.calls == before
+
+
+def test_abbreviation_shares_the_full_name_state(
+    settings: Settings, repo: SqliteRepository, tmp_path: Path
+) -> None:
+    """괄호로 약어를 알려 준 뒤 약어만 나오면, 상태를 찾는 이름(key)은 원어다."""
+    llm = ScriptedLLM(
+        _answer("small adapter", "Low-Rank adapter (LoRA)"), _answer("Other words", "LoRA")
+    )
+    client, paper_id = _client(settings, repo, tmp_path, llm), _paper(repo)
+    terms = _analyze(client, paper_id).json()["terms"]
+    terms += _analyze(client, paper_id, idx=1).json()["terms"]
+    assert [t["term"] for t in terms] == ["Low-Rank adapter", "LoRA"]
+    assert [t["key"] for t in terms] == ["low-rank adapter"] * 2
+    cached = client.get(f"/papers/{paper_id}/sections/1/analysis").json()
+    assert cached["terms"][0]["key"] == "low-rank adapter"

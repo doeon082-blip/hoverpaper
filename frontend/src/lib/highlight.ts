@@ -21,6 +21,11 @@ export function termKey(term: string): string {
   return term.trim().toLowerCase().replace(/\s+/g, ' ')
 }
 
+/** '알아/헷갈려/몰라'를 찾고 저장하는 이름. */
+export function stateKey(term: Term): string {
+  return term.key || termKey(term.term)
+}
+
 function escapeRegExp(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 }
@@ -31,7 +36,7 @@ export function compileTerms(terms: Term[], hidden: ReadonlySet<string>): Matche
   const matchers: Matcher[] = []
   for (const term of terms) {
     const key = termKey(term.term)
-    if (key.length < 2 || seen.has(key) || hidden.has(key)) continue
+    if (key.length < 2 || seen.has(key) || hidden.has(stateKey(term))) continue
     seen.add(key)
     // 'self attention'·'self-attention'·줄바꿈을 같은 것으로 본다.
     const body = key.split(/[\s-]+/).map(escapeRegExp).join('[\\s-]+')

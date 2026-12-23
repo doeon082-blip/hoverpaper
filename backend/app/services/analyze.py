@@ -307,7 +307,11 @@ class Analyzer:
             level=record.level,
             cache_key=key,
             cached=cached,
-            terms=record.terms,
+            # 상태는 정식 이름으로 저장되므로 화면도 그 이름(key)으로 찾게 한다.
+            terms=[
+                term.model_copy(update={"key": name})
+                for name, term in zip(names, record.terms, strict=True)
+            ],
             phrases=record.phrases,
             question=record.question,
             recall=self._recall(user_id, paper_id, names),

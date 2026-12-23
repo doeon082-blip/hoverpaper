@@ -1,5 +1,6 @@
 /** 형광펜 사각형과 용어 밑줄, 메모 표시. 좌표는 페이지 비율이라 크기가 바뀌어도 같은 자리. */
 
+import { stateKey } from '@/lib/highlight'
 import { COLOR_VALUE, type HighlightColor } from '@/lib/labels'
 import type { Annotation, KnowState, NoteGeometry, Rect, Term } from '@/lib/types'
 
@@ -57,7 +58,7 @@ export function HighlightLayer({
           tabIndex={spot.repeat ? -1 : 0}
           className={`pointer-events-auto absolute hp-spot ${
             spot.term.kind === 'english' ? 'hp-english' : 'hp-technical'
-          }${states.get(spot.key) === 'fuzzy' ? ' hp-spot-fuzzy' : ''}${
+          }${states.get(stateKey(spot.term)) === 'fuzzy' ? ' hp-spot-fuzzy' : ''}${
             spot.repeat ? ' hp-spot-repeat' : ''
           }`}
           style={percent(spot.rect)}

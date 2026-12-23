@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { compileTerms, findHighlights } from '@/lib/highlight'
 import { rehypeTerms } from '@/lib/rehypeTerms'
 import type { Term } from '@/lib/types'
+import { termsFromWords } from '@/pdf/words'
 
 const term = (name: string, kind: Term['kind'] = 'term'): Term => ({
   term: name,
@@ -105,4 +106,11 @@ describe('반복 밑줄', () => {
     const fresh = marks(names.join(' '), names).filter((p) => !('dataRepeat' in p!))
     expect(fresh).toHaveLength(12)
   })
+})
+
+it('약어로 나와도 원어에 고른 상태를 따른다', () => {
+  const lora = { ...term('LoRA'), key: 'low-rank adaptation' }
+  expect(findHighlights('We use LoRA.', [lora], new Set(['low-rank adaptation']))).toEqual([])
+  expect(findHighlights('We use LoRA.', [lora], new Set())).toHaveLength(1)
+  expect(termsFromWords(['LoRA'], [lora])).toEqual([{ term: 'low-rank adaptation', kind: 'term' }])
 })

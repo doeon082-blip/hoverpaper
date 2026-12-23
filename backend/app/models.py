@@ -78,6 +78,8 @@ class TermOut(BaseModel):
     evidence_ok: bool = False
     pronunciation: str | None = None
     example: str | None = None
+    # 상태를 찾는 정식 이름(약어 → 원어). 해설 응답에만 채운다.
+    key: str | None = None
 
 
 class VocabEntry(BaseModel):
