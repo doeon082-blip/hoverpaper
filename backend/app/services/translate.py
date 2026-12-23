@@ -21,10 +21,17 @@ _UNIT = r"(?:학기|학년|년|월|일|만|억|원|명|개|시|분|초|쪽|%)"
 # 단위 뒤가 조사이거나 한글이 아닐 때만 붙인다("3 개월", "1 원자력"은 그대로).
 _AFTER = r"(?:$|[^가-힣]|까지|부터|에|은|는|이|가|을|를|의|로|마다|간|쯤|입)"
 _SPACED_UNIT = re.compile(rf"(?<=\d) (?={_UNIT}{_AFTER})")
+# "LoRA 는", "Adam 으로"처럼 영어 낱말 뒤 조사도 띄운다. "이"는 "이 방법"과 헷갈려 뺀다.
+_PARTICLE = (
+    r"(?:에서는|에서|에게|으로써|으로서|으로|까지|부터|처럼|보다|이라는|라는|입니다|"
+    r"은|는|을|를|의|에|로|와|과|도|만|가|인)"
+)
+# 조사 바로 뒤가 한글이면 낱말의 첫 글자("가중치")이므로 건드리지 않는다.
+_SPACED_PARTICLE = re.compile(rf"(?<=[A-Za-z0-9)\]%]) (?={_PARTICLE}(?![가-힣]))")
 
 
 def tighten(text: str) -> str:
-    return _SPACED_UNIT.sub("", text)
+    return _SPACED_PARTICLE.sub("", _SPACED_UNIT.sub("", text))
 
 
 class Tidy(BaseModel):

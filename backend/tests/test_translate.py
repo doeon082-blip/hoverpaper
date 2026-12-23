@@ -44,3 +44,13 @@ def test_tighten() -> None:
     assert tighten("2027 년 2 월 26 일, 150 만 원") == "2027년 2월 26일, 150만 원"
     assert tighten("2027년 1 학기") == "2027년 1학기"
     assert tighten("사과 3 개월치와 1 원자력") == "사과 3 개월치와 1 원자력"
+
+
+def test_tighten_joins_particles_after_latin_words() -> None:
+    said = "Adam 으로 조정한 GPT-3 175B 의 경우, LoRA 는 (RoBERTa) 와 비교해 (LoRA) 을 씁니다."
+    assert tighten(said) == (
+        "Adam으로 조정한 GPT-3 175B의 경우, LoRA는 (RoBERTa)와 비교해 (LoRA)을 씁니다."
+    )
+    # 조사가 아닌 낱말의 첫 글자(가중치·의견)와 관형사 "이"는 붙이지 않는다.
+    for kept in ["LoRA 가중치", "GPT 의견", "BERT 이 방법", "A 도서관 3 로봇"]:
+        assert tighten(kept) == kept
