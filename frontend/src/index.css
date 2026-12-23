@@ -13,19 +13,6 @@
     /* 논문 본문은 세리프(영어) + 산세리프(한글) */
     --font-serif: 'Source Serif 4 Variable', 'Pretendard Variable', serif;
     --font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
-    --color-sidebar-ring: var(--sidebar-ring);
-    --color-sidebar-border: var(--sidebar-border);
-    --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-    --color-sidebar-accent: var(--sidebar-accent);
-    --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-    --color-sidebar-primary: var(--sidebar-primary);
-    --color-sidebar-foreground: var(--sidebar-foreground);
-    --color-sidebar: var(--sidebar);
-    --color-chart-5: var(--chart-5);
-    --color-chart-4: var(--chart-4);
-    --color-chart-3: var(--chart-3);
-    --color-chart-2: var(--chart-2);
-    --color-chart-1: var(--chart-1);
     --color-ring: var(--ring);
     --color-input: var(--input);
     --color-border: var(--border);
@@ -72,20 +59,7 @@
     --border: oklch(0.875 0.022 80);
     --input: oklch(0.84 0.028 80);
     --ring: oklch(0.55 0.1 165);
-    --chart-1: oklch(0.87 0 0);
-    --chart-2: oklch(0.556 0 0);
-    --chart-3: oklch(0.439 0 0);
-    --chart-4: oklch(0.371 0 0);
-    --chart-5: oklch(0.269 0 0);
     --radius: 0.5rem;
-    --sidebar: oklch(0.985 0 0);
-    --sidebar-foreground: oklch(0.145 0 0);
-    --sidebar-primary: oklch(0.205 0 0);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.97 0 0);
-    --sidebar-accent-foreground: oklch(0.205 0 0);
-    --sidebar-border: oklch(0.922 0 0);
-    --sidebar-ring: oklch(0.708 0 0);
 }
 
 .dark {
@@ -107,19 +81,6 @@
     --border: oklch(1 0 0 / 10%);
     --input: oklch(1 0 0 / 15%);
     --ring: oklch(0.8 0.1 165);
-    --chart-1: oklch(0.87 0 0);
-    --chart-2: oklch(0.556 0 0);
-    --chart-3: oklch(0.439 0 0);
-    --chart-4: oklch(0.371 0 0);
-    --chart-5: oklch(0.269 0 0);
-    --sidebar: oklch(0.205 0 0);
-    --sidebar-foreground: oklch(0.985 0 0);
-    --sidebar-primary: oklch(0.488 0.243 264.376);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.269 0 0);
-    --sidebar-accent-foreground: oklch(0.985 0 0);
-    --sidebar-border: oklch(1 0 0 / 10%);
-    --sidebar-ring: oklch(0.556 0 0);
 }
 
 @layer base {
@@ -147,76 +108,6 @@
     --secondary: oklch(0.915 0.03 85);
     --border: oklch(0.86 0.035 80);
     --input: oklch(0.82 0.04 80);
-}
-
-/* 본문: 모바일 17px, 데스크톱 18px, 줄 간격 1.7, 한 줄 최대 72ch. 글자 크기는 --reader-scale로 조절. */
-.reader-body {
-    font-family: var(--font-serif);
-    font-size: calc(17px * var(--reader-scale, 1));
-    line-height: 1.7;
-    max-width: 72ch;
-    overflow-wrap: anywhere;
-}
-@media (min-width: 1024px) {
-    .reader-body {
-        font-size: calc(18px * var(--reader-scale, 1));
-    }
-}
-.reader-body p {
-    margin-block: 0.9em;
-}
-.reader-body h2,
-.reader-body h3 {
-    font-weight: 600;
-    margin-block: 1.2em 0.5em;
-}
-.reader-body pre {
-    overflow-x: auto;
-    font-family: var(--font-mono);
-    font-size: 0.85em;
-}
-.reader-body table {
-    display: block;
-    overflow-x: auto;
-    font-size: 0.9em;
-}
-.reader-body :is(td, th) {
-    border: 1px solid var(--border);
-    padding: 4px 8px;
-}
-.reader-body .katex-display {
-    overflow-x: auto;
-    overflow-y: hidden;
-}
-
-/* 하이라이트: 색만으로 구분하지 않고 밑줄 모양도 다르게 한다. 아는 용어는 표시하지 않는다. */
-.hl {
-    cursor: pointer;
-    text-underline-offset: 3px;
-}
-.hl-term {
-    text-decoration: underline solid var(--color-amber-400);
-    text-decoration-thickness: 2px;
-}
-.hl-word {
-    text-decoration: underline dashed var(--color-sky-500);
-    text-decoration-thickness: 2px;
-}
-.hl-fuzzy {
-    background-color: var(--color-amber-100);
-}
-.hl-unknown {
-    background-color: var(--color-amber-100);
-    text-decoration-style: wavy;
-    text-decoration-thickness: 1px;
-}
-.dark .hl-fuzzy,
-.dark .hl-unknown {
-    background-color: var(--color-amber-900);
-}
-.hl:focus-visible {
-    outline: 2px solid var(--ring);
-    outline-offset: 2px;
 }
 
 /* 터치 영역 최소 44x44 (손가락으로 누르는 기기에서만 키운다). */
@@ -323,13 +214,6 @@ body {
 }
 .textLayer .markedContent { display: contents; }
 
-@media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after {
-        animation-duration: 0.01ms !important;
-        transition-duration: 0.01ms !important;
-    }
-}
-
 /* ---- 종이 책상: 제목은 세리프, 강조는 형광펜 한 줄 ---- */
 .hp-title { font-family: var(--font-serif); letter-spacing: -0.01em; }
 .hp-marker { background: linear-gradient(transparent 58%, rgb(251 191 36 / 0.55) 58%); padding-inline: 0.1em; }
@@ -368,9 +252,6 @@ html.mono { filter: grayscale(1); }
 /* 설정의 '움직임 줄이기' */
 .calm *, .calm *::before, .calm *::after { animation: none !important; transition: none !important; }
 
-/* 한글은 낱말 가운데서 줄을 바꾸지 않는다. 띄어쓰기 없는 긴 글은 넘치지 않게 자른다. */
-body { word-break: keep-all; overflow-wrap: break-word; }
-
 /* 인쇄는 어떤 테마에서도 흰 종이에 검은 글씨. 테마보다 뒤에 있어야 이긴다. */
 @media print {
     :root, html[class] {
@@ -383,7 +264,7 @@ body { word-break: keep-all; overflow-wrap: break-word; }
     header, nav, [role="note"], [role="tablist"], [data-sonner-toaster], [data-slot="button"]:not(.hp-keep), .hp-screen { display: none !important; }
     .hp-sheet { box-shadow: none; }
     html[class] .hp-marker { background: none; text-decoration: underline; }
-    html[class] :is(.hl-fuzzy, .hl-unknown, .hp-fuzzy) { background: #eee; color: #000; }
+    html[class] .hp-fuzzy { background: #eee; color: #000; }
     li, tr, h2, h3 { break-inside: avoid; }
     h2, h3 { break-after: avoid; }
     .hp-print { display: block; font-size: 11pt; }

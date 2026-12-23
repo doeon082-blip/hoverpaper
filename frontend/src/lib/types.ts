@@ -3,7 +3,6 @@
 export type TermKind = 'term' | 'english'
 export type KnowState = 'known' | 'fuzzy' | 'unknown'
 export type Level = 'easy' | 'normal' | 'deep'
-export type StateSource = 'button' | 'pen'
 
 export interface Section {
   idx: number
@@ -217,11 +216,4 @@ export interface Annotation extends SyncRow {
   quote: string | null
   geometry: Rect[] | StrokePoint[] | NoteGeometry
   source: 'app' | 'import'
-}
-
-export interface TermStateRow extends SyncRow {
-  term: string
-  kind: TermKind
-  state: KnowState
-  source: StateSource
 }
