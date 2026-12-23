@@ -1,0 +1,82 @@
+import { describe, expect, it } from 'vitest'
+
+import { compileTerms, findHighlights } from '@/lib/highlight'
+import { rehypeTerms } from '@/lib/rehypeTerms'
+import type { Term } from '@/lib/types'
+
+const term = (name: string, kind: Term['kind'] = 'term'): Term => ({
+  term: name,
+  kind,
+  short_def: 'd',
+  in_paper: '',
+  analogy: null,
+  evidence: '',
+  evidence_ok: true,
+  pronunciation: null,
+  example: null,
+})
+
+const found = (text: string, names: string[], hidden: string[] = []) =>
+  findHighlights(text, names.map((n) => term(n)), new Set(hidden)).map((r) =>
+    text.slice(r.start, r.end),
+  )
+
+describe('findHighlights', () => {
+  it('겹치면 긴 용어가 이긴다(뒤에서 시작해도)', () => {
+    expect(found('neural network models', ['neural network', 'network models here', 'network'])).toEqual([
+      'neural network',
+    ])
+    expect(found('a big red dog house', ['big red', 'red dog house'])).toEqual(['red dog house'])
+  })
+
+  it('낱말 경계만, 대소문자 무시, 하이픈과 공백은 같게', () => {
+    expect(found('Attention in attentions; ATTENTION를', ['attention'])).toEqual(['Attention', 'ATTENTION'])
+    expect(found('self attention and Self-Attention', ['self-attention'])).toEqual([
+      'self attention',
+      'Self-Attention',
+    ])
+    expect(found('C++ (LoRA)', ['c++', 'lora'])).toEqual(['C++', 'LoRA'])
+  })
+
+  it('아는 용어는 표시하지 않는다', () => {
+    expect(found('adapter layer', ['adapter', 'layer'], ['adapter'])).toEqual(['layer'])
+  })
+
+  it('5만 자와 용어 40개를 50ms 안에 처리한다', () => {
+    const names = Array.from({ length: 40 }, (_, i) => `concept${i}`)
+    let text = ''
+    for (let i = 0; text.length < 53_000; i++) text += `concept${i % 40} and more. `
+    const terms = names.map((n) => term(n))
+    findHighlights('warm up', terms, new Set())
+    const started = performance.now()
+    const ranges = findHighlights(text, terms, new Set())
+    const elapsed = performance.now() - started
+    expect(ranges.length).toBeGreaterThan(2000)
+    expect(elapsed).toBeLessThan(50)
+  })
+})
+
+describe('rehypeTerms', () => {
+  it('수식·코드·링크 안은 건드리지 않는다', () => {
+    const text = (value: string) => ({ type: 'text', value })
+    const element = (tagName: string, value: string) => ({
+      type: 'element',
+      tagName,
+      children: [text(value)],
+    })
+    const tree = {
+      type: 'root',
+      children: [
+        {
+          type: 'element',
+          tagName: 'p',
+          children: [text('rank of '), element('code', 'rank'), element('a', 'rank')],
+        },
+        element('pre', 'rank'),
+      ],
+    }
+    rehypeTerms({ matchers: compileTerms([term('rank')], new Set()) })(tree)
+    const html = JSON.stringify(tree)
+    expect(html.match(/"mark"/g)).toHaveLength(1)
+  })
+})
