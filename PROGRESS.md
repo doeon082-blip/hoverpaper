@@ -1,7 +1,7 @@
 # PROGRESS
 
 ## 지금
-- G1·G2·M1~M7 완료, M8·M9는 코드까지(Rust·Java·Android SDK가 없어 빌드 확인 못 함). M10~M12 완료. M13(아이패드·원격) 완료, M14(Supabase) 진행 중
+- G1·G2·M1~M7 완료, M8·M9는 2026-12-24에 빌드·실행 확인(맥 앱, 안드로이드 에뮬레이터). M10~M12 완료. M13(아이패드·원격) 완료, M14(Supabase) 진행 중
 
 ## 끝난 마일스톤
 | M | 커밋 | 메모 |
@@ -52,8 +52,8 @@ Docling은 재지 않음.
 - 참고: 갱신됐다는 새 CLAUDE.md·docs/spec 파일은 이 폴더에서 확인되지 않음(파일은 처음 상태). 대화로 전달된 내용대로 진행했고 TODO-2~4(파서 기본값, G1 기준, 섹션 0개 HTML→PDF)는 G1·M2에서 반영함.
 - 참고: M1~M4는 코드가 서로 물려 있어 마일스톤마다 커밋하지 못하고 한 번에 커밋함.
 
-- TODO-6 (M8): cargo가 없어 `npm run tauri build`를 돌리지 못함. Rust 코드는 문서를 보고 썼지만 컴파일 확인이 안 됨. `bash scripts/setup-mac.sh`로 rustup 설치 후 `cd frontend && npm run tauri build`.
-- TODO-7 (M9): Java 런타임과 Android SDK가 없어 `./gradlew assembleDebug`를 돌리지 못함. Android Studio를 설치한 뒤 `cd frontend && npm run build && npx cap sync android && cd android && ./gradlew assembleDebug`.
+- TODO-6 (M8): 해결(2026-12-24). rustup 설치 후 `npm run tauri build -- --bundles app` 성공, 앱 실행·서버 동기화·서류 훑기·AI 정리 확인.
+- TODO-7 (M9): 해결(2026-12-24). JDK 21(~/.hoverpaper-tools)·Android SDK 37로 `assembleDebug` 성공, 에뮬레이터에서 실행·동기화·서류 훑기 확인. 실제 폰·PDF 공유 받기는 아래 사람 확인.
 
 ## 사람 확인 대기
 - M0: `bash scripts/setup-mac.sh` → `cd backend && uv run pre-commit install && uv run pre-commit run --all-files` → `npm run doctor`
