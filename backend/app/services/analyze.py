@@ -22,6 +22,7 @@ from app.models import (
     NotFoundError,
     Paper,
     PhraseOut,
+    RecallNote,
     Section,
     SectionAnalysis,
     TermKind,
@@ -29,7 +30,9 @@ from app.models import (
 )
 from app.repo.base import Repository, now_iso
 from app.services.evidence import evidence_ok
+from app.services.study import collect_phrases
 from app.services.usage import count_call
+from app.sync.clock import Clock
 
 logger = logging.getLogger(__name__)
 
@@ -138,11 +141,13 @@ class Analyzer:
         llm: LLMProvider,
         daily_limit: int,
         report_log: Path,
+        clock: Clock,
     ) -> None:
         self.repo = repo
         self.llm = llm
         self.daily_limit = daily_limit
         self.report_log = report_log
+        self.clock = clock
         # 같은 섹션을 동시에 두 번 요청해도(미리 분석) 모델은 한 번만 부른다.
         self._locks: defaultdict[str, asyncio.Lock] = defaultdict(asyncio.Lock)
 
@@ -288,6 +293,11 @@ class Analyzer:
         # 캐시를 썼어도 '내가 본 용어'는 사용자별로 남긴다.
         names = [self.repo.canonical_term(t.term.lower()) for t in record.terms]
         self.repo.add_occurrences(user_id, paper_id, idx, names)
+        for name, term in zip(names, record.terms, strict=True):
+            self.repo.index_text(
+                user_id, "term", f"{paper_id}:{name}", paper_id, f"{term.term} {term.short_def}"
+            )
+        collect_phrases(self.repo, self.clock, user_id, paper_id, record.phrases)
         return SectionAnalysis(
             paper_id=paper_id,
             idx=idx,
@@ -300,7 +310,26 @@ class Analyzer:
             terms=record.terms,
             phrases=record.phrases,
             question=record.question,
+            recall=self._recall(user_id, paper_id, names),
         )
+
+    def _recall(self, user_id: str, paper_id: str, names: list[str]) -> list[RecallNote]:
+        """이 낱말들 중 다른 논문에서도 봤고 아직 '알아'가 아닌 것."""
+        states = {s.term: s.state for s in self.repo.list_term_states(user_id)}
+        notes: list[RecallNote] = []
+        for name in dict.fromkeys(names):
+            state = states.get(name)
+            if state is None or state == "known":
+                continue
+            for row in self.repo.occurrences(user_id, name):
+                other = str(row["paper_id"])
+                paper = None if other == paper_id else self.repo.get_paper(user_id, other)
+                if paper is not None:
+                    notes.append(
+                        RecallNote(term=name, state=state, paper_id=other, paper_title=paper.title)
+                    )
+                    break
+        return notes
 
     def report(
         self, user_id: str, paper_id: str, idx: int, level: Level, term: str, reason: str | None

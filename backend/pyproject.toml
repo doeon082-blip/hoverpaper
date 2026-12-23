@@ -17,6 +17,7 @@ dependencies = [
   "google-genai>=3.12,<4",
   "pyjwt[crypto]>=2.15,<3",
   "python-multipart",
+  "fsrs>=6.3,<6.4",
 ]
 
 [dependency-groups]

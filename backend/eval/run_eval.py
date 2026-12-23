@@ -24,6 +24,7 @@ from app.llm.fake_provider import FakeProvider
 from app.llm.ollama_provider import OllamaProvider
 from app.repo.sqlite_repo import SqliteRepository
 from app.services.analyze import Analyzer
+from app.sync.clock import Clock
 
 BACKEND = Path(__file__).resolve().parents[1]
 GOLD_PATH = BACKEND / "eval" / "gold.jsonl"
@@ -84,7 +85,9 @@ async def evaluate(
 ) -> dict[str, Any]:
     """운영과 같은 분석 코드를 메모리 DB에서 돌려 지표를 낸다."""
     repo = SqliteRepository(":memory:")
-    analyzer = Analyzer(repo, llm, daily_limit=10**9, report_log=Path("unused.jsonl"))
+    analyzer = Analyzer(
+        repo, llm, daily_limit=10**9, report_log=Path("unused.jsonl"), clock=Clock("eval")
+    )
     ids = {
         paper: repo.upsert_paper(
             "eval",

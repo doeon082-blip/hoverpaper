@@ -7,6 +7,7 @@ from pydantic import BaseModel, Field, ValidationError
 from app.models import (
     Grade,
     KnowState,
+    ReviewKind,
     StateSource,
     SyncChange,
     SyncPullResponse,
@@ -65,7 +66,7 @@ class _Position(_Row):
 
 class _Review(_Row):
     term: str = Field(min_length=1, max_length=200)
-    kind: str = Field(max_length=20)
+    kind: ReviewKind
     grade: Grade
     answer: str | None = Field(default=None, max_length=5000)
     reviewed_at: str
