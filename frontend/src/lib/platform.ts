@@ -36,6 +36,11 @@ export async function connectNative(onItem: (item: Incoming) => void): Promise<(
   return () => {}
 }
 
+/** 안드로이드 앱의 WebView에는 음성 합성이 없어 네이티브 플러그인을 쓴다. 그 밖에는 null(브라우저 음성). */
+export function nativeSpeech(): (() => Promise<typeof import('./native/speech')>) | null {
+  return getPlatform() === 'capacitor' ? () => import('./native/speech') : null
+}
+
 export interface AppUpdate {
   version: string
   install: () => Promise<void>

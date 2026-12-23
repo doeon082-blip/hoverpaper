@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 
+import { SpeakButton } from '@/components/SpeakButton'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { STATE_LABEL } from '@/lib/labels'
@@ -39,6 +40,7 @@ export function TermCard({
     <div className="space-y-2 text-sm leading-relaxed">
       <div className="flex flex-wrap items-center gap-2">
         <h3 className="text-base font-semibold">{term.term}</h3>
+        <SpeakButton text={term.term} label={`'${term.term}' 발음 듣기`} />
         <Badge variant="secondary">{term.kind === 'english' ? '영어 단어' : '전문 용어'}</Badge>
         {!term.evidence_ok && <Badge variant="outline">근거 확인 안 됨</Badge>}
         {onClose && (
@@ -75,7 +77,12 @@ export function TermCard({
           <p className="text-xs text-muted-foreground">
             AI가 만든 설명이라 틀릴 수 있어요. 근거 문장과 비교해 보세요.
           </p>
-          {term.example && <p className="font-serif">예문: {term.example}</p>}
+          {term.example && (
+            <p className="font-serif">
+              예문: {term.example}
+              <SpeakButton text={term.example} label="예문 듣기" />
+            </p>
+          )}
           {actions.onShowSource &&
             sourceLabels(term).map((label) => (
               <Button

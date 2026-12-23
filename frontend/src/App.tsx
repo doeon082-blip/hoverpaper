@@ -5,6 +5,7 @@ import { lazy, Suspense, useEffect, useState } from 'react'
 import { BrowserRouter, Link, Route, Routes } from 'react-router-dom'
 
 import { NativeBridge } from '@/components/NativeBridge'
+import { SpeakSelection } from '@/components/SpeakSelection'
 import { SyncBadge } from '@/components/SyncBadge'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -44,6 +45,7 @@ function Shell() {
   return (
     <BrowserRouter>
       <NativeBridge />
+      <SpeakSelection />
       <header className="flex flex-wrap items-center gap-2 border-b px-4 py-2">
         <h1 className="mr-auto text-lg font-semibold">
           <Link to="/">HoverPaper</Link>

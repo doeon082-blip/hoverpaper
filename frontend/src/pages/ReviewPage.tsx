@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 
+import { SpeakButton } from '@/components/SpeakButton'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -81,7 +82,10 @@ function Flashcard({ card, onDone }: { card: StudyCard; onDone: () => void }) {
         {KIND_LABEL[card.kind]}
         {card.paper_title && ` · ${card.paper_title}`}
       </p>
-      <p className="font-serif text-xl">{card.front}</p>
+      <div className="flex items-start gap-1">
+        <p className="font-serif text-xl">{card.front}</p>
+        <SpeakButton text={card.front} label="문제 듣기" />
+      </div>
       {card.kind === 'question' && (
         <Textarea
           aria-label="내 말로 답"
@@ -94,7 +98,10 @@ function Flashcard({ card, onDone }: { card: StudyCard; onDone: () => void }) {
         <Button onClick={() => setShown(true)}>떠올렸어 · 답 보기</Button>
       ) : (
         <div className="space-y-2">
-          <p>{card.back || '저장된 뜻이 없어요. 논문에서 확인해 보세요.'}</p>
+          <p>
+            {card.back || '저장된 뜻이 없어요. 논문에서 확인해 보세요.'}
+            <SpeakButton text={card.back} label="답 듣기" />
+          </p>
           {card.detail && <p className="text-sm text-muted-foreground">{card.detail}</p>}
           {card.wrong_answer && (
             <p className="text-sm">처음에는 이렇게 답했어요: “{card.wrong_answer}”</p>
@@ -179,7 +186,10 @@ function Question({ item, onNext }: { item: QuizItem; onNext: () => void }) {
   return (
     <Card className="space-y-2 p-4">
       <p className="text-xs text-muted-foreground">{item.paper_title}</p>
-      <p className="font-serif text-xl">{item.term}</p>
+      <div className="flex items-center gap-1">
+        <p className="font-serif text-xl">{item.term}</p>
+        <SpeakButton text={item.term} label={`'${item.term}' 발음 듣기`} />
+      </div>
       <ul className="space-y-1">
         {item.choices.map((choice, index) => (
           <li key={choice}>
@@ -248,9 +258,17 @@ function Phrases() {
     <ul className="space-y-2">
       {phrases.data.map((entry) => (
         <li key={entry.id} className="rounded-lg border p-3">
-          <p className="font-medium">{entry.phrase}</p>
+          <p className="font-medium">
+            {entry.phrase}
+            <SpeakButton text={entry.phrase} label={`'${entry.phrase}' 듣기`} />
+          </p>
           <p className="text-sm">{entry.meaning}</p>
-          {entry.example && <p className="text-sm text-muted-foreground">{entry.example}</p>}
+          {entry.example && (
+            <p className="text-sm text-muted-foreground">
+              {entry.example}
+              <SpeakButton text={entry.example} label="예문 듣기" />
+            </p>
+          )}
           {entry.paper_id && (
             <Link className="text-sm text-primary underline" to={`/papers/${entry.paper_id}`}>
               {entry.paper_title}

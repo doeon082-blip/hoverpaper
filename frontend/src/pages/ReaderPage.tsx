@@ -11,6 +11,7 @@ import { ReaderToolbar } from '@/components/ReaderToolbar'
 import { ReferenceDialog } from '@/components/ReferenceDialog'
 import { SectionView, type TextHighlight } from '@/components/SectionView'
 import { SelectionBar } from '@/components/SelectionBar'
+import { SpeakButton } from '@/components/SpeakButton'
 import { ComprehensionCheck, ReadinessBox, RecallNotes } from '@/components/StudyAids'
 import { TermCard, type TermActions } from '@/components/TermCard'
 import { Badge } from '@/components/ui/badge'
@@ -35,6 +36,7 @@ import { listMarks, plainPart, type Mark } from '@/lib/marks'
 import { errorMessage } from '@/lib/messages'
 import { isTouchFirst } from '@/lib/platform'
 import { updateSettings, useSettings } from '@/lib/settings'
+import { speakable, stopSpeaking } from '@/lib/speak'
 import { findTextRange, fold, paintRanges } from '@/lib/textRange'
 import type { Annotation, KnowState, NoteGeometry, Paper, SyncRow, Term } from '@/lib/types'
 import { useLive } from '@/lib/useLive'
@@ -151,6 +153,7 @@ function Reader({ paper }: { paper: Paper }) {
   const [touch] = useState(isTouchFirst)
   const { idx, ready, go } = useReadingPlace(paper.id, paper.sections.length)
   const section = paper.sections[idx]
+  useEffect(() => stopSpeaking, [idx]) // 다른 섹션으로 가면 읽기를 멈춘다.
   const announce = useCallback(
     (at: number) => {
       const heading = paper.sections[at]?.heading || `섹션 ${at + 1}`
@@ -526,6 +529,11 @@ function Reader({ paper }: { paper: Paper }) {
                     {section.heading || `섹션 ${idx + 1}`}
                   </h3>
                   {analysis?.provider === 'phone' && <Badge variant="outline">폰 모델</Badge>}
+                  <SpeakButton
+                    text={speakable(section.markdown)}
+                    label="이 섹션 듣기"
+                    caption="듣기"
+                  />
                 </div>
                 <div className="mb-3 lg:hidden">
                   <AnalyzeStatus state={state} />
