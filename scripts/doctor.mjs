@@ -8,7 +8,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-const MODEL = process.env.OLLAMA_MODEL ?? 'gemma4:26b'
+const MODEL = process.env.OLLAMA_MODEL ?? 'qwen3.5:9b'
 const RED = '\x1b[31m'
 const GREEN = '\x1b[32m'
 const GRAY = '\x1b[90m'

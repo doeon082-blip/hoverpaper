@@ -21,7 +21,7 @@ class Settings(BaseSettings):
     app_mode: Literal["local", "supabase"] = "local"
     llm_provider: Literal["ollama", "fake", "gemini"] = "ollama"
     ollama_base_url: str = "http://localhost:11434"
-    ollama_model: str = "gemma4:26b"
+    ollama_model: str = "qwen3.5:9b"  # G2 실측(bench/results/g2.json)
     gemini_api_key: str = ""
     gemini_model: str = "gemini-2.5-flash-lite"
     supabase_url: str = ""
