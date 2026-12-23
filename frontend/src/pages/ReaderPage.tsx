@@ -36,7 +36,7 @@ import { isLocalId } from '@/lib/id'
 import { STATE_LABEL, type HighlightColor } from '@/lib/labels'
 import { listMarks, plainPart, type Mark } from '@/lib/marks'
 import { errorMessage } from '@/lib/messages'
-import { isTouchFirst } from '@/lib/platform'
+import { DEMO, isTouchFirst } from '@/lib/platform'
 import { updateSettings, useSettings } from '@/lib/settings'
 import { speakable, stopSpeaking } from '@/lib/speak'
 import { findTextRange, fold, paintRanges } from '@/lib/textRange'
@@ -577,7 +577,7 @@ function Reader({ paper }: { paper: Paper }) {
                     question={analysis.question}
                   />
                 )}
-                {analysis && !isLocalId(paper.id) && (
+                {analysis && !DEMO && !isLocalId(paper.id) && (
                   <ExplainPractice
                     key={`explain:${paper.id}:${idx}`}
                     paperId={paper.id}
@@ -626,7 +626,7 @@ function Reader({ paper }: { paper: Paper }) {
             onOpen={openMark}
             onRemove={(mark) => erase(mark.row)}
           />
-          {!isLocalId(paper.id) && <ImportMarks paperId={paper.id} />}
+          {!DEMO && !isLocalId(paper.id) && <ImportMarks paperId={paper.id} />}
           {selected && !touch && (
             <div className="rounded-xl border p-3">
               <TermCard term={selected} state={states.get(termKey(selected.term))} actions={actions} />
@@ -705,7 +705,7 @@ function Reader({ paper }: { paper: Paper }) {
                   onOpen={openMark}
                   onRemove={(mark) => erase(mark.row)}
                 />
-                {!isLocalId(paper.id) && <ImportMarks paperId={paper.id} />}
+                {!DEMO && !isLocalId(paper.id) && <ImportMarks paperId={paper.id} />}
               </div>
             )}
           </div>

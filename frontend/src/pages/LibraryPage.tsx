@@ -12,6 +12,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { api, ApiError } from '@/lib/api'
 import { SAMPLES } from '@/lib/arxiv'
 import { isLocalId } from '@/lib/id'
+import { DEMO } from '@/lib/platform'
 import { errorMessage } from '@/lib/messages'
 import type { PaperSummary } from '@/lib/types'
 
@@ -113,7 +114,7 @@ export default function LibraryPage() {
           value={query}
           onChange={(event) => setQuery(event.target.value)}
         />
-        <Button onClick={() => setAdding(true)}>논문 추가</Button>
+        {!DEMO && <Button onClick={() => setAdding(true)}>논문 추가</Button>}
       </div>
       {listed.length > 0 && (
         <Suspense fallback={null}>

@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import AddPaperDialog from '@/components/AddPaperDialog'
 import { SyncBadge } from '@/components/SyncBadge'
+import TodayPanel from '@/components/TodayPanel'
 import { shortcutFor } from '@/hooks/useShortcuts'
 import { ApiError } from '@/lib/apiError'
 import { looksLikeArxiv } from '@/lib/arxiv'
@@ -159,4 +160,33 @@ it('논문을 목록에서 빼도 5초 안에 되돌리면 서버에 지우라�
   await act(() => vi.advanceTimersByTimeAsync(6000))
   expect(deleted()).toBe(1)
   vi.useRealTimers()
+})
+
+describe('오늘 할 일', () => {
+  it('방금 넣은 안 읽은 논문보다 읽던 논문을 이어 읽게 한다', () => {
+    const paper = (title: string, added_at: string, last_read_at: string | null) => ({
+      id: title,
+      source_kind: 'pdf' as const,
+      source_ref: title,
+      title,
+      authors: [],
+      section_count: 2,
+      read_count: last_read_at ? 1 : 0,
+      added_at,
+      last_read_at,
+    })
+    const papers = [
+      paper('새 논문', '2026-12-24T00:00:00Z', null),
+      paper('읽던 논문', '2026-12-01T00:00:00Z', '2026-12-23T00:00:00Z'),
+    ]
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter>
+          <TodayPanel papers={papers} />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    )
+    const panel = screen.getByRole('region', { name: '오늘 할 일' })
+    expect(panel).toHaveTextContent('이어 읽기읽던 논문')
+  })
 })

@@ -12,6 +12,8 @@
     "test": "vitest",
     "e2e": "playwright test",
     "e2e:lan": "playwright test -c playwright.lan.config.ts",
+    "build:demo": "tsc -b && VITE_APP_MODE=demo VITE_API_BASE_URL= vite build --base ./ --outDir dist-demo",
+    "e2e:demo": "playwright test -c playwright.demo.config.ts",
     "check-bundle": "node ../scripts/check-bundle.mjs"
   },
   "dependencies": {

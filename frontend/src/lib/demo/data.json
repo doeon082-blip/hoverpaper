@@ -1,0 +1,1000 @@
+[
+ {
+  "file": "sample.pdf",
+  "paper": {
+   "id": "13ccc753-d610-4073-8edf-e0248634d4cc",
+   "source_kind": "pdf",
+   "source_ref": "sample.pdf",
+   "title": "How Spaced Review Helps Memory (sample text)",
+   "authors": [],
+   "license_url": null,
+   "sections": [
+    {
+     "idx": 0,
+     "heading": "Abstract",
+     "markdown": "We explain why spaced repetition helps a reader remember new vocabulary. A scheduler estimates the stability of each memory and chooses the next review interval. This sample text was written for a software demo and is not a research paper.",
+     "analyzed": false
+    },
+    {
+     "idx": 1,
+     "heading": "1 Introduction",
+     "markdown": "Learners often forget new terminology within days. The forgetting curve describes how the probability of recall decays over time. Retrieval practice, which means trying to recall an answer before seeing it, strengthens the memory trace more than passive rereading. A scheduler that adapts to each learner can reduce the total number of reviews.",
+     "analyzed": false
+    },
+    {
+     "idx": 2,
+     "heading": "2 Method",
+     "markdown": "Each card keeps two latent variables: stability and difficulty. After every review the scheduler updates both variables from the grade given by the learner. The next interval is selected so that the predicted retrievability stays above a target threshold.",
+     "analyzed": false
+    }
+   ],
+   "references": [],
+   "has_file": true
+  },
+  "analyses": [
+   {
+    "paper_id": "13ccc753-d610-4073-8edf-e0248634d4cc",
+    "idx": 0,
+    "model": "qwen3.5:9b",
+    "provider": "ollama",
+    "prompt_version": "v1",
+    "level": "normal",
+    "cache_key": "c75be5dc7dc5837f52eb099858ea3ce6aff4cecc6f98e12f1d082e0717e6b50f",
+    "cached": false,
+    "terms": [
+     {
+      "term": "spaced repetition",
+      "kind": "term",
+      "short_def": "학습 내용을 일정 간격으로 반복해서 기억을 강화하는 방법",
+      "in_paper": "이 논문은 이 방법이 독자가 새로운 어휘를 기억하는 데 왜 도움이 되는지 설명합니다.",
+      "analogy": "공을 던져서 공중에서 떨어지기 전에 다시 잡는 것",
+      "evidence": "We explain why spaced repetition helps a reader remember new vocabulary.",
+      "evidence_ok": true,
+      "pronunciation": "스페이스 리피티션",
+      "example": null
+     },
+     {
+      "term": "scheduler",
+      "kind": "english",
+      "short_def": "일정이나 작업을 자동으로 계획하고 관리하는 프로그램 또는 사람",
+      "in_paper": "이 시스템은 기억의 안정성을 계산한 뒤 다음에 언제 다시 복습할지 결정합니다.",
+      "analogy": "운전자가 차를 어디로 갈지 길을 정하는 사람",
+      "evidence": "A scheduler estimates the stability of each memory and chooses the next review interval.",
+      "evidence_ok": true,
+      "pronunciation": "스케줄러",
+      "example": null
+     },
+     {
+      "term": "stability",
+      "kind": "english",
+      "short_def": "무언가가 변하지 않고 유지되는 정도",
+      "in_paper": "기억이 얼마나 오래 지속될지(안정적인지)를 추정합니다.",
+      "analogy": "건물이 바람에 흔들리지 않고 서 있는 상태",
+      "evidence": "A scheduler estimates the stability of each memory and chooses the next review interval.",
+      "evidence_ok": true,
+      "pronunciation": "스테빌리티",
+      "example": null
+     },
+     {
+      "term": "memory",
+      "kind": "english",
+      "short_def": "뇌가 정보를 저장하고 불러오는 능력",
+      "in_paper": "각 단어에 대한 기억의 상태를 평가합니다.",
+      "analogy": "노트북이나 하드디스크처럼 정보를 보관하는 곳",
+      "evidence": "A scheduler estimates the stability of each memory and chooses the next review interval.",
+      "evidence_ok": true,
+      "pronunciation": "메모리",
+      "example": null
+     },
+     {
+      "term": "review interval",
+      "kind": "term",
+      "short_def": "다음 복습을 할 때까지 기다리는 시간 간격",
+      "in_paper": "언제 다시 공부할지 그 시간을 정합니다.",
+      "analogy": "운동 후 다음 운동을 할 때까지 쉬는 시간",
+      "evidence": "A scheduler estimates the stability of each memory and chooses the next review interval.",
+      "evidence_ok": true,
+      "pronunciation": "리뷰 인터벌",
+      "example": null
+     },
+     {
+      "term": "estimate",
+      "kind": "english",
+      "short_def": "정확하지 않지만 합리적인 추측이나 계산",
+      "in_paper": "기억의 상태를 정확히 알 수 없으므로 짐작합니다.",
+      "analogy": "날씨 예보처럼 확률로 예측하는 것",
+      "evidence": "A scheduler estimates the stability of each memory and chooses the next review interval.",
+      "evidence_ok": true,
+      "pronunciation": "에스티메이트",
+      "example": null
+     },
+     {
+      "term": "vocabulary",
+      "kind": "english",
+      "short_def": "어떤 언어를 사용할 수 있는 단어들의 총합",
+      "in_paper": "새로운 단어를 기억하는 데 초점을 맞춥니다.",
+      "analogy": "주머니에 넣은 다양한 종류의 동전",
+      "evidence": "We explain why spaced repetition helps a reader remember new vocabulary.",
+      "evidence_ok": true,
+      "pronunciation": "보카불러리",
+      "example": null
+     },
+     {
+      "term": "reader",
+      "kind": "english",
+      "short_def": "책을 읽거나 글을 보는 사람",
+      "in_paper": "이 방법의 혜택을 받는 대상은 독자인 것입니다.",
+      "analogy": "도서관에서 책을 빌려 읽는 학생",
+      "evidence": "We explain why spaced repetition helps a reader remember new vocabulary.",
+      "evidence_ok": true,
+      "pronunciation": "리더",
+      "example": null
+     },
+     {
+      "term": "demo",
+      "kind": "english",
+      "short_def": "제품이나 기능을 보여주기 위한 시연 버전",
+      "in_paper": "이 텍스트는 실제 연구 논문이 아니라 소프트웨어 시연을 위한 글입니다.",
+      "analogy": "영화 개봉 전 상영하는 예고편",
+      "evidence": "This sample text was written for a software demo and is not a research paper.",
+      "evidence_ok": true,
+      "pronunciation": "데모",
+      "example": null
+     },
+     {
+      "term": "research paper",
+      "kind": "term",
+      "short_def": "연구 결과를 체계적으로 정리한 학술 논문",
+      "in_paper": "이 글은 그런 형식을 따르지 않는 시연용 텍스트입니다.",
+      "analogy": "과학 대회에서 제출하는 공식 보고서",
+      "evidence": "This sample text was written for a software demo and is not a research paper.",
+      "evidence_ok": true,
+      "pronunciation": "리서치 페이퍼",
+      "example": null
+     },
+     {
+      "term": "sample text",
+      "kind": "english",
+      "short_def": "전체 내용을 대표하는 일부 예시 글",
+      "in_paper": "이 짧은 글은 전체 시스템의 기능을 보여주는 샘플입니다.",
+      "analogy": "맛보기 메뉴로 나오는 작은 음식",
+      "evidence": "This sample text was written for a software demo and is not a research paper.",
+      "evidence_ok": true,
+      "pronunciation": "샘플 텍스트",
+      "example": null
+     }
+    ],
+    "phrases": [
+     {
+      "phrase": "helps a reader remember",
+      "meaning": "독자가 기억하는 것을 돕다",
+      "example": "spaced repetition helps a reader remember new vocabulary"
+     },
+     {
+      "phrase": "estimates the stability of",
+      "meaning": "~의 안정성을 추정하다",
+      "example": "A scheduler estimates the stability of each memory"
+     },
+     {
+      "phrase": "chooses the next review interval",
+      "meaning": "다음 복습 간격을 선택하다",
+      "example": "A scheduler estimates the stability of each memory and chooses the next review interval."
+     },
+     {
+      "phrase": "was written for",
+      "meaning": "~를 위해 쓰이다",
+      "example": "This sample text was written for a software demo"
+     },
+     {
+      "phrase": "is not a",
+      "meaning": "~가 아니다",
+      "example": "and is not a research paper."
+     }
+    ],
+    "question": "이 섹션에서 'scheduler'가 기억의 안정성을 추정하고 다음 복습 간격을 정하는 이유는 무엇인가요?",
+    "recall": []
+   },
+   {
+    "paper_id": "13ccc753-d610-4073-8edf-e0248634d4cc",
+    "idx": 1,
+    "model": "qwen3.5:9b",
+    "provider": "ollama",
+    "prompt_version": "v1",
+    "level": "normal",
+    "cache_key": "4f99bbe190d25f5fc39264f7b60e40c6246d3291c534c5b4b6e46015a3280f42",
+    "cached": false,
+    "terms": [
+     {
+      "term": "terminology",
+      "kind": "term",
+      "short_def": "전문 용어",
+      "in_paper": "학습자들이 새로운 전문 용어를 며칠 안에 잊어버린다는 사실을 설명할 때 등장합니다.",
+      "analogy": "새로 배운 외래어처럼 처음엔 기억이 잘 나는데 금방 사라지는 단어들",
+      "evidence": "Learners often forget new terminology within days.",
+      "evidence_ok": true,
+      "pronunciation": "테르미놀로지",
+      "example": null
+     },
+     {
+      "term": "forgetting curve",
+      "kind": "term",
+      "short_def": "망각 곡선",
+      "in_paper": "시간이 지남에 따라 기억을 떠올릴 확률이 어떻게 줄어드는지 그 패턴을 설명하는 개념입니다.",
+      "analogy": "새로 익힌 노래를 부르면 처음엔 잘 나오다가 시간이 지나면 점점 목소리가 작아지는 그래프",
+      "evidence": "The forgetting curve describes how the probability of recall decays over time.",
+      "evidence_ok": true,
+      "pronunciation": "포게팅 커브",
+      "example": null
+     },
+     {
+      "term": "probability of recall",
+      "kind": "english",
+      "short_def": "기억을 떠올릴 확률",
+      "in_paper": "시간이 지날수록 기억을 끄집어낼 수 있는 가능성이 줄어든다는 것을 나타냅니다.",
+      "analogy": "주사위를 던져 특정 숫자가 나올 가능성처럼, 기억을 떠올릴 확률",
+      "evidence": "The forgetting curve describes how the probability of recall decays over time.",
+      "evidence_ok": true,
+      "pronunciation": "프로바빌리티 오브 리콜",
+      "example": null
+     },
+     {
+      "term": "decay",
+      "kind": "english",
+      "short_def": "감소하다, 쇠퇴하다",
+      "in_paper": "기억을 떠올릴 확률이 시간이 지남에 따라 줄어든다는 과정을 설명합니다.",
+      "analogy": "얼어붙는 얼음처럼 서서히 녹아 없어지거나 작아지는 것",
+      "evidence": "The forgetting curve describes how the probability of recall decays over time.",
+      "evidence_ok": true,
+      "pronunciation": "디케이",
+      "example": null
+     },
+     {
+      "term": "retrieval practice",
+      "kind": "term",
+      "short_def": "추출 연습",
+      "in_paper": "정답을 보지 않고 스스로 답을 떠올려보는 활동을 통해 기억을 강화하는 방법입니다.",
+      "analogy": "시험 문제를 풀기 전에 답지를 보지 않고 스스로 생각해보는 훈련",
+      "evidence": "Retrieval practice, which means trying to recall an answer before seeing it, strengthens the memory trace more than passive rereading.",
+      "evidence_ok": true,
+      "pronunciation": "리트리벌 프랙티스",
+      "example": null
+     },
+     {
+      "term": "memory trace",
+      "kind": "term",
+      "short_def": "기억 흔적",
+      "in_paper": "뇌 속에 남는 기억의 흔적을 강화한다는 의미로 쓰였습니다.",
+      "analogy": "벽에 새겨진 문양처럼 뇌 속에 남는 기억의 자국",
+      "evidence": "Retrieval practice, which means trying to recall an answer before seeing it, strengthens the memory trace more than passive rereading.",
+      "evidence_ok": true,
+      "pronunciation": "메모리 트레이스",
+      "example": null
+     },
+     {
+      "term": "passive rereading",
+      "kind": "term",
+      "short_def": "수동적 반복 독서",
+      "in_paper": "정답을 보지 않고 스스로 답을 떠올려보는 활동보다 기억 강화 효과가 적다는 비교 대상입니다.",
+      "analogy": "책을 다시 읽는 것만으로는 기억이 잘 안 남는 방식",
+      "evidence": "Retrieval practice, which means trying to recall an answer before seeing it, strengthens the memory trace more than passive rereading.",
+      "evidence_ok": true,
+      "pronunciation": "패시브 리리딩",
+      "example": null
+     },
+     {
+      "term": "scheduler",
+      "kind": "english",
+      "short_def": "스케줄러 (일정 관리 프로그램)",
+      "in_paper": "각 학습자의 상황에 맞춰 공부 일정을 조절하는 도구를 말합니다.",
+      "analogy": "개인 맞춤형 운동 시간표나 공부 일정표를 짜주는 앱",
+      "evidence": "A scheduler that adapts to each learner can reduce the total number of reviews.",
+      "evidence_ok": true,
+      "pronunciation": "스케줄러",
+      "example": null
+     },
+     {
+      "term": "adapts",
+      "kind": "english",
+      "short_def": "적응하다, 맞춤되다",
+      "in_paper": "각 학습자의 수준이나 상황에 맞춰 일정이나 방법을 조절한다는 뜻입니다.",
+      "analogy": "옷을 몸에 맞게 재봉하는 것처럼 개인의 상황에 맞춰 조정하다",
+      "evidence": "A scheduler that adapts to each learner can reduce the total number of reviews.",
+      "evidence_ok": true,
+      "pronunciation": "어다프츠",
+      "example": null
+     },
+     {
+      "term": "reduce",
+      "kind": "english",
+      "short_def": "줄이다, 감소시키다",
+      "in_paper": "학습자가 필요한 총 복습 횟수를 줄일 수 있다는 효과를 설명합니다.",
+      "analogy": "비싼 물건을 싸게 살 때 가격을 낮추는 것과 비슷",
+      "evidence": "A scheduler that adapts to each learner can reduce the total number of reviews.",
+      "evidence_ok": true,
+      "pronunciation": "리듀스",
+      "example": null
+     },
+     {
+      "term": "reviews",
+      "kind": "english",
+      "short_def": "복습, 반복 학습",
+      "in_paper": "기억을 유지하기 위해 내용을 다시 보는 횟수를 말합니다.",
+      "analogy": "시험 전까지 교과서를 몇 번이나 다시 읽었는지 세는 것",
+      "evidence": "A scheduler that adapts to each learner can reduce the total number of reviews.",
+      "evidence_ok": true,
+      "pronunciation": "리뷰즈",
+      "example": null
+     }
+    ],
+    "phrases": [
+     {
+      "phrase": "within days",
+      "meaning": "몇 일 안에",
+      "example": "Learners often forget new terminology within days."
+     },
+     {
+      "phrase": "describes how ... decays over time",
+      "meaning": "...이 시간이 지남에 따라 어떻게 감소하는지를 설명하다",
+      "example": "The forgetting curve describes how the probability of recall decays over time."
+     },
+     {
+      "phrase": "which means trying to recall an answer before seeing it",
+      "meaning": "정답을 보지 않고 스스로 답을 떠올려보는 것을 의미하는 것",
+      "example": "Retrieval practice, which means trying to recall an answer before seeing it, strengthens the memory trace more than passive rereading."
+     },
+     {
+      "phrase": "more than passive rereading",
+      "meaning": "수동적 반복 독서보다 더 효과적으로",
+      "example": "Retrieval practice, which means trying to recall an answer before seeing it, strengthens the memory trace more than passive rereading."
+     },
+     {
+      "phrase": "can reduce the total number of reviews",
+      "meaning": "총 복습 횟수를 줄일 수 있다",
+      "example": "A scheduler that adapts to each learner can reduce the total number of reviews."
+     }
+    ],
+    "question": "기억을 오래 유지하기 위해 '추출 연습'이 '수동적 반복 독서'보다 왜 더 효과적인지 본문 내용을 바탕으로 설명해 보세요.",
+    "recall": []
+   },
+   {
+    "paper_id": "13ccc753-d610-4073-8edf-e0248634d4cc",
+    "idx": 2,
+    "model": "qwen3.5:9b",
+    "provider": "ollama",
+    "prompt_version": "v1",
+    "level": "normal",
+    "cache_key": "d3072fea87ea96028dc81150cd59dda7c91d561d783fe4d47e979818d5b63fc0",
+    "cached": false,
+    "terms": [
+     {
+      "term": "latent variables",
+      "kind": "term",
+      "short_def": "숨겨진 변수",
+      "in_paper": "카드마다 두 가지 숨겨진 변수를 유지하며, 이는 학습자의 기억 상태를 수치로 나타낸 것.",
+      "analogy": "우리가 직접 보지 못하지만 체중이나 혈압처럼 몸속에서 작동하는 건강 지표를 상상해 보세요.",
+      "evidence": "Each card keeps two latent variables: stability and difficulty.",
+      "evidence_ok": true,
+      "pronunciation": "라텐트 변수",
+      "example": null
+     },
+     {
+      "term": "stability",
+      "kind": "english",
+      "short_def": "안정성",
+      "in_paper": "기억이 얼마나 오래 유지될지 (안정성) 를 나타내는 지표.",
+      "analogy": "쌓아둔 탑이 흔들리지 않고 서 있을 수 있는 정도를 뜻합니다.",
+      "evidence": "Each card keeps two latent variables: stability and difficulty.",
+      "evidence_ok": true,
+      "pronunciation": "스테빌리티",
+      "example": null
+     },
+     {
+      "term": "difficulty",
+      "kind": "english",
+      "short_def": "난이도",
+      "in_paper": "문제를 풀기 위해 얼마나 많은 반복 학습이 필요한지를 나타내는 지표.",
+      "analogy": "수학 문제를 풀 때 '쉬운 문제'와 '어려운 문제'를 구분하는 기준입니다.",
+      "evidence": "Each card keeps two latent variables: stability and difficulty.",
+      "evidence_ok": true,
+      "pronunciation": "디피컬티",
+      "example": null
+     },
+     {
+      "term": "scheduler",
+      "kind": "english",
+      "short_def": "스케줄러 (배정 장치)",
+      "in_paper": "학습자가 준 점수에 따라 다음 복습 시기를 자동으로 계산하는 프로그램.",
+      "analogy": "교수님이 학생들의 숙제 제출 날짜를 정해 주는 관리자 역할을 합니다.",
+      "evidence": "After every review the scheduler updates both variables from the grade given by the learner.",
+      "evidence_ok": true,
+      "pronunciation": "스케줄러",
+      "example": null
+     },
+     {
+      "term": "review",
+      "kind": "english",
+      "short_def": "복습",
+      "in_paper": "기억을 다시 불러오기 위해 문제를 다시 보는 행위.",
+      "analogy": "공부한 내용을 다시 한번 훑어보는 행동입니다.",
+      "evidence": "After every review the scheduler updates both variables from the grade given by the learner.",
+      "evidence_ok": true,
+      "pronunciation": "리뷰",
+      "example": null
+     },
+     {
+      "term": "grade",
+      "kind": "english",
+      "short_def": "평가 점수",
+      "in_paper": "학습자가 복습 후 느낀 기억의 명확함을 1~5 점 등으로 매기는 값.",
+      "analogy": "시험에서 받은 점수나, '쉬웠다/어렵다'라고 말한 정도를 숫자로 바꾼 것입니다.",
+      "evidence": "After every review the scheduler updates both variables from the grade given by the learner.",
+      "evidence_ok": true,
+      "pronunciation": "그레이드",
+      "example": null
+     },
+     {
+      "term": "interval",
+      "kind": "english",
+      "short_def": "간격",
+      "in_paper": "이번 복습과 다음 복습 사이의 시간 차이.",
+      "analogy": "다음 시험까지 며칠 남았는지, 혹은 다음 운동 날까지 몇 일 남았는지 같은 시간 간격입니다.",
+      "evidence": "The next interval is selected so that the predicted retrievability stays above a target threshold.",
+      "evidence_ok": true,
+      "pronunciation": "인터벌",
+      "example": null
+     },
+     {
+      "term": "retrievability",
+      "kind": "english",
+      "short_def": "추출 가능성",
+      "in_paper": "기억을 다시 떠올릴 수 있을 확률.",
+      "analogy": "주머니에 있는 공을 손으로 다시 잡을 수 있을 확률입니다.",
+      "evidence": "The next interval is selected so that the predicted retrievability stays above a target threshold.",
+      "evidence_ok": true,
+      "pronunciation": "리트리바빌리티",
+      "example": null
+     },
+     {
+      "term": "threshold",
+      "kind": "english",
+      "short_def": "임계값",
+      "in_paper": "기억을 다시 떠올릴 수 있어야 할 최소한의 확률 기준.",
+      "analogy": "及格선 (합격선) 이나, 커피를 마실 때 '이 정도는 꼭 넣어야 해' 하는 최소량입니다.",
+      "evidence": "The next interval is selected so that the predicted retrievability stays above a target threshold.",
+      "evidence_ok": true,
+      "pronunciation": "쓰레숀",
+      "example": null
+     }
+    ],
+    "phrases": [
+     {
+      "phrase": "keeps two latent variables",
+      "meaning": "두 가지 숨겨진 변수를 유지한다",
+      "example": "Each card keeps two latent variables: stability and difficulty."
+     },
+     {
+      "phrase": "After every review",
+      "meaning": "각 복습마다",
+      "example": "After every review the scheduler updates both variables from the grade given by the learner."
+     },
+     {
+      "phrase": "updates both variables",
+      "meaning": "두 변수를 모두 갱신한다",
+      "example": "After every review the scheduler updates both variables from the grade given by the learner."
+     },
+     {
+      "phrase": "predicted retrievability",
+      "meaning": "예상된 기억 추출 가능성",
+      "example": "The next interval is selected so that the predicted retrievability stays above a target threshold."
+     },
+     {
+      "phrase": "stays above a target threshold",
+      "meaning": "목표 임계값을 유지한다 (넘지 않는다)",
+      "example": "The next interval is selected so that the predicted retrievability stays above a target threshold."
+     }
+    ],
+    "question": "스케줄러가 다음 복습 간격을 결정할 때, 기억을 다시 떠올릴 확률 (retrievability) 에 대해 어떤 조건을 만족시켜야 하는지 설명해 주세요.",
+    "recall": []
+   }
+  ]
+ },
+ {
+  "file": "sample2.pdf",
+  "paper": {
+   "id": "9877ec09-9bce-4ef9-b47b-55b441ea7000",
+   "source_kind": "pdf",
+   "source_ref": "sample2.pdf",
+   "title": "Checking Explanations Against Evidence (sample text)",
+   "authors": [],
+   "license_url": null,
+   "sections": [
+    {
+     "idx": 0,
+     "heading": "Abstract",
+     "markdown": "Large language models can answer questions about a document, but they sometimes state facts that the document does not contain. We describe a simple evidence check: every explanation must quote a sentence from the source, and the quote is verified by exact matching. This sample text was written for a software demo and is not a research paper.",
+     "analyzed": false
+    },
+    {
+     "idx": 1,
+     "heading": "1 Introduction",
+     "markdown": "A hallucination is a fluent statement that is not supported by the source. Readers who are new to a field cannot easily detect it. Grounding each explanation in a quoted sentence lets the reader verify the claim in a few seconds.",
+     "analyzed": false
+    },
+    {
+     "idx": 2,
+     "heading": "2 Method",
+     "markdown": "The system normalizes whitespace and ligatures before comparing strings. If the quote is found, the explanation is marked as grounded. Otherwise the interface shows a warning badge, and the reader can request a new explanation. The check is deterministic and adds negligible latency.",
+     "analyzed": false
+    }
+   ],
+   "references": [],
+   "has_file": true
+  },
+  "analyses": [
+   {
+    "paper_id": "9877ec09-9bce-4ef9-b47b-55b441ea7000",
+    "idx": 0,
+    "model": "qwen3.5:9b",
+    "provider": "ollama",
+    "prompt_version": "v1",
+    "level": "normal",
+    "cache_key": "a0d6cf2a2b50ab63ce9e736c2f1d6e8e21622074a7ff9b761928ba30eccda3d6",
+    "cached": false,
+    "terms": [
+     {
+      "term": "Large language models",
+      "kind": "term",
+      "short_def": "대규모 언어 모델 (LLM)",
+      "in_paper": "문서에 대한 질문을 답할 수 있는 AI 시스템을 말합니다.",
+      "analogy": "책을 읽어서 질문에 답하는 사람처럼, 엄청나게 많은 글을 읽고 답변하는 컴퓨터 프로그램입니다.",
+      "evidence": "Large language models can answer questions about a document, but they sometimes state facts that the document does not contain.",
+      "evidence_ok": true,
+      "pronunciation": "라지 랑게이지 모델스",
+      "example": null
+     },
+     {
+      "term": "evidence check",
+      "kind": "term",
+      "short_def": "근거 확인",
+      "in_paper": "AI 가 말한 내용이 문서에 실제로 있는지 검증하는 과정을 말합니다.",
+      "analogy": "선생님이 학생이 쓴 답안지에 교과서 내용을 직접 인용했는지 확인하는 것과 같습니다.",
+      "evidence": "We describe a simple evidence check: every explanation must quote a sentence from the source, and the quote is verified by exact matching.",
+      "evidence_ok": true,
+      "pronunciation": "에비던스 체크",
+      "example": null
+     },
+     {
+      "term": "exact matching",
+      "kind": "term",
+      "short_def": "정확한 일치 확인",
+      "in_paper": "원문과 AI 가 인용한 문장이 글자 하나도 틀리지 않았는지 비교하는 방법입니다.",
+      "analogy": "복사된 문서가 원본과 글자 하나까지 똑같은지 눈으로 확인하는 것입니다.",
+      "evidence": "every explanation must quote a sentence from the source, and the quote is verified by exact matching.",
+      "evidence_ok": true,
+      "pronunciation": "익트 매칭",
+      "example": null
+     },
+     {
+      "term": "source",
+      "kind": "english",
+      "short_def": "원문, 출처",
+      "in_paper": "AI 가 답을 내기 위해 참고한 원래 문서나 글을 뜻합니다.",
+      "analogy": "요리사가 재료로 만든 요리에서 '재료'가 되는 원본입니다.",
+      "evidence": "every explanation must quote a sentence from the source",
+      "evidence_ok": true,
+      "pronunciation": "소스",
+      "example": null
+     },
+     {
+      "term": "quote",
+      "kind": "english",
+      "short_def": "인용, 직접 인용",
+      "in_paper": "원문의 특정 문장을 그대로 가져와서 사용하는 것을 말합니다.",
+      "analogy": "영화 대사를 그대로 따라 부르는 것과 같습니다.",
+      "evidence": "every explanation must quote a sentence from the source",
+      "evidence_ok": true,
+      "pronunciation": "콰우트",
+      "example": null
+     },
+     {
+      "term": "facts",
+      "kind": "english",
+      "short_def": "사실, 정보",
+      "in_paper": "문서에 기록된 실제 내용이나 진실을 뜻합니다.",
+      "analogy": "시험지에 적힌 정답과 같은 진짜 내용입니다.",
+      "evidence": "they sometimes state facts that the document does not contain",
+      "evidence_ok": true,
+      "pronunciation": "팩츠",
+      "example": null
+     },
+     {
+      "term": "statement",
+      "kind": "english",
+      "short_def": "주장, 진술",
+      "in_paper": "AI 가 문서 내용을 바탕으로 한 말을 하는 것을 말합니다.",
+      "analogy": "사람이 입으로 내뱉은 말이나 글을 쓰는 것입니다.",
+      "evidence": "they sometimes state facts that the document does not contain",
+      "evidence_ok": true,
+      "pronunciation": "스테이트먼트",
+      "example": null
+     },
+     {
+      "term": "software demo",
+      "kind": "term",
+      "short_def": "소프트웨어 데모 (시연)",
+      "in_paper": "기능을 보여주기 위해 만든 샘플 프로그램이나 시연용 텍스트를 말합니다.",
+      "analogy": "새로운 앱을 소개할 때 보여주는 짧은 체험판 버전입니다.",
+      "evidence": "This sample text was written for a software demo and is not a research paper.",
+      "evidence_ok": true,
+      "pronunciation": "소프트웨어 데모",
+      "example": null
+     },
+     {
+      "term": "research paper",
+      "kind": "term",
+      "short_def": "연구 논문",
+      "in_paper": "과학적 연구를 바탕으로 쓴 공식적인 학술 문서입니다.",
+      "analogy": "대학이나 연구소에서 발표하는 진지한 보고서입니다.",
+      "evidence": "This sample text was written for a software demo and is not a research paper.",
+      "evidence_ok": true,
+      "pronunciation": "리서치 페이퍼",
+      "example": null
+     },
+     {
+      "term": "sample text",
+      "kind": "english",
+      "short_def": "샘플 텍스트, 예시 글",
+      "in_paper": "연구가 아니라 데모를 위해 만든 간단한 예시 글을 뜻합니다.",
+      "analogy": "요리 레시피 책에 있는 '예시 요리'와 같습니다.",
+      "evidence": "This sample text was written for a software demo and is not a research paper.",
+      "evidence_ok": true,
+      "pronunciation": "샘플 텍스트",
+      "example": null
+     },
+     {
+      "term": "verify",
+      "kind": "english",
+      "short_def": "검증하다, 확인하다",
+      "in_paper": "AI 가 인용한 내용이 맞는지 정확히 확인하는 행위를 말합니다.",
+      "analogy": "문서 복사본이 원본과 일치하는지 체크하는 것입니다.",
+      "evidence": "the quote is verified by exact matching",
+      "evidence_ok": true,
+      "pronunciation": "버리파이",
+      "example": null
+     }
+    ],
+    "phrases": [
+     {
+      "phrase": "state facts that the document does not contain",
+      "meaning": "문서에 없는 사실을 말하다 (허위 정보 제공)",
+      "example": "they sometimes state facts that the document does not contain"
+     },
+     {
+      "phrase": "every explanation must quote a sentence from the source",
+      "meaning": "모든 설명은 원문의 문장을 인용해야 함",
+      "example": "every explanation must quote a sentence from the source"
+     },
+     {
+      "phrase": "verified by exact matching",
+      "meaning": "정확한 일치로 검증됨",
+      "example": "the quote is verified by exact matching"
+     },
+     {
+      "phrase": "written for a software demo",
+      "meaning": "소프트웨어 시연을 위해 작성된 것임",
+      "example": "This sample text was written for a software demo and is not a research paper."
+     },
+     {
+      "phrase": "is not a research paper",
+      "meaning": "연구 논문이 아님",
+      "example": "This sample text was written for a software demo and is not a research paper."
+     }
+    ],
+    "question": "AI 가 문서 내용을 바탕으로 답변할 때, 'evidence check'를 수행하려면 반드시 어떤 조건을 만족해야 하는지 설명해 주세요.",
+    "recall": []
+   },
+   {
+    "paper_id": "9877ec09-9bce-4ef9-b47b-55b441ea7000",
+    "idx": 1,
+    "model": "qwen3.5:9b",
+    "provider": "ollama",
+    "prompt_version": "v1",
+    "level": "normal",
+    "cache_key": "0636b4328698dd765ba81473d974afd1b3a5ba2910a3c0569d6d65ede419cb65",
+    "cached": false,
+    "terms": [
+     {
+      "term": "hallucination",
+      "kind": "term",
+      "short_def": "모델이 사실과 다르게 만들어낸 말",
+      "in_paper": "출처에 근거하지 않은 유창한 진술로, 해당 분야 초보자는 쉽게 알아차리기 어렵습니다.",
+      "analogy": "가짜 뉴스처럼 그럴싸하지만 사실과 다른 이야기",
+      "evidence": "A hallucination is a fluent statement that is not supported by the source.",
+      "evidence_ok": true,
+      "pronunciation": "할루시네이션",
+      "example": null
+     },
+     {
+      "term": "grounding",
+      "kind": "term",
+      "short_def": "주장이나 설명을 근거로 묶어 고정하는 것",
+      "in_paper": "각 설명을 인용된 문장에 기반하게 하면 독자가 몇 초 만에 주장을 확인할 수 있습니다.",
+      "analogy": "주장을 증명하는 증거를 제시해 주는 것",
+      "evidence": "Grounding each explanation in a quoted sentence lets the reader verify the claim in a few seconds.",
+      "evidence_ok": true,
+      "pronunciation": "그라운딩",
+      "example": null
+     },
+     {
+      "term": "verify",
+      "kind": "english",
+      "short_def": "확인하다, 검증하다",
+      "in_paper": "독자가 주장이 맞는지 빠르게 확인하게 함.",
+      "analogy": "진짜인지 가짜인지 따져보는 것",
+      "evidence": "lets the reader verify the claim in a few seconds",
+      "evidence_ok": true,
+      "pronunciation": "베리파이",
+      "example": null
+     },
+     {
+      "term": "fluent statement",
+      "kind": "english",
+      "short_def": "유창하게 이어지는 말",
+      "in_paper": "문법적으로 완벽해 보이지만 근거가 없는 말.",
+      "analogy": "말은 매끄럽지만 내용은 허구인 이야기",
+      "evidence": "A hallucination is a fluent statement that is not supported by the source.",
+      "evidence_ok": true,
+      "pronunciation": "플루언트 스테이먼트",
+      "example": null
+     },
+     {
+      "term": "supported",
+      "kind": "english",
+      "short_def": "지지받다, 근거가 있다",
+      "in_paper": "출처나 증거로 뒷받침되다.",
+      "analogy": "증거가 있는 상태",
+      "evidence": "that is not supported by the source",
+      "evidence_ok": true,
+      "pronunciation": "서포트드",
+      "example": null
+     },
+     {
+      "term": "source",
+      "kind": "english",
+      "short_def": "출처, 원본 자료",
+      "in_paper": "모델이 정보를 가져온 원래 문서.",
+      "analogy": "정보의 근원지",
+      "evidence": "not supported by the source",
+      "evidence_ok": true,
+      "pronunciation": "소스",
+      "example": null
+     },
+     {
+      "term": "claim",
+      "kind": "english",
+      "short_def": "주장, 주장하는 내용",
+      "in_paper": "모델이 설명하려는 사실이나 결론.",
+      "analogy": "내가 믿고 있는 이야기",
+      "evidence": "lets the reader verify the claim in a few seconds",
+      "evidence_ok": true,
+      "pronunciation": "클레임",
+      "example": null
+     },
+     {
+      "term": "explanation",
+      "kind": "english",
+      "short_def": "설명, 해설",
+      "in_paper": "모델이 이유나 과정을 설명하는 부분.",
+      "analogy": "왜 그런 일이 일어났는지 알려주는 말",
+      "evidence": "Grounding each explanation in a quoted sentence",
+      "evidence_ok": true,
+      "pronunciation": "익스플레인션",
+      "example": null
+     },
+     {
+      "term": "detect",
+      "kind": "english",
+      "short_def": "발견하다, 감지하다",
+      "in_paper": "허위 정보를 알아차리다.",
+      "analogy": "눈에 띄게 하는 것",
+      "evidence": "Readers who are new to a field cannot easily detect it.",
+      "evidence_ok": true,
+      "pronunciation": "디텍트",
+      "example": null
+     },
+     {
+      "term": "field",
+      "kind": "english",
+      "short_def": "분야, 전문 영역",
+      "in_paper": "특정 주제에 대한 전문가 집단.",
+      "analogy": "어떤 직업이나 학문 세계",
+      "evidence": "Readers who are new to a field cannot easily detect it.",
+      "evidence_ok": true,
+      "pronunciation": "필드",
+      "example": null
+     },
+     {
+      "term": "quoted sentence",
+      "kind": "english",
+      "short_def": "인용된 문장",
+      "in_paper": "출처에서 직접 가져온 원문.",
+      "analogy": "원본 그대로 붙여넣은 글",
+      "evidence": "Grounding each explanation in a quoted sentence",
+      "evidence_ok": true,
+      "pronunciation": "쿼트드 센테ンス",
+      "example": null
+     }
+    ],
+    "phrases": [
+     {
+      "phrase": "is not supported by",
+      "meaning": "~에 근거하지 않다",
+      "example": "A hallucination is a fluent statement that is not supported by the source."
+     },
+     {
+      "phrase": "lets the reader verify",
+      "meaning": "독자가 ~을 확인하게 한다",
+      "example": "Grounding each explanation in a quoted sentence lets the reader verify the claim in a few seconds."
+     },
+     {
+      "phrase": "new to a field",
+      "meaning": "~ 분야의 초보자",
+      "example": "Readers who are new to a field cannot easily detect it."
+     },
+     {
+      "phrase": "in a few seconds",
+      "meaning": "몇 초 안에",
+      "example": "lets the reader verify the claim in a few seconds"
+     },
+     {
+      "phrase": "cannot easily detect it",
+      "meaning": "~를 쉽게 알아차릴 수 없다",
+      "example": "Readers who are new to a field cannot easily detect it."
+     }
+    ],
+    "question": "모델이 출처 없이 만들어낸 허위 정보를 'hallucination'이라고 부른다면, 이 논문에 따르면 독자가 이를 확인하는 가장 좋은 방법은 무엇인가요?",
+    "recall": []
+   },
+   {
+    "paper_id": "9877ec09-9bce-4ef9-b47b-55b441ea7000",
+    "idx": 2,
+    "model": "qwen3.5:9b",
+    "provider": "ollama",
+    "prompt_version": "v1",
+    "level": "normal",
+    "cache_key": "bd5c2a8312a695a131aafe547cf2de10b6e91360fba39f816b26f44fb2f4ac76",
+    "cached": false,
+    "terms": [
+     {
+      "term": "whitespace",
+      "kind": "english",
+      "short_def": "문자 사이의 공백 (스페이스, 탭 등)",
+      "in_paper": "시스템이 두 텍스트를 비교하기 전에 문자 사이의 공백을 정리하는 작업을 수행합니다.",
+      "analogy": "문장을 비교할 때 '  '와 ' ' 같은 공백을 모두 하나로 통일해 주는 것",
+      "evidence": "The system normalizes whitespace and ligatures before comparing strings.",
+      "evidence_ok": true,
+      "pronunciation": "화이트스페이스",
+      "example": null
+     },
+     {
+      "term": "ligatures",
+      "kind": "term",
+      "short_def": "두 글자가 붙어 하나의 문자처럼 보이는 조합 (예: fi, fl)",
+      "in_paper": "공백 정리와 함께 특수한 글자 결합 형태도 표준화하여 비교의 정확도를 높입니다.",
+      "analogy": "'fi'가 'f'와 'i'가 붙어 한 번에 인식되는 경우를 말함",
+      "evidence": "The system normalizes whitespace and ligatures before comparing strings.",
+      "evidence_ok": true,
+      "pronunciation": "라이게처스",
+      "example": null
+     },
+     {
+      "term": "grounded",
+      "kind": "english",
+      "short_def": "근거가 확실하거나 사실과 일치하는 상태",
+      "in_paper": "인용구가 원문과 일치하면 설명이 '근거가 있음'으로 표시됩니다.",
+      "analogy": "시험 답안을 채점할 때 정답과 맞으면 '정답'이라고 표시하는 것",
+      "evidence": "If the quote is found, the explanation is marked as grounded.",
+      "evidence_ok": true,
+      "pronunciation": "그라운드드",
+      "example": null
+     },
+     {
+      "term": "deterministic",
+      "kind": "term",
+      "short_def": "동일한 입력에 항상 동일한 결과가 나오는 특성",
+      "in_paper": "시스템이 무작위성을 쓰지 않아 같은 문장에 대해 항상 똑같은 판단을 내립니다.",
+      "analogy": "계산기처럼 1+1을 입력하면 항상 2가 나오는 것",
+      "evidence": "The check is deterministic and adds negligible latency.",
+      "evidence_ok": true,
+      "pronunciation": "디테르미니스틱",
+      "example": null
+     },
+     {
+      "term": "negligible",
+      "kind": "english",
+      "short_def": "무시할 정도로 작거나 미미한",
+      "in_paper": "검증 과정이 시스템 속도에 거의 영향을 주지 않습니다.",
+      "analogy": "달걀을 깨뜨려도 그릇에 큰 구멍이 나지 않는 정도",
+      "evidence": "The check is deterministic and adds negligible latency.",
+      "evidence_ok": true,
+      "pronunciation": "네글리지블",
+      "example": null
+     },
+     {
+      "term": "latency",
+      "kind": "english",
+      "short_def": "반응 시간이나 지연 시간",
+      "in_paper": "시스템이 설명을 검증하는 데 걸리는 시간이 매우 짧습니다.",
+      "analogy": "인터넷 속도가 느려서 웹 페이지가 뜨는 데 걸리는 시간",
+      "evidence": "The check is deterministic and adds negligible latency.",
+      "evidence_ok": true,
+      "pronunciation": "라텐시",
+      "example": null
+     },
+     {
+      "term": "normalize",
+      "kind": "english",
+      "short_def": "표준화하거나 일관된 형태로 만드는 것",
+      "in_paper": "시스템은 비교 전에 텍스트를 깔끔하게 정리합니다.",
+      "analogy": "혼자서 섞인 색을 섞어서 균일한 회색으로 만드는 것",
+      "evidence": "The system normalizes whitespace and ligatures before comparing strings.",
+      "evidence_ok": true,
+      "pronunciation": "노말라이즈",
+      "example": null
+     },
+     {
+      "term": "interface",
+      "kind": "english",
+      "short_def": "사용자가 시스템을 조작하는 화면이나 도구",
+      "in_paper": "시스템이 검증에 실패하면 사용자에게 경고 표시를 보여줍니다.",
+      "analogy": "컴퓨터에서 프로그램을 켜고 끄는 마우스나 키보드",
+      "evidence": "Otherwise the interface shows a warning badge, and the reader can request a new explanation.",
+      "evidence_ok": true,
+      "pronunciation": "인터페이스",
+      "example": null
+     },
+     {
+      "term": "badge",
+      "kind": "english",
+      "short_def": "아이콘이나 배지 형태의 표시",
+      "in_paper": "검증 실패 시 화면에 경고 아이콘이 뜹니다.",
+      "analogy": "유치원생이 입는 '성실한 학생' 배지",
+      "evidence": "Otherwise the interface shows a warning badge, and the reader can request a new explanation.",
+      "evidence_ok": true,
+      "pronunciation": "배지",
+      "example": null
+     }
+    ],
+    "phrases": [
+     {
+      "phrase": "normalizes whitespace and ligatures",
+      "meaning": "공백과 글자 결합을 표준화하다",
+      "example": "The system normalizes whitespace and ligatures before comparing strings."
+     },
+     {
+      "phrase": "marked as grounded",
+      "meaning": "'근거가 있음'으로 표시되다",
+      "example": "If the quote is found, the explanation is marked as grounded."
+     },
+     {
+      "phrase": "shows a warning badge",
+      "meaning": "경고 배지를 표시하다",
+      "example": "Otherwise the interface shows a warning badge, and the reader can request a new explanation."
+     },
+     {
+      "phrase": "adds negligible latency",
+      "meaning": "미미한 지연 시간을 유발하다",
+      "example": "The check is deterministic and adds negligible latency."
+     },
+     {
+      "phrase": "request a new explanation",
+      "meaning": "새로운 설명을 요청하다",
+      "example": "Otherwise the interface shows a warning badge, and the reader can request a new explanation."
+     }
+    ],
+    "question": "시스템이 두 텍스트를 비교하기 전에 'whitespace'와 'ligatures'를 왜 처리해야 하는지 본문 내용을 바탕으로 설명해 보세요.",
+    "recall": []
+   }
+  ]
+ }
+]

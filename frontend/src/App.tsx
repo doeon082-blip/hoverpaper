@@ -2,7 +2,7 @@
 
 import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query'
 import { lazy, Suspense, useEffect, useState } from 'react'
-import { BrowserRouter, Link, NavLink, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, HashRouter, Link, NavLink, Route, Routes } from 'react-router-dom'
 
 import { NativeBridge } from '@/components/NativeBridge'
 import { SpeakSelection } from '@/components/SpeakSelection'
@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button'
 import { usePairing } from '@/hooks/usePairing'
 import { api } from '@/lib/api'
 import { takeCodeFromLink } from '@/lib/pairing'
+import { DEMO } from '@/lib/platform'
 import { useTheme } from '@/lib/theme'
 import LibraryPage from '@/pages/LibraryPage'
 
@@ -26,6 +27,9 @@ function RemoteBadge() {
   const remote = useQuery({ queryKey: ['remote'], queryFn: api.remoteAccess, retry: false })
   return remote.data?.enabled ? <Badge variant="outline">다른 기기 연결 켜짐</Badge> : null
 }
+
+// 체험판은 어느 정적 호스팅의 어느 경로에서도 새로고침이 되게 주소의 # 뒤를 쓴다.
+const Router = DEMO ? HashRouter : BrowserRouter
 
 function Shell() {
   const theme = useTheme()
@@ -51,7 +55,7 @@ function Shell() {
   }, [])
 
   return (
-    <BrowserRouter>
+    <Router>
       <NativeBridge />
       <SpeakSelection />
       <header className="flex flex-wrap items-center gap-2 border-b px-4 py-2">
@@ -80,6 +84,12 @@ function Shell() {
           설정
         </Button>
       </header>
+      {DEMO && (
+        <p role="note" className="border-b bg-muted px-4 py-2 text-sm">
+          체험판이에요. 예시 글 2편과 미리 만든 설명으로 써 보세요. 내 기록은 이 브라우저에만
+          저장되고, 창을 닫아도 남아요.
+        </p>
+      )}
       <Suspense
         fallback={
           <p role="status" className="p-4">
@@ -99,7 +109,7 @@ function Shell() {
       <Suspense fallback={null}>
         <Toaster theme={theme} position="top-center" />
       </Suspense>
-    </BrowserRouter>
+    </Router>
   )
 }
 

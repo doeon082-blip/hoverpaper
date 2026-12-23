@@ -15,7 +15,7 @@ import { api, serverUrl } from '@/lib/api'
 import { isPlainRemote } from '@/lib/network'
 import { LEVEL_LABEL } from '@/lib/labels'
 import { errorMessage } from '@/lib/messages'
-import { checkForUpdate, getPlatform, type AppUpdate } from '@/lib/platform'
+import { checkForUpdate, DEMO, getPlatform, type AppUpdate } from '@/lib/platform'
 import { updateSettings, useSettings, type LocalSettings } from '@/lib/settings'
 import type { Level } from '@/lib/types'
 
@@ -311,16 +311,20 @@ export default function SettingsSheet({
             {health.data ? `${health.data.model} (${health.data.llm_provider})` : '확인할 수 없음'}
           </p>
           <Separator />
-          {isThisComputer() ? <HostDevices /> : null}
-          {/* 맥에서 열었을 때는 '연결하러 가기'가 헷갈리지 않게 접어 둔다. */}
-          <details open={!isThisComputer()}>
-            <summary className="cursor-pointer text-muted-foreground">
-              다른 맥 서버에 연결하기
-            </summary>
-            <div className="pt-2">
-              <JoinDevice />
-            </div>
-          </details>
+          {!DEMO && (
+            <>
+              {isThisComputer() ? <HostDevices /> : null}
+              {/* 맥에서 열었을 때는 '연결하러 가기'가 헷갈리지 않게 접어 둔다. */}
+              <details open={!isThisComputer()}>
+                <summary className="cursor-pointer text-muted-foreground">
+                  다른 맥 서버에 연결하기
+                </summary>
+                <div className="pt-2">
+                  <JoinDevice />
+                </div>
+              </details>
+            </>
+          )}
           <Separator />
           <div className="space-y-1">
             <h3 className="font-medium">아는 용어 {known.length}개</h3>

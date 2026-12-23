@@ -4,6 +4,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Progress } from '@/components/ui/progress'
+import { DEMO } from '@/lib/platform'
 import type { PaperSummary } from '@/lib/types'
 
 export function PaperCard({
@@ -40,15 +41,17 @@ export function PaperCard({
           )}
         </Card>
       </Link>
-      <Button
-        variant="ghost"
-        size="sm"
-        className="absolute right-2 bottom-2 h-9 text-muted-foreground"
-        aria-label={`${paper.title} 목록에서 빼기`}
-        onClick={() => onRemove(paper)}
-      >
-        빼기
-      </Button>
+      {!DEMO && (
+        <Button
+          variant="ghost"
+          size="sm"
+          className="absolute right-2 bottom-2 h-9 text-muted-foreground"
+          aria-label={`${paper.title} 목록에서 빼기`}
+          onClick={() => onRemove(paper)}
+        >
+          빼기
+        </Button>
+      )}
     </div>
   )
 }

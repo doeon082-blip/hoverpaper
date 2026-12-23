@@ -10,8 +10,11 @@ import type { PaperSummary } from '@/lib/types'
 export default function TodayPanel({ papers }: { papers: PaperSummary[] }) {
   // 맥이 꺼져 있으면 복습 줄만 빠진다.
   const due = useQuery({ queryKey: ['due-count'], queryFn: api.dueCards, retry: false })
-  const recent = [...papers].sort((a, b) =>
-    (b.last_read_at ?? b.added_at).localeCompare(a.last_read_at ?? a.added_at),
+  // 읽던 것이 먼저다. 방금 넣은 안 읽은 논문이 '이어 읽기'를 가로채지 않게.
+  const recent = [...papers].sort(
+    (a, b) =>
+      (b.last_read_at ?? '').localeCompare(a.last_read_at ?? '') ||
+      b.added_at.localeCompare(a.added_at),
   )[0]
   const count = due.data?.length
   return (

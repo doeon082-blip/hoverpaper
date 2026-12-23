@@ -5,6 +5,12 @@ import { isLoopbackUrl } from './network'
 
 export type Platform = 'tauri' | 'capacitor' | 'web'
 
+/** 서버 없이 도는 공개 체험판 빌드(lib/demo). */
+export const DEMO = import.meta.env.VITE_APP_MODE === 'demo'
+/** 보통 빌드에는 체험판 코드와 예시 자료가 아예 안 들어가게 여기서 갈라 둔다. */
+export const loadDemo =
+  import.meta.env.VITE_APP_MODE === 'demo' ? () => import('./demo/install') : null
+
 interface NativeGlobals {
   __TAURI_INTERNALS__?: unknown
   Capacitor?: { isNativePlatform?: () => boolean }
@@ -19,6 +25,7 @@ export function getPlatform(): Platform {
 
 /** 서버 주소의 기본값. 맥 서버가 화면까지 주는 경우(아이패드 브라우저)는 같은 주소를 쓴다. */
 export function defaultServerUrl(): string {
+  if (DEMO) return 'https://demo.invalid'
   const configured = import.meta.env.VITE_API_BASE_URL as string | undefined
   if (getPlatform() === 'web' && import.meta.env.PROD) {
     const here = globalThis.location.origin

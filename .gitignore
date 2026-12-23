@@ -25,6 +25,7 @@ playwright-report/
 test-results/
 dist-e2e/
 dist-lan/
+dist-demo/
 frontend/android/app/build/
 frontend/android/build/
 frontend/android/.gradle/
