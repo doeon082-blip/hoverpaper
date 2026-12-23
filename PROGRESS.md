@@ -1,7 +1,7 @@
 # PROGRESS
 
 ## 지금
-- G1·G2·M1~M7 완료. M8(데스크톱 앱) 진행 중
+- G1·G2·M1~M7 완료, M8은 코드까지(Rust가 없어 빌드 확인 못 함). M9(안드로이드 앱) 진행 중
 
 ## 끝난 마일스톤
 | M | 커밋 | 메모 |
@@ -15,6 +15,7 @@
 | M5 | 28f3fbb | 정답 45개(섹션 9개), run_eval. fake로 표 생성 확인, 실제 모델은 G2에서 |
 | M6 | 1dc56ba | 라이브러리·리더·원본 PDF·단어장·설정, 필기, 오프라인 대기. 점검표 M6 항목 테스트 |
 | M7 | 15f2cee | Playwright 8개(시나리오 5 + 접근성 3 테마), axe 위반 0, 번들 108/181/134KB |
+| M8 | [M8] 커밋 | Tauri 설정·PDF 연결·업데이트 API와 확인 버튼·스크립트. 처리 함수·설정 테스트. Rust가 없어 `tauri build` 미실행(TODO-6) |
 
 M7 뒤에 실제 화면을 눈으로 보고 고친 것: 원본 PDF 글자 층이 5% 어긋남(a1338aa), 본문 반복 문장이 머리글로 지워짐(4a11644).
 사용자 요청 UX 개선 9건(c0e8416~c97dd08, `docs/ux-research.md`). E2E 8개 통과, 번들 109/184/134KB.
@@ -46,12 +47,15 @@ Docling은 재지 않음.
 - 참고: 갱신됐다는 새 CLAUDE.md·docs/spec 파일은 이 폴더에서 확인되지 않음(파일은 처음 상태). 대화로 전달된 내용대로 진행했고 TODO-2~4(파서 기본값, G1 기준, 섹션 0개 HTML→PDF)는 G1·M2에서 반영함.
 - 참고: M1~M4는 코드가 서로 물려 있어 마일스톤마다 커밋하지 못하고 한 번에 커밋함.
 
+- TODO-6 (M8): cargo가 없어 `npm run tauri build`를 돌리지 못함. Rust 코드는 문서를 보고 썼지만 컴파일 확인이 안 됨. `bash scripts/setup-mac.sh`로 rustup 설치 후 `cd frontend && npm run tauri build`.
+
 ## 사람 확인 대기
 - M0: `bash scripts/setup-mac.sh` → `cd backend && uv run pre-commit install && uv run pre-commit run --all-files` → `npm run doctor`
+- M8: 맥에서 파인더 PDF 우클릭 → 다음으로 열기 → HoverPaper → 섹션이 보이는지. 윈도우 PC에서 `scripts\build-windows.ps1 -Server http://<맥>:8000` 실행 후 같은 확인(켜진 상태에서 한 번 더). 업데이트를 쓰려면 `npm run tauri signer generate`로 키를 만들고 tauri.conf.json의 pubkey·createUpdaterArtifacts를 켜기. 맥 자동 시작은 `bash scripts/install-mac-service.sh`
 - M6: 실제 마우스·터치 화면·펜에서 설명 카드, 아래 시트, 필압과 손바닥 무시 확인
 - UX: 터치 기기에서 고른 글 옆 색 버튼이 복사 메뉴와 겹치지 않는지, '내 표시'에서 이동 확인
 
 ## 재시도 횟수
 
 ## 다음 할 일
-- M8 Tauri 설정·PDF 연결·업데이트 파일, M9 Capacitor.
+- M9 Capacitor, 그다음 M10.
