@@ -264,9 +264,11 @@
 .hp-fuzzy { background: #fef3c7; }
 .dark .hp-fuzzy { background: #78350f; }
 /* 반복해서 나온 곳: 마우스를 올릴 때만 밑줄 */
-.hp-term.hp-repeat { text-decoration-color: transparent; background: transparent; }
+/* 투명색으로 감추면 형광펜·글 선택이 밑줄을 다시 칠해 보이므로 아예 없앤다. */
+.hp-term.hp-repeat { text-decoration: none; background: transparent; }
+.hp-term.hp-repeat:hover { text-decoration-line: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
 .hp-term.hp-repeat.hp-technical:hover { text-decoration-color: #fbbf24; }
-.hp-term.hp-repeat.hp-english:hover { text-decoration-color: #0ea5e9; }
+.hp-term.hp-repeat.hp-english:hover { text-decoration-style: dotted; text-decoration-color: #0ea5e9; }
 .hp-spot { border: 0; background: transparent; border-bottom: 2px solid #fbbf24; }
 .hp-spot.hp-english { text-decoration: none; border-bottom: 2px dotted #0ea5e9; }
 .hp-spot-fuzzy { background: rgb(254 243 199 / 0.5); }

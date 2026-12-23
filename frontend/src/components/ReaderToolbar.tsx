@@ -48,12 +48,16 @@ export function ReaderToolbar(props: ToolbarProps) {
       >
         테마: {MODE_LABEL[settings.readingMode]}
       </Button>
-      <Button variant="outline" size="sm" aria-label="글자 작게" onClick={() => step(-0.1)}>
-        가−
-      </Button>
-      <Button variant="outline" size="sm" aria-label="글자 크게" onClick={() => step(0.1)}>
-        가+
-      </Button>
+      {!props.pdf && (
+        <>
+          <Button variant="outline" size="sm" aria-label="글자 작게" onClick={() => step(-0.1)}>
+            가−
+          </Button>
+          <Button variant="outline" size="sm" aria-label="글자 크게" onClick={() => step(0.1)}>
+            가+
+          </Button>
+        </>
+      )}
       <Button
         variant="outline"
         size="sm"
@@ -73,29 +77,34 @@ export function ReaderToolbar(props: ToolbarProps) {
             {TOOL_LABEL[tool]}
           </Toggle>
         ))}
-      {props.pdf &&
-        (props.tool === 'highlight' || props.tool === 'pen') &&
-        HIGHLIGHT_COLORS.map((color) => (
-          <button
-            key={color}
-            type="button"
-            aria-label={`${COLOR_LABEL[color]} 색`}
-            aria-pressed={props.color === color}
-            className="flex size-11 items-center justify-center"
-            onClick={() => props.onColor(color)}
-          >
-            <span
-              className={`size-5 rounded-full ${props.color === color ? 'ring-2 ring-foreground ring-offset-2' : ''}`}
-              style={{ backgroundColor: COLOR_VALUE[color] }}
-            />
-          </button>
-        ))}
-      <Button variant="ghost" size="sm" disabled={!props.canUndo} onClick={props.onUndo}>
-        취소
-      </Button>
-      <Button variant="ghost" size="sm" disabled={!props.canRedo} onClick={props.onRedo}>
-        다시
-      </Button>
+      {props.pdf && (props.tool === 'highlight' || props.tool === 'pen') && (
+        // 색 네 개는 줄이 바뀌어도 함께 다닌다.
+        <div className="flex" role="group" aria-label="색">
+          {HIGHLIGHT_COLORS.map((color) => (
+            <button
+              key={color}
+              type="button"
+              aria-label={`${COLOR_LABEL[color]} 색`}
+              aria-pressed={props.color === color}
+              className="flex size-9 items-center justify-center"
+              onClick={() => props.onColor(color)}
+            >
+              <span
+                className={`size-5 rounded-full ${props.color === color ? 'ring-2 ring-foreground ring-offset-2' : ''}`}
+                style={{ backgroundColor: COLOR_VALUE[color] }}
+              />
+            </button>
+          ))}
+        </div>
+      )}
+      <div className="flex gap-1">
+        <Button variant="ghost" size="sm" disabled={!props.canUndo} onClick={props.onUndo}>
+          취소
+        </Button>
+        <Button variant="ghost" size="sm" disabled={!props.canRedo} onClick={props.onRedo}>
+          다시
+        </Button>
+      </div>
     </div>
   )
 }

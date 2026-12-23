@@ -57,7 +57,7 @@ export default function LibraryPage() {
       }
       restore()
     }
-    const notice = toast(`'${paper.title}'을(를) 목록에서 뺐어요`, {
+    const notice = toast(`'${paper.title}' 논문을 목록에서 뺐어요`, {
       duration: Infinity,
       description: '표시와 기록은 남아요. 같은 논문을 다시 추가하면 돌아와요.',
       action: {
