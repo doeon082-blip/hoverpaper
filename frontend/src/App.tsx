@@ -14,6 +14,7 @@ import LibraryPage from '@/pages/LibraryPage'
 
 const ReaderPage = lazy(() => import('@/pages/ReaderPage'))
 const VocabPage = lazy(() => import('@/pages/VocabPage'))
+const ReviewPage = lazy(() => import('@/pages/ReviewPage'))
 const SettingsSheet = lazy(() => import('@/components/SettingsSheet'))
 const Toaster = lazy(() => import('sonner').then((m) => ({ default: m.Toaster })))
 
@@ -50,6 +51,9 @@ function Shell() {
         <RemoteBadge />
         <SyncBadge />
         <Button asChild variant="ghost" size="sm">
+          <Link to="/review">복습</Link>
+        </Button>
+        <Button asChild variant="ghost" size="sm">
           <Link to="/vocab">단어장</Link>
         </Button>
         <Button variant="ghost" size="sm" onClick={() => setSettingsOpen(true)}>
@@ -67,6 +71,7 @@ function Shell() {
           <Route path="/" element={<LibraryPage />} />
           <Route path="/papers/:id" element={<ReaderPage />} />
           <Route path="/vocab" element={<VocabPage />} />
+          <Route path="/review" element={<ReviewPage />} />
           <Route path="*" element={<LibraryPage />} />
         </Routes>
         {settingsOpen && <SettingsSheet open onOpenChange={setSettingsOpen} />}

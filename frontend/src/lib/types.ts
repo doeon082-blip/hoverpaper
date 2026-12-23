@@ -66,6 +66,8 @@ export interface SectionAnalysis {
   terms: Term[]
   phrases: Phrase[]
   question: string | null
+  /** 다른 논문에서 헷갈렸던 낱말(예전에 저장한 해설에는 없다). */
+  recall?: RecallNote[]
 }
 
 export interface VocabEntry {
@@ -92,6 +94,78 @@ export interface Health {
   llm_provider: string
   model: string
   llm_ready: boolean
+}
+
+// ---- 공부 ----
+export interface RecallNote {
+  term: string
+  state: KnowState
+  paper_id: string
+  paper_title: string
+}
+
+export type ReviewKind = TermKind | 'phrase' | 'question'
+export type Grade = 'again' | 'hard' | 'good'
+
+export interface StudyCard {
+  term: string
+  kind: ReviewKind
+  front: string
+  back: string
+  detail: string
+  paper_id: string | null
+  paper_title: string
+  section_idx: number | null
+  wrong_answer: string | null
+  due_at: string | null
+}
+
+export interface QuizItem {
+  term: string
+  kind: TermKind
+  choices: string[]
+  answer: number
+  paper_title: string
+}
+
+export interface StudyStats {
+  question_accuracy: number | null
+  days_to_known: number | null
+  retention: number | null
+  streak: number
+  sections_today: number
+}
+
+export interface PhraseEntry {
+  id: string
+  phrase: string
+  meaning: string
+  example: string | null
+  paper_id: string | null
+  paper_title: string
+}
+
+export interface Readiness {
+  percent: number
+  first_concepts: string[]
+}
+
+export interface SearchHit {
+  kind: 'highlight' | 'note' | 'term' | 'phrase'
+  ref_id: string
+  paper_id: string
+  paper_title: string
+  text: string
+  section_idx: number | null
+  page: number | null
+}
+
+export interface ReferenceSummary {
+  n: number
+  text: string
+  title: string | null
+  abstract: string | null
+  note: string | null
 }
 
 // ---- 동기화 행 ----

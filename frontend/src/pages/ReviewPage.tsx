@@ -1,0 +1,294 @@
+/** 복습: 요약 숫자 · 카드(답을 가리고 먼저 떠올리기) · 퀴즈 · 모은 학술 표현. */
+
+import { useQuery } from '@tanstack/react-query'
+import { useState } from 'react'
+import { Link } from 'react-router-dom'
+
+import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { Textarea } from '@/components/ui/textarea'
+import { useTermStates } from '@/hooks/useTermStates'
+import { api } from '@/lib/api'
+import { errorMessage } from '@/lib/messages'
+import { recordReview, withoutUnsent } from '@/lib/review'
+import type { Grade, QuizItem, StudyCard, StudyStats } from '@/lib/types'
+import { syncNow } from '@/sync/engine'
+
+/** 방금 남긴 기록이 맥에 간 뒤에 읽는다. 끊겨 있으면 syncNow가 바로 돌아온다. */
+const afterSync =
+  <T,>(load: () => Promise<T>) =>
+  async () => {
+    await syncNow()
+    return load()
+  }
+
+const GRADES: [Grade, string][] = [
+  ['again', '다시'],
+  ['hard', '어려움'],
+  ['good', '알맞음'],
+]
+const KIND_LABEL = { term: '전문 용어', english: '영어 단어', phrase: '학술 표현', question: '확인 질문' }
+
+function percent(value: number | null): string {
+  return value === null ? '기록 없음' : `${Math.round(value * 100)}%`
+}
+
+function Stats({ stats }: { stats: StudyStats }) {
+  const rows: [string, string][] = [
+    ['확인 질문 정답률(7일)', percent(stats.question_accuracy)],
+    ['알아까지 걸린 날', stats.days_to_known === null ? '기록 없음' : `${stats.days_to_known}일`],
+    ['복습 유지율', percent(stats.retention)],
+  ]
+  return (
+    <section aria-label="이해도" className="space-y-1">
+      <dl className="grid grid-cols-3 gap-2">
+        {rows.map(([label, value]) => (
+          <div key={label} className="rounded-lg border p-2">
+            <dt className="text-xs text-muted-foreground">{label}</dt>
+            <dd className="text-lg font-semibold">{value}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="text-sm text-muted-foreground">
+        연속 {stats.streak}일 · 오늘 읽은 섹션 {stats.sections_today}개
+      </p>
+    </section>
+  )
+}
+
+function Retry({ error, onRetry }: { error: unknown; onRetry: () => void }) {
+  return (
+    <div role="alert" className="space-y-2">
+      <p>{errorMessage(error)}</p>
+      <Button variant="outline" onClick={onRetry}>
+        다시 시도
+      </Button>
+    </div>
+  )
+}
+
+function Flashcard({ card, onDone }: { card: StudyCard; onDone: () => void }) {
+  const [shown, setShown] = useState(false)
+  const [answer, setAnswer] = useState('')
+  const { setState } = useTermStates()
+  const word = card.kind === 'term' || card.kind === 'english'
+  const grade = (value: Grade) => void recordReview(card.term, card.kind, value, answer).then(onDone)
+
+  return (
+    <Card className="space-y-3 p-4">
+      <p className="text-xs text-muted-foreground">
+        {KIND_LABEL[card.kind]}
+        {card.paper_title && ` · ${card.paper_title}`}
+      </p>
+      <p className="font-serif text-xl">{card.front}</p>
+      {card.kind === 'question' && (
+        <Textarea
+          aria-label="내 말로 답"
+          placeholder="내 말로 답해 보면 더 오래 남아요 (안 써도 돼요)"
+          value={answer}
+          onChange={(event) => setAnswer(event.target.value)}
+        />
+      )}
+      {!shown ? (
+        <Button onClick={() => setShown(true)}>떠올렸어 · 답 보기</Button>
+      ) : (
+        <div className="space-y-2">
+          <p>{card.back || '저장된 뜻이 없어요. 논문에서 확인해 보세요.'}</p>
+          {card.detail && <p className="text-sm text-muted-foreground">{card.detail}</p>}
+          {card.wrong_answer && (
+            <p className="text-sm">처음에는 이렇게 답했어요: “{card.wrong_answer}”</p>
+          )}
+          {card.paper_id && (
+            <Link
+              className="text-sm text-primary underline"
+              to={`/papers/${card.paper_id}?section=${card.section_idx ?? 0}&q=${encodeURIComponent(card.kind === 'question' ? '' : card.front)}`}
+            >
+              논문에서 보기
+            </Link>
+          )}
+          <div className="flex flex-wrap gap-1.5" role="group" aria-label="얼마나 기억났나요">
+            {GRADES.map(([value, label]) => (
+              <Button key={value} variant="outline" onClick={() => grade(value)}>
+                {label}
+              </Button>
+            ))}
+            {word && (
+              <Button
+                variant="ghost"
+                onClick={() =>
+                  void setState(card.term, card.kind as 'term' | 'english', 'known').then(onDone)
+                }
+              >
+                이제 알아 (복습에서 빼기)
+              </Button>
+            )}
+          </div>
+        </div>
+      )}
+    </Card>
+  )
+}
+
+function Cards({ onReviewed }: { onReviewed: () => void }) {
+  const due = useQuery({
+    queryKey: ['due'],
+    queryFn: afterSync(async () => withoutUnsent(await api.dueCards())),
+    retry: false,
+    staleTime: Infinity,
+    gcTime: 0,
+  })
+  const [at, setAt] = useState(0)
+  if (due.isError) return <Retry error={due.error} onRetry={() => void due.refetch()} />
+  if (!due.data) return <p role="status">카드를 모으는 중…</p>
+  const card = due.data[at]
+  if (!card) {
+    return (
+      <p role="status">
+        {at > 0 ? `${at}장 복습했어요. 오늘 몫은 끝!` : '지금 복습할 카드가 없어요. 읽다가 ‘헷갈려’를 누르면 여기에 모여요.'}
+      </p>
+    )
+  }
+  return (
+    <div className="space-y-2">
+      <p className="text-sm text-muted-foreground" role="status">
+        {at + 1} / {due.data.length}
+      </p>
+      <Flashcard
+        key={`${card.kind}:${card.term}`}
+        card={card}
+        onDone={() => {
+          setAt(at + 1)
+          onReviewed()
+        }}
+      />
+    </div>
+  )
+}
+
+function Question({ item, onNext }: { item: QuizItem; onNext: () => void }) {
+  const [picked, setPicked] = useState<number | null>(null)
+  const { setState } = useTermStates()
+  const choose = (index: number) => {
+    setPicked(index)
+    const right = index === item.answer
+    void recordReview(item.term.toLowerCase(), item.kind, right ? 'good' : 'again')
+    // 틀린 낱말은 '헷갈려'로 옮겨 곧 다시 나오게 한다.
+    if (!right) void setState(item.term, item.kind, 'fuzzy')
+  }
+  return (
+    <Card className="space-y-2 p-4">
+      <p className="text-xs text-muted-foreground">{item.paper_title}</p>
+      <p className="font-serif text-xl">{item.term}</p>
+      <ul className="space-y-1">
+        {item.choices.map((choice, index) => (
+          <li key={choice}>
+            <Button
+              variant="outline"
+              className="h-auto w-full justify-start py-2 text-left whitespace-normal"
+              disabled={picked !== null}
+              onClick={() => choose(index)}
+            >
+              {picked !== null && index === item.answer && '✓ 정답 · '}
+              {picked === index && index !== item.answer && '✗ 고른 답 · '}
+              {choice}
+            </Button>
+          </li>
+        ))}
+      </ul>
+      {picked !== null && (
+        <div className="flex flex-wrap items-center gap-2">
+          <p role="status">
+            {picked === item.answer ? '맞았어요.' : '아쉬워요. 복습 카드에 담았어요.'}
+          </p>
+          <Button onClick={onNext}>다음 문제</Button>
+        </div>
+      )}
+    </Card>
+  )
+}
+
+function Quiz({ onReviewed }: { onReviewed: () => void }) {
+  const quiz = useQuery({
+    queryKey: ['quiz'],
+    queryFn: afterSync(api.quiz),
+    retry: false,
+    gcTime: 0,
+    staleTime: Infinity,
+  })
+  const [at, setAt] = useState(0)
+  if (quiz.isError) return <Retry error={quiz.error} onRetry={() => void quiz.refetch()} />
+  if (!quiz.data) return <p role="status">문제를 만드는 중…</p>
+  const item = quiz.data[at]
+  if (!item) {
+    return (
+      <p role="status">
+        {at > 0 ? '퀴즈를 다 풀었어요.' : '문제를 만들 용어가 아직 모자라요. 논문을 분석해 보세요.'}
+      </p>
+    )
+  }
+  return (
+    <Question
+      key={item.term}
+      item={item}
+      onNext={() => {
+        setAt(at + 1)
+        onReviewed()
+      }}
+    />
+  )
+}
+
+function Phrases() {
+  const phrases = useQuery({ queryKey: ['phrases'], queryFn: api.phrases, retry: false })
+  if (phrases.isError) return <Retry error={phrases.error} onRetry={() => void phrases.refetch()} />
+  if (!phrases.data) return <p role="status">불러오는 중…</p>
+  if (phrases.data.length === 0) return <p>섹션을 분석하면 논문에 자주 쓰는 표현이 모여요.</p>
+  return (
+    <ul className="space-y-2">
+      {phrases.data.map((entry) => (
+        <li key={entry.id} className="rounded-lg border p-3">
+          <p className="font-medium">{entry.phrase}</p>
+          <p className="text-sm">{entry.meaning}</p>
+          {entry.example && <p className="text-sm text-muted-foreground">{entry.example}</p>}
+          {entry.paper_id && (
+            <Link className="text-sm text-primary underline" to={`/papers/${entry.paper_id}`}>
+              {entry.paper_title}
+            </Link>
+          )}
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+export default function ReviewPage() {
+  const stats = useQuery({
+    queryKey: ['study-stats'],
+    queryFn: afterSync(api.studyStats),
+    retry: false,
+  })
+  const refresh = () => void stats.refetch()
+  return (
+    <main className="mx-auto max-w-2xl space-y-4 p-4">
+      <h2 className="text-xl font-semibold">복습</h2>
+      {stats.data && <Stats stats={stats.data} />}
+      <Tabs defaultValue="cards">
+        <TabsList>
+          <TabsTrigger value="cards">복습 카드</TabsTrigger>
+          <TabsTrigger value="quiz">퀴즈</TabsTrigger>
+          <TabsTrigger value="phrases">학술 표현</TabsTrigger>
+        </TabsList>
+        <TabsContent value="cards">
+          <Cards onReviewed={refresh} />
+        </TabsContent>
+        <TabsContent value="quiz">
+          <Quiz onReviewed={refresh} />
+        </TabsContent>
+        <TabsContent value="phrases">
+          <Phrases />
+        </TabsContent>
+      </Tabs>
+    </main>
+  )
+}

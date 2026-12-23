@@ -6,7 +6,22 @@ import { MESSAGES } from './messages'
 import { defaultServerUrl } from './platform'
 import { getSettings } from './settings'
 import { setStatus } from '@/sync/status'
-import type { Device, Health, Level, Paper, PaperSummary, SectionAnalysis, VocabEntry } from './types'
+import type {
+  Device,
+  Health,
+  Level,
+  Paper,
+  PaperSummary,
+  PhraseEntry,
+  QuizItem,
+  Readiness,
+  ReferenceSummary,
+  SearchHit,
+  SectionAnalysis,
+  StudyCard,
+  StudyStats,
+  VocabEntry,
+} from './types'
 
 export { ApiError }
 
@@ -103,6 +118,14 @@ export const api = {
   report: (body: { paper_id: string; idx: number; term: string; level: Level; reason?: string }) =>
     request<{ ok: boolean }>('/reports', { method: 'POST', body }),
   vocab: () => request<VocabEntry[]>('/terms/vocab'),
+  dueCards: () => request<StudyCard[]>('/study/due'),
+  quiz: () => request<QuizItem[]>('/study/quiz'),
+  studyStats: () => request<StudyStats>('/study/stats'),
+  phrases: () => request<PhraseEntry[]>('/study/phrases'),
+  readiness: (id: string) => request<Readiness>(`/papers/${encodeURIComponent(id)}/readiness`),
+  referenceSummary: (id: string, n: number) =>
+    request<ReferenceSummary>(`/papers/${encodeURIComponent(id)}/references/${n}?summary=true`),
+  search: (query: string) => request<SearchHit[]>(`/search?q=${encodeURIComponent(query)}`),
   pair: (code: string, name: string) =>
     request<{ token: string; device_id: string }>('/pair', { method: 'POST', body: { code, name } }),
   pairingCode: () =>
