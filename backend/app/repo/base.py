@@ -288,7 +288,8 @@ class Repository(ABC):
         rows: list[tuple[str, dict[str, Any]]] = []
         for (table, row_id), _ in sorted(latest.items(), key=lambda item: item[1]):
             keys = SYNC_TABLES[table]
-            values: list[Any] = row_id.split("\x1f")
+            # 뒤에서부터 나눈다. 뒤쪽 열(kind, section_idx)은 정해진 값이지만 id에는 뭐든 온다.
+            values: list[Any] = row_id.rsplit("\x1f", len(keys) - 1)
             if "section_idx" in keys:
                 values[keys.index("section_idx")] = int(values[keys.index("section_idx")])
             row = self.one(table, {"user_id": user_id, **dict(zip(keys, values, strict=True))})

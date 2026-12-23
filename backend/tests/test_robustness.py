@@ -126,6 +126,7 @@ JUNK: list[Any] = [
     {"a": 1},
     "2026-99-99",
     "\x00",
+    "a\x1fb",  # 서버가 여러 열을 한 줄로 적을 때 쓰는 구분 문자
 ]
 TABLES = [
     "user_term_states",
@@ -177,7 +178,7 @@ def test_junk_sync_rows(client: TestClient, table: str) -> None:
                 "term": "t",
                 "kind": "term",
                 "state": "fuzzy",
-                "updated_at": "0000000000001-000000-d",
+                "updated_at": "0000000000001-0000-d",
                 "device_id": "d",
                 field: value,
             }
@@ -197,6 +198,44 @@ def test_junk_sync_rows(client: TestClient, table: str) -> None:
         "/search?q=t",
         "/papers",
     ]:
+        _calm(client.get(path))
+
+
+def _valid_rows(paper_id: str) -> dict[str, dict[str, Any]]:
+    """표마다 그대로 보내면 저장되는 행. 여기서 한 칸씩 망가뜨린다."""
+    common = {"updated_at": "1800000000000-0000-d", "device_id": "d", "deleted_at": None}
+    ink = {"page": 0, "kind": "ink", "geometry": [[0.1, 0.1, 0.5]], "source": "app"}
+    review = {"term": "t", "kind": "term", "grade": "good", "reviewed_at": "2026-12-24T00:00:00Z"}
+    rows: dict[str, dict[str, Any]] = {
+        "annotations": {"paper_id": paper_id, **ink},
+        "user_term_states": {"term": "t", "kind": "term", "state": "fuzzy"},
+        "reading_progress": {"paper_id": paper_id, "section_idx": 0, "read_at": "2026-12-24"},
+        "reading_position": {"paper_id": paper_id, "page": 0, "section_idx": 0, "scroll": 0.5},
+        "review_log": review,
+        "phrases": {"phrase": "in turn", "meaning": "차례로", "paper_id": paper_id},
+    }
+    return {
+        table: {"id": f"0190a000-0000-7000-8000-00000000000{n}", **row, **common}
+        for n, (table, row) in enumerate(rows.items())
+    }
+
+
+def test_one_junk_field_in_a_good_row(client: TestClient) -> None:
+    paper = client.post("/papers/upload", files={"file": ("a.pdf", paper_pdf())}).json()
+
+    def push(table: str, row: dict[str, Any]) -> Any:
+        body = {"device_id": "d", "changes": [{"table": table, "row": row}]}
+        return client.post("/sync/push", json=body)
+
+    for table, good in _valid_rows(paper["id"]).items():
+        assert push(table, good).json() == {"applied": 1, "rejected": []}, table
+        for field in good:
+            for value in JUNK:
+                _calm(push(table, {**good, field: value}))
+                _calm(client.get("/sync/pull"))
+    for path in ["/terms/vocab", "/study/due", "/study/stats", "/study/phrases"]:
+        _calm(client.get(path))
+    for path in ["/export?format=json", "/export?format=md", "/search?q=in", "/papers"]:
         _calm(client.get(path))
 
 
