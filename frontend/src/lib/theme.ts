@@ -7,7 +7,7 @@ import { THEME_CLASSES, THEMES, type ReadingMode, type Theme } from './themes'
 
 export function resolveTheme(mode: ReadingMode, systemDark: boolean): Theme {
   if (mode === 'system') return systemDark ? 'dark' : 'light'
-  return mode in THEMES ? mode : 'light'
+  return Object.hasOwn(THEMES, mode) ? mode : 'light'
 }
 
 export function applyTheme(mode: ReadingMode): void {
@@ -28,7 +28,8 @@ function applyReading(s: LocalSettings): void {
   root.classList.toggle('calm', s.reduceMotion)
 }
 
-export function useTheme(): 'light' | 'dark' {
+/** 화면 테마를 적용하고, 토스트가 따를 밝기를 돌려준다. */
+export function useTheme(): 'light' | 'dark' | 'system' {
   const settings = useSettings()
   const { readingMode } = settings
   useEffect(() => {
@@ -39,5 +40,6 @@ export function useTheme(): 'light' | 'dark' {
     return () => query?.removeEventListener('change', apply)
   }, [readingMode])
   useEffect(() => applyReading(settings), [settings])
+  if (readingMode === 'system') return 'system'
   return readingMode === 'dark' || readingMode === 'mono-dark' ? 'dark' : 'light'
 }

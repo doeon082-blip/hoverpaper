@@ -20,6 +20,12 @@ describe('이상한 저장값', () => {
     expect(load(raw)).toMatchObject({ fontScale: 1, pairs: 5, speechRate: 1, readingMode: 'system' })
   })
 
+  it.each(['toString', 'neon', 'constructor'])('없는 테마 %s는 시스템 테마로', async (mode) => {
+    expect(load(`{"readingMode":"${mode}"}`).readingMode).toBe('system')
+    const { applyTheme } = await import('@/lib/theme')
+    applyTheme(mode as never) // 저장값을 거치지 않아도 켜져야 한다.
+  })
+
   it('종류나 범위가 틀린 값은 버린다', () => {
     const s = load('{"fontScale":99,"pairs":"7","speechRate":50,"lineGap":"huge","level":null,"bodyFont":"sans"}')
     expect(s).toMatchObject({ fontScale: 1.5, pairs: 5, speechRate: 1, lineGap: 'normal', level: 'normal', bodyFont: 'sans' })

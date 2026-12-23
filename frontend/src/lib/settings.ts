@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from 'react'
 
-import type { ReadingMode } from './themes'
+import { MODE_OPTIONS, type ReadingMode } from './themes'
 import type { Level } from './types'
 
 export interface LocalSettings {
@@ -48,6 +48,7 @@ const DEFAULTS: LocalSettings = {
 
 /** 고를 수 있는 값. 저장된 값이 여기 없으면 기본값으로 돌린다. */
 const ALLOWED: { [K in keyof LocalSettings]?: readonly LocalSettings[K][] } = {
+  readingMode: MODE_OPTIONS.map(([mode]) => mode),
   highlight: ['both', 'term', 'english', 'off'],
   level: ['easy', 'normal', 'deep'],
   lineGap: ['tight', 'normal', 'wide'],
