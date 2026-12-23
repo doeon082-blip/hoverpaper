@@ -497,7 +497,7 @@ function Reader({ paper }: { paper: Paper }) {
             key={paper.id}
             paper={paper}
             canAnalyze={!DEMO && !isLocalId(paper.id)}
-            analyze={state.prefetch}
+            analyze={state.ensure}
           />
           <Tabs value={view} onValueChange={(value) => setView(value as 'text' | 'pdf')}>
             <div

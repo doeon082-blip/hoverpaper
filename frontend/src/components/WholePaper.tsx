@@ -4,8 +4,13 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 
 import { Button } from '@/components/ui/button'
+import { ApiError } from '@/lib/api'
+import { errorMessage } from '@/lib/messages'
 import { speakable } from '@/lib/speak'
 import type { Paper } from '@/lib/types'
+
+/** 맥·모델·하루 상한 문제는 남은 섹션도 똑같이 실패하므로 거기서 멈춘다. */
+const STOP = new Set(['OFFLINE', 'UNAUTHORIZED', 'REMOTE_OFF', 'NOT_PRIVATE', 'DAILY_LIMIT', 'LLM_UNAVAILABLE'])
 
 export function WholePaper({
   paper,
@@ -14,19 +19,29 @@ export function WholePaper({
 }: {
   paper: Paper
   canAnalyze: boolean
-  analyze: (idx: number) => Promise<void>
+  /** 실패하면 그 이유를 돌려준다. */
+  analyze: (idx: number) => Promise<unknown>
 }) {
-  const [done, setDone] = useState<number | null>(null)
+  const [progress, setProgress] = useState<{ done: number; message: string } | null>(null)
   const total = paper.sections.length
-  const running = done !== null && done < total
+  const running = progress !== null && !progress.message
 
   const all = async () => {
-    setDone(0)
-    // 모델은 한 번에 하나씩. 실패한 섹션은 건너뛰고, 그 섹션을 열면 다시 누를 수 있다.
-    for (const [n, section] of paper.sections.entries()) {
-      await analyze(section.idx)
-      setDone(n + 1)
+    let done = 0
+    let failed = 0
+    setProgress({ done, message: '' })
+    // 모델은 한 번에 하나씩. 한 섹션만의 실패는 건너뛰고 끝에 알린다.
+    for (const section of paper.sections) {
+      const error = await analyze(section.idx)
+      if (error instanceof ApiError && STOP.has(error.code)) {
+        setProgress({ done, message: errorMessage(error) })
+        return
+      }
+      if (error) failed += 1
+      setProgress({ done: ++done, message: '' })
     }
+    const missed = `${failed}개 섹션은 분석하지 못했어요. 그 섹션에서 다시 눌러 주세요.`
+    setProgress({ done, message: failed ? missed : '끝까지 훑었어요.' })
   }
   const text = paper.sections.map((s) => `# ${s.heading}\n${speakable(s.markdown)}`).join('\n')
 
@@ -42,9 +57,9 @@ export function WholePaper({
           모든 섹션 분석
         </Button>
       )}
-      {done !== null && (
+      {progress && (
         <span role="status" className="text-sm text-muted-foreground">
-          {running ? `${total}개 중 ${done}개 분석함…` : '끝까지 훑었어요.'}
+          {progress.message || `${total}개 중 ${progress.done}개 분석함…`}
         </span>
       )}
     </div>

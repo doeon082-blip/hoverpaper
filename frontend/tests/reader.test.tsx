@@ -9,7 +9,7 @@ import ReaderPage from '@/pages/ReaderPage'
 import { db } from '@/sync/db'
 import { liveRows, write } from '@/sync/outbox'
 
-import { analysis, fakeServer, PAPER, resetLocal, term } from './fakeServer'
+import { analysis, fakeServer, json, PAPER, resetLocal, term } from './fakeServer'
 
 beforeEach(async () => {
   await resetLocal()
@@ -37,11 +37,46 @@ const abortable = (init?: RequestInit) =>
   })
 
 const analyzeRoute = { 'POST /papers/p1/sections/0/analyze': () => analysis() }
+const refuse = (code: string, message: string) => () => json({ detail: { code, message } }, 503)
 const analyzeButton = () => screen.findByRole('button', { name: '이 섹션 분석' })
 const underline = () => screen.findByRole('button', { name: 'adapter 설명 열기' })
 const states = async () => (await liveRows('user_term_states')).map((r) => [r.term, r.state])
 
 describe('리더', () => {
+  it('모든 섹션 분석: 모델이 없으면 멈추고 알리며, 다시 누르면 다시 해 본다', async () => {
+    const down = refuse('LLM_UNAVAILABLE', '분석 모델에 연결하지 못했어요.')
+    const routes: Record<string, () => unknown> = {
+      'POST /papers/p1/sections/0/analyze': down,
+      'POST /papers/p1/sections/1/analyze': down,
+    }
+    const server = fakeServer(routes)
+    open()
+    const button = await screen.findByRole('button', { name: '모든 섹션 분석' })
+    const asked = () => server.calls.filter((c) => c.path.endsWith('/analyze')).length
+    fireEvent.click(button)
+    expect(await screen.findByText('분석 모델에 연결하지 못했어요.')).toBeInTheDocument()
+    expect(screen.queryByText('끝까지 훑었어요.')).not.toBeInTheDocument()
+    expect(asked()).toBe(1)
+
+    routes['POST /papers/p1/sections/0/analyze'] = () => analysis(0)
+    routes['POST /papers/p1/sections/1/analyze'] = () => analysis(1)
+    fireEvent.click(button)
+    expect(await screen.findByText('끝까지 훑었어요.')).toBeInTheDocument()
+    expect(asked()).toBe(3)
+  })
+
+  it('모든 섹션 분석: 한 섹션만 실패하면 나머지는 마저 하고 몇 개인지 알린다', async () => {
+    fakeServer({
+      'POST /papers/p1/sections/0/analyze': refuse('BAD_OUTPUT', '답이 이상해요.'),
+      'POST /papers/p1/sections/1/analyze': () => analysis(1),
+    })
+    open()
+    fireEvent.click(await screen.findByRole('button', { name: '모든 섹션 분석' }))
+    expect(
+      await screen.findByText('1개 섹션은 분석하지 못했어요. 그 섹션에서 다시 눌러 주세요.'),
+    ).toBeInTheDocument()
+  })
+
   it('분석 → 밑줄 → 설명 → 상태 저장 → 되돌리기', async () => {
     fakeServer(analyzeRoute)
     open()
