@@ -11,9 +11,15 @@ import type { AppUpdate } from '@/lib/platform'
 export async function connect(onItem: (item: Incoming) => void): Promise<() => void> {
   const take = async () => {
     for (const path of await invoke<string[]>('take_opened_files')) {
-      const data = await invoke<ArrayBuffer>('read_pdf', { path })
-      const name = path.split(/[\\/]/).pop() || 'document.pdf'
-      onItem({ kind: 'file', name, data })
+      try {
+        const data = await invoke<ArrayBuffer>('read_pdf', { path })
+        const name = path.split(/[\\/]/).pop() || 'document.pdf'
+        onItem({ kind: 'file', name, data })
+      } catch (error) {
+        // Rust가 돌려준 문장을 그대로 보여 주고, 다음 파일은 계속 연다.
+        const message = typeof error === 'string' ? error : '파일을 읽지 못했어요.'
+        onItem({ kind: 'error', message })
+      }
     }
   }
   // 먼저 듣고 가져가야 그 사이에 연 파일을 놓치지 않는다.

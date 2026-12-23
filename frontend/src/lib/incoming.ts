@@ -10,6 +10,8 @@ import { MESSAGES } from './messages'
 export type Incoming =
   | { kind: 'file'; name: string; data: ArrayBuffer }
   | { kind: 'text'; text: string }
+  /** 앱 쪽에서 파일을 못 가져온 까닭(너무 큼, 읽기 실패)을 화면에 알린다. */
+  | { kind: 'error'; message: string }
 
 /** 파일 내용으로 판단한다. 안드로이드의 content 주소는 확장자가 없을 수 있다. */
 function isPdf(data: ArrayBuffer): boolean {
@@ -38,6 +40,7 @@ async function openText(text: string): Promise<string> {
   return (await api.addArxiv(link)).id
 }
 
-export function openIncoming(item: Incoming): Promise<string> {
+export async function openIncoming(item: Incoming): Promise<string> {
+  if (item.kind === 'error') throw new Error(item.message)
   return item.kind === 'file' ? openFile(item.name, item.data) : openText(item.text)
 }
