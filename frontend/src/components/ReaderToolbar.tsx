@@ -41,9 +41,11 @@ export function ReaderToolbar(props: ToolbarProps) {
     })
   return (
     <div className="flex flex-wrap items-center gap-1" role="toolbar" aria-label="읽기 도구">
+      {/* 좁은 화면에서는 설정의 '읽기 모드'로 바꾼다(본문이 위에서 시작하게). */}
       <Button
         variant="outline"
         size="sm"
+        className="hidden sm:inline-flex"
         onClick={() => updateSettings({ readingMode: NEXT_MODE[settings.readingMode] })}
       >
         테마: {MODE_LABEL[settings.readingMode]}
@@ -97,14 +99,17 @@ export function ReaderToolbar(props: ToolbarProps) {
           ))}
         </div>
       )}
-      <div className="flex gap-1">
-        <Button variant="ghost" size="sm" disabled={!props.canUndo} onClick={props.onUndo}>
-          취소
-        </Button>
-        <Button variant="ghost" size="sm" disabled={!props.canRedo} onClick={props.onRedo}>
-          다시
-        </Button>
-      </div>
+      {/* 되돌릴 것이 있을 때만 보여 줄을 아낀다. */}
+      {(props.canUndo || props.canRedo) && (
+        <div className="flex gap-1">
+          <Button variant="ghost" size="sm" disabled={!props.canUndo} onClick={props.onUndo}>
+            취소
+          </Button>
+          <Button variant="ghost" size="sm" disabled={!props.canRedo} onClick={props.onRedo}>
+            다시
+          </Button>
+        </div>
+      )}
     </div>
   )
 }

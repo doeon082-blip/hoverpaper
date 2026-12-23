@@ -6,6 +6,7 @@ import { toast } from 'sonner'
 
 import { ExplainPractice } from '@/components/ExplainPractice'
 import { ImportMarks } from '@/components/ImportMarks'
+import { Legend } from '@/components/Legend'
 import { MyMarks } from '@/components/MyMarks'
 import { Onboarding } from '@/components/Onboarding'
 import { ReaderToolbar } from '@/components/ReaderToolbar'
@@ -129,23 +130,31 @@ function TermList({
 }) {
   if (terms.length === 0) return null
   return (
-    <ul aria-label="이 섹션의 용어" className="space-y-1">
+    <div className="space-y-2">
+      <h3 className="font-semibold">이 섹션의 낱말 {terms.length}개</h3>
+      <ul aria-label="이 섹션의 용어" className="divide-y">
       {terms.map((term) => {
         const state = states.get(termKey(term.term))
         return (
           <li key={`${term.term}-${term.kind}`}>
             <button
               type="button"
-              className="flex min-h-11 w-full items-center justify-between gap-2 rounded-md px-2 text-left text-sm hover:bg-muted"
+              className="w-full rounded-md px-2 py-2 text-left hover:bg-muted"
               onClick={() => onPick(term)}
             >
-              <span className={state === 'known' ? 'text-muted-foreground' : ''}>{term.term}</span>
-              {state && <Badge variant="secondary">{STATE_LABEL[state]}</Badge>}
+              <span className="flex items-center justify-between gap-2">
+                <span className={state === 'known' ? 'text-muted-foreground' : 'font-medium'}>
+                  {term.term}
+                </span>
+                {state && <Badge variant="secondary">{STATE_LABEL[state]}</Badge>}
+              </span>
+              <span className="line-clamp-2 text-sm text-muted-foreground">{term.short_def}</span>
             </button>
           </li>
         )
       })}
-    </ul>
+      </ul>
+    </div>
   )
 }
 
@@ -473,14 +482,16 @@ function Reader({ paper }: { paper: Paper }) {
             ← 라이브러리
           </Link>
           <h2 className="my-1 text-xl font-semibold">{paper.title}</h2>
-          <p className="mb-2 text-sm text-muted-foreground">{paper.authors.join(', ')}</p>
+          {paper.authors.length > 0 && (
+            <p className="mb-2 text-sm text-muted-foreground">{paper.authors.join(', ')}</p>
+          )}
           {!isLocalId(paper.id) &&
             (paper.source_kind === 'arxiv' || paper.references.length > 0) && (
               <ReadinessBox paperId={paper.id} />
             )}
           <Tabs value={view} onValueChange={(value) => setView(value as 'text' | 'pdf')}>
             <div
-              className={`mb-3 space-y-2 ${view === 'pdf' ? 'sticky top-0 z-20 bg-background py-2' : ''}`}
+              className={`mb-3 flex flex-wrap items-center gap-2 ${view === 'pdf' ? 'sticky top-0 z-20 bg-background py-2' : ''}`}
             >
               {paper.has_file && (
                 <TabsList>
@@ -539,6 +550,11 @@ function Reader({ paper }: { paper: Paper }) {
                 <div className="mb-3 lg:hidden">
                   <AnalyzeStatus state={state} />
                 </div>
+                {sectionTerms.length > 0 && (
+                  <div className="mb-3">
+                    <Legend />
+                  </div>
+                )}
                 <RecallNotes notes={analysis?.recall ?? []} states={states} />
                 <SectionView
                   references={paper.references.length}
@@ -587,6 +603,12 @@ function Reader({ paper }: { paper: Paper }) {
         </main>
         <aside className="sticky top-4 hidden max-h-[90vh] w-80 shrink-0 space-y-3 overflow-y-auto lg:block">
           <AnalyzeControls state={state} />
+          {state.status === 'none' && (
+            <p className="text-sm text-muted-foreground">
+              누르면 이 섹션의 어려운 말에 밑줄을 긋고 쉬운 뜻을 달아 줘요. 기다리는 동안에도 읽을 수
+              있어요.
+            </p>
+          )}
           {state.status === 'done' && (
             <Toggle
               variant="outline"
