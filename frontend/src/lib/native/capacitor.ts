@@ -59,6 +59,14 @@ export async function connect(onItem: (item: Incoming) => void): Promise<() => v
   }
   const isFile = (url: string) => /^(content|file):/i.test(url)
 
+  // 뒤로 가기: 열린 창부터 닫고, 그다음 앞 화면, 처음 화면에서는 앱을 뒤로 보낸다(기본은 아무 일도 안 함).
+  const back = await App.addListener('backButton', ({ canGoBack }) => {
+    if (document.querySelector('[role="dialog"][data-state="open"]')) {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    } else if (canGoBack) history.back()
+    else void App.minimizeApp()
+  })
+
   const launch = (await App.getLaunchUrl())?.url
   // 실행할 때의 주소는 이벤트로 한 번 더 올 수 있다.
   let repeated = launch
@@ -85,6 +93,7 @@ export async function connect(onItem: (item: Incoming) => void): Promise<() => v
   if (launch && isFile(launch)) void open(launch)
 
   return () => {
+    void back.remove()
     void opened.remove()
     void shared.remove()
   }

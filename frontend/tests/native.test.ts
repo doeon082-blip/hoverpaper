@@ -40,6 +40,7 @@ const deleted: string[] = []
 const read: string[] = []
 const sizes: Record<string, number> = {}
 const written: Record<string, unknown>[] = []
+const minimizeApp = vi.fn(async () => {})
 const listen = vi.fn(async (name: string, handler: (event: never) => void) => {
   listeners[name] = handler
   return { remove: vi.fn() }
@@ -50,6 +51,7 @@ vi.mock('@capacitor/app', () => ({
     addListener: (name: string, handler: (event: never) => void) => listen(name, handler),
     getLaunchUrl: async () => ({ url: 'content://files/launch' }),
     getInfo: async () => ({ version: '0.1.0' }),
+    minimizeApp,
   },
 }))
 vi.mock('@capacitor/filesystem', () => ({
@@ -112,6 +114,25 @@ describe('안드로이드 열기·공유', () => {
     expect(main).not.toContain('usesCleartextTraffic')
     const debug = readFileSync('android/app/src/debug/AndroidManifest.xml', 'utf8')
     expect(debug).toContain('android:usesCleartextTraffic="true"')
+  })
+
+  it('뒤로 가기는 열린 창부터 닫고, 그다음 앞 화면, 처음 화면에서는 앱을 뒤로 보낸다', async () => {
+    const { connect: connectAndroid } = await import('@/lib/native/capacitor')
+    await connectAndroid(vi.fn())
+    const back = vi.spyOn(history, 'back').mockImplementation(() => {})
+    const keys: string[] = []
+    const record = (event: KeyboardEvent) => keys.push(event.key)
+    document.addEventListener('keydown', record)
+    document.body.innerHTML = '<div role="dialog" data-state="open"></div>'
+    listeners.backButton({ canGoBack: true } as never)
+    expect([keys, back.mock.calls.length]).toEqual([['Escape'], 0])
+    document.body.innerHTML = ''
+    listeners.backButton({ canGoBack: true } as never)
+    expect(back).toHaveBeenCalledTimes(1)
+    listeners.backButton({ canGoBack: false } as never)
+    expect(minimizeApp).toHaveBeenCalledTimes(1)
+    document.removeEventListener('keydown', record)
+    back.mockRestore()
   })
 
   it('내보낸 파일은 문서/HoverPaper에 이름이 겹치지 않게 쓴다', async () => {
