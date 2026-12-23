@@ -112,6 +112,34 @@ def test_strange_words(client: TestClient, text: str) -> None:
     _calm(client.get("/export", params={"format": "csv"}))
 
 
+# 글을 길이로 자르면 이모지가 반 토막 날 수 있다(JSON에는 \ud83d처럼 실린다).
+HALF = "\\ud83d"
+HALF_BODIES = [
+    ("POST", "/translate", f'{{"text": "a{HALF}", "target": "ko"}}'),
+    ("POST", "/tidy", f'{{"text": "서류{HALF}"}}'),
+    ("PUT", "/terms/state", f'{{"term": "a{HALF}", "kind": "term", "state": "fuzzy"}}'),
+    ("POST", "/study/review", f'{{"term": "a{HALF}", "kind": "term", "grade": "good"}}'),
+    ("POST", "/papers", f'{{"url": "{HALF}"}}'),
+    ("POST", "/pair", f'{{"code": "{HALF}", "device_name": "{HALF}"}}'),
+    (
+        "POST",
+        "/sync/push",
+        f'{{"device_id": "d", "changes": [{{"table": "phrases", "row": {{"id": "p", '
+        f'"phrase": "{HALF}", "meaning": "m", "device_id": "d", '
+        f'"updated_at": "1800000000000-0000-d"}}}}]}}',
+    ),
+]
+
+
+@pytest.mark.parametrize(("method", "path", "body"), HALF_BODIES)
+def test_half_a_character(client: TestClient, method: str, path: str, body: str) -> None:
+    headers = {"Content-Type": "application/json"}
+    response = client.request(method, path, content=body.encode(), headers=headers)
+    _calm(response)
+    for later in ["/sync/pull", "/terms/vocab", "/terms/states", "/export?format=json", "/papers"]:
+        _calm(client.get(later))
+
+
 JUNK: list[Any] = [
     None,
     1,
