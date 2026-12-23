@@ -2,11 +2,15 @@
 
 import { useSyncExternalStore } from 'react'
 
+import type { SyncTable } from '@/lib/types'
+
 export interface SyncStatus {
   state: 'idle' | 'syncing' | 'synced' | 'offline' | 'unauthorized'
   lastSyncAt: string | null
   pendingChanges: number
   pendingAnalyses: number
+  /** 아직 못 보낸 것이 무엇인지(종류별 개수). */
+  pendingByTable?: Partial<Record<SyncTable, number>>
 }
 
 const INITIAL: SyncStatus = {
@@ -37,6 +41,22 @@ export function useSyncStatus(): SyncStatus {
     listeners.add(listener)
     return () => listeners.delete(listener)
   }, getStatus)
+}
+
+const TABLE_LABEL: Record<SyncTable, string> = {
+  annotations: '밑줄·펜·메모',
+  user_term_states: '이해 상태',
+  reading_progress: '읽은 섹션',
+  reading_position: '읽던 위치',
+  review_log: '복습 기록',
+  phrases: '학술 표현',
+}
+
+/** "이해 상태 2개, 읽던 위치 1개" 꼴. */
+export function pendingSummary(status: SyncStatus): string {
+  return Object.entries(status.pendingByTable ?? {})
+    .map(([table, count]) => `${TABLE_LABEL[table as SyncTable]} ${count}개`)
+    .join(', ')
 }
 
 export function syncLabel(status: SyncStatus): string {

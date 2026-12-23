@@ -3,7 +3,7 @@
 import { useState } from 'react'
 
 import { Button } from '@/components/ui/button'
-import { syncLabel, useSyncStatus } from '@/sync/status'
+import { pendingSummary, syncLabel, useSyncStatus } from '@/sync/status'
 
 export function SyncBadge() {
   const status = useSyncStatus()
@@ -24,6 +24,9 @@ export function SyncBadge() {
           className="absolute right-0 z-20 mt-1 w-56 rounded-lg border bg-popover p-3 text-sm shadow-md"
         >
           <p>보낼 변경: {status.pendingChanges}개</p>
+          {pendingSummary(status) && (
+            <p className="text-muted-foreground">{pendingSummary(status)}</p>
+          )}
           <p>분석 대기: {status.pendingAnalyses}개</p>
           <p className="text-muted-foreground">
             마지막 동기화:{' '}

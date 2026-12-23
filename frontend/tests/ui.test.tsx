@@ -35,10 +35,16 @@ it('동기화 표시: 보낼 것 개수와 마지막 시각', () => {
   expect(syncLabel({ ...base, state: 'offline', pendingAnalyses: 2 })).toBe(
     '맥 연결 안 됨 · 분석 대기 2개',
   )
-  setStatus({ ...base, pendingChanges: 3, lastSyncAt: '2026-01-01T00:00:00Z' })
+  setStatus({
+    ...base,
+    pendingChanges: 3,
+    pendingByTable: { user_term_states: 2, reading_position: 1 },
+    lastSyncAt: '2026-01-01T00:00:00Z',
+  })
   render(<SyncBadge />)
   fireEvent.click(screen.getByRole('button', { name: '보낼 것 3개' }))
   expect(screen.getByText('보낼 변경: 3개')).toBeInTheDocument()
+  expect(screen.getByText('이해 상태 2개, 읽던 위치 1개')).toBeInTheDocument()
   expect(screen.getByText(/마지막 동기화:/).textContent).not.toContain('아직 없음')
 })
 

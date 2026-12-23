@@ -70,8 +70,12 @@ async function pull(): Promise<void> {
 }
 
 export async function refreshCounts(): Promise<void> {
+  const entries = await db.outbox.toArray()
+  const pendingByTable: Partial<Record<SyncTable, number>> = {}
+  for (const { table } of entries) pendingByTable[table] = (pendingByTable[table] ?? 0) + 1
   setStatus({
-    pendingChanges: await db.outbox.count(),
+    pendingChanges: entries.length,
+    pendingByTable,
     pendingAnalyses: await db.pending.count(),
   })
 }
