@@ -3,7 +3,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { lazy, Suspense, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { toast } from 'sonner'
 
 import { PaperCard } from '@/components/PaperCard'
 import { Button } from '@/components/ui/button'
@@ -42,8 +41,10 @@ export default function LibraryPage() {
   const papers = useQuery({ queryKey: ['papers'], queryFn: loadLibrary, retry: false })
 
   /** 5초 동안 되돌릴 수 있게, 서버에는 시간이 지난 뒤에 알린다. */
-  const remove = (paper: PaperSummary) => {
+  const remove = async (paper: PaperSummary) => {
     setLeaving((ids) => new Set(ids).add(paper.id))
+    // 알림 라이브러리는 첫 화면에 싣지 않고 쓸 때 받는다.
+    const { toast } = await import('sonner')
     const restore = () => setLeaving((ids) => new Set([...ids].filter((id) => id !== paper.id)))
     const commit = async () => {
       try {
@@ -156,7 +157,7 @@ export default function LibraryPage() {
       )}
       <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
         {shown.map((paper) => (
-          <PaperCard key={paper.id} paper={paper} onRemove={remove} />
+          <PaperCard key={paper.id} paper={paper} onRemove={(p) => void remove(p)} />
         ))}
       </div>
       {adding && (
