@@ -10,6 +10,10 @@ export interface LocalSettings {
   readingMode: 'light' | 'sepia' | 'dark' | 'system'
   fontScale: number
   highlight: 'both' | 'term' | 'english' | 'off'
+  /** 반복해서 나오는 낱말에도 모두 밑줄. 기본은 처음만. */
+  allUnderlines: boolean
+  /** 분석이 끝나면 다음 섹션도 미리 분석. */
+  prefetch: boolean
   level: Level
   onboarded: boolean
 }
@@ -21,6 +25,8 @@ const DEFAULTS: LocalSettings = {
   readingMode: 'system',
   fontScale: 1,
   highlight: 'both',
+  allUnderlines: false,
+  prefetch: false,
   level: 'normal',
   onboarded: false,
 }

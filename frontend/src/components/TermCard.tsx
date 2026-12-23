@@ -25,10 +25,12 @@ export function TermCard({
   term,
   state,
   actions,
+  onClose,
 }: {
   term: Term
   state: KnowState | undefined
   actions: TermActions
+  onClose?: () => void
 }) {
   const [more, setMore] = useState(false)
   return (
@@ -37,6 +39,11 @@ export function TermCard({
         <h3 className="text-base font-semibold">{term.term}</h3>
         <Badge variant="secondary">{term.kind === 'english' ? '영어 단어' : '전문 용어'}</Badge>
         {!term.evidence_ok && <Badge variant="outline">근거 확인 안 됨</Badge>}
+        {onClose && (
+          <Button variant="ghost" size="sm" className="ml-auto" onClick={onClose}>
+            닫기
+          </Button>
+        )}
       </div>
       {term.pronunciation && <p className="text-muted-foreground">{term.pronunciation}</p>}
       <p>{term.short_def}</p>

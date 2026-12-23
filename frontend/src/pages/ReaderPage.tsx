@@ -418,6 +418,7 @@ function Reader({ paper }: { paper: Paper }) {
                 actions={actions}
                 touch={touch}
                 analyzing={state.status === 'running'}
+                allUnderlines={settings.allUnderlines}
                 onSelect={select}
               />
               <div className="mt-6 hidden justify-between lg:flex">

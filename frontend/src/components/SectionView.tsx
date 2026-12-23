@@ -32,6 +32,7 @@ interface Props {
   actions: TermActions
   touch: boolean
   analyzing: boolean
+  allUnderlines: boolean
   onSelect: (term: Term) => void
 }
 
@@ -57,6 +58,7 @@ function Analyzing() {
 export const SectionView = memo(function SectionView(props: Props) {
   const { markdown, terms, hidden, states, highlights, actions, touch, analyzing, onSelect } =
     props
+  const { allUnderlines } = props
   const container = useRef<HTMLDivElement>(null)
   const hasMath = markdown.includes('$')
   const [katex, setKatex] = useState<Plugin | null>(null)
@@ -78,11 +80,15 @@ export const SectionView = memo(function SectionView(props: Props) {
   const components = useMemo<Components>(
     () => ({
       mark: ({ children, ...rest }) => {
-        const key = String((rest as Record<string, unknown>)['data-term'] ?? '')
+        const data = rest as Record<string, unknown>
+        const key = String(data['data-term'] ?? '')
         const term = byKey.get(key)
-        if (!term) return <>{children}</>
+        const repeat = !allUnderlines && data['data-repeat'] !== undefined
+        // 터치에서는 안 보이는 낱말을 잘못 눌러 시트가 뜨지 않게 반복은 그냥 글자로 둔다.
+        if (!term || (repeat && touch)) return <>{children}</>
         return (
           <TermMark
+            repeat={repeat}
             term={term}
             state={states.get(key)}
             actions={actions}
@@ -94,7 +100,7 @@ export const SectionView = memo(function SectionView(props: Props) {
         )
       },
     }),
-    [byKey, states, actions, touch, onSelect],
+    [byKey, states, actions, touch, onSelect, allUnderlines],
   )
 
   useEffect(() => {

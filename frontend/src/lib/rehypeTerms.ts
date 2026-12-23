@@ -15,7 +15,10 @@ interface HastNode {
 
 const SKIP = new Set(['code', 'pre', 'a', 'mark', 'script', 'style'])
 
-function wrap(node: HastNode, matchers: Matcher[]): void {
+/** 한 섹션에 새로 긋는 밑줄의 상한(docs/spec/03-learning.md). */
+const MAX_FRESH = 12
+
+function wrap(node: HastNode, matchers: Matcher[], seen: Set<string>): void {
   if (!node.children) return
   const next: HastNode[] = []
   for (const child of node.children) {
@@ -24,10 +27,14 @@ function wrap(node: HastNode, matchers: Matcher[]): void {
       let offset = 0
       for (const { start, end, term } of ranges) {
         if (start > offset) next.push({ type: 'text', value: child.value.slice(offset, start) })
+        // 처음 나온 곳만 밑줄. 반복까지 다 그으면 눈이 끌려 읽기 어렵다.
+        const key = termKey(term.term)
+        const repeat = seen.has(key) || seen.size >= MAX_FRESH
+        if (!repeat) seen.add(key)
         next.push({
           type: 'element',
           tagName: 'mark',
-          properties: { dataTerm: termKey(term.term) },
+          properties: repeat ? { dataTerm: key, dataRepeat: 'true' } : { dataTerm: key },
           children: [{ type: 'text', value: child.value.slice(start, end) }],
         })
         offset = end
@@ -37,7 +44,7 @@ function wrap(node: HastNode, matchers: Matcher[]): void {
         next.push({ type: 'text', value: child.value.slice(offset) })
       }
     } else {
-      if (!(child.tagName && SKIP.has(child.tagName))) wrap(child, matchers)
+      if (!(child.tagName && SKIP.has(child.tagName))) wrap(child, matchers, seen)
       next.push(child)
     }
   }
@@ -46,6 +53,6 @@ function wrap(node: HastNode, matchers: Matcher[]): void {
 
 export function rehypeTerms(options: { matchers: Matcher[] }) {
   return (tree: HastNode): void => {
-    if (options.matchers.length > 0) wrap(tree, options.matchers)
+    if (options.matchers.length > 0) wrap(tree, options.matchers, new Set())
   }
 }

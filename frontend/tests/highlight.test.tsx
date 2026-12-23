@@ -80,3 +80,29 @@ describe('rehypeTerms', () => {
     expect(html.match(/"mark"/g)).toHaveLength(1)
   })
 })
+
+describe('반복 밑줄', () => {
+  const marks = (words: string, names: string[]) => {
+    const tree = {
+      type: 'root',
+      children: [{ type: 'element', tagName: 'p', children: [{ type: 'text', value: words }] }],
+    }
+    rehypeTerms({ matchers: compileTerms(names.map((n) => term(n)), new Set()) })(tree)
+    const paragraph = tree.children[0] as { children: { tagName?: string; properties?: object }[] }
+    return paragraph.children.filter((c) => c.tagName === 'mark').map((c) => c.properties)
+  }
+
+  it('같은 용어는 섹션에서 처음만 새 밑줄이고 뒤는 반복으로 표시한다', () => {
+    expect(marks('rank then rank and Rank', ['rank'])).toEqual([
+      { dataTerm: 'rank' },
+      { dataTerm: 'rank', dataRepeat: 'true' },
+      { dataTerm: 'rank', dataRepeat: 'true' },
+    ])
+  })
+
+  it('한 섹션의 새 밑줄은 12개까지', () => {
+    const names = Array.from({ length: 14 }, (_, i) => `word${String.fromCharCode(97 + i)}`)
+    const fresh = marks(names.join(' '), names).filter((p) => !('dataRepeat' in p!))
+    expect(fresh).toHaveLength(12)
+  })
+})

@@ -20,12 +20,22 @@ function rectsOf(node: Text, start: number, end: number, page: Box): Rect[] {
   return Array.from(range.getClientRects?.() ?? [], (r) => toPageRect(r, page))
 }
 
-export function termSpots(layer: Element, page: Box, matchers: Matcher[]): TermSpot[] {
+export function termSpots(
+  layer: Element,
+  page: Box,
+  matchers: Matcher[],
+  repeats: 'all' | 'faint' | 'none',
+): TermSpot[] {
   const spots: TermSpot[] = []
+  const seen = new Set<string>()
   for (const node of textNodes(layer)) {
     for (const { start, end, term } of findRanges(node.data, matchers)) {
+      const key = termKey(term.term)
+      const repeat = repeats !== 'all' && seen.has(key)
+      seen.add(key)
+      if (repeat && repeats === 'none') continue
       for (const rect of rectsOf(node, start, end, page)) {
-        spots.push({ rect, term, key: termKey(term.term) })
+        spots.push({ rect, term, key, repeat })
       }
     }
   }

@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
+import { Toggle } from '@/components/ui/toggle'
 import { Input } from '@/components/ui/input'
 import { Separator } from '@/components/ui/separator'
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet'
@@ -229,6 +230,15 @@ export default function SettingsSheet({
             value={settings.level}
             onChange={(level) => updateSettings({ level })}
           />
+          <div className="flex flex-wrap items-center gap-2">
+            <Toggle
+              variant="outline"
+              pressed={settings.allUnderlines}
+              onPressedChange={(allUnderlines) => updateSettings({ allUnderlines })}
+            >
+              반복 낱말도 모두 밑줄
+            </Toggle>
+          </div>
           <p>
             분석 모델:{' '}
             {health.data ? `${health.data.model} (${health.data.llm_provider})` : '확인할 수 없음'}

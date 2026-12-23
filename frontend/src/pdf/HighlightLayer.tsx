@@ -7,6 +7,8 @@ export interface TermSpot {
   rect: Rect
   term: Term
   key: string
+  /** 이 쪽에서 두 번째 뒤로 나온 곳. */
+  repeat: boolean
 }
 
 const percent = ([x0, y0, x1, y1]: Rect) => ({
@@ -52,9 +54,12 @@ export function HighlightLayer({
           key={`${spot.key}-${i}`}
           type="button"
           aria-label={`${spot.term.term} 설명 열기`}
+          tabIndex={spot.repeat ? -1 : 0}
           className={`pointer-events-auto absolute hp-spot ${
             spot.term.kind === 'english' ? 'hp-english' : 'hp-technical'
-          }${states.get(spot.key) === 'fuzzy' ? ' hp-spot-fuzzy' : ''}`}
+          }${states.get(spot.key) === 'fuzzy' ? ' hp-spot-fuzzy' : ''}${
+            spot.repeat ? ' hp-spot-repeat' : ''
+          }`}
           style={percent(spot.rect)}
           onClick={() => onSpot(spot.term)}
         />

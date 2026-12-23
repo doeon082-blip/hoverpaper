@@ -7,6 +7,8 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { api } from '@/lib/api'
+import { isTouchFirst } from '@/lib/platform'
+import { useSettings } from '@/lib/settings'
 import { compileTerms, type Matcher } from '@/lib/highlight'
 import type { HighlightColor } from '@/lib/labels'
 import { errorMessage } from '@/lib/messages'
@@ -55,12 +57,14 @@ function PdfPage({
   number,
   width,
   matchers,
+  repeats,
   ...props
 }: Omit<Props, 'paperId' | 'terms' | 'hidden' | 'find'> & {
   document: PDFDocumentProxy
   number: number
   width: number
   matchers: Matcher[]
+  repeats: 'all' | 'faint' | 'none'
 }) {
   const host = useRef<HTMLDivElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
@@ -127,8 +131,8 @@ function PdfPage({
 
   useEffect(() => {
     if (!rendered || !host.current || !layer.current) return
-    setSpots(termSpots(layer.current, host.current.getBoundingClientRect(), matchers))
-  }, [rendered, matchers])
+    setSpots(termSpots(layer.current, host.current.getBoundingClientRect(), matchers, repeats))
+  }, [rendered, matchers, repeats])
 
   const stroke = (points: StrokePoint[]) => {
     const words =
@@ -184,6 +188,9 @@ export default function PdfView({ paperId, terms, hidden, find, ...props }: Prop
   const [width, setWidth] = useState(0)
   const host = useRef<HTMLDivElement>(null)
   const matchers = useMemo(() => compileTerms(terms, hidden), [terms, hidden])
+  const { allUnderlines } = useSettings()
+  // 반복 낱말: 마우스는 올리면 보이게, 터치는 잘못 누르지 않게 뺀다.
+  const repeats = allUnderlines ? 'all' : isTouchFirst() ? 'none' : 'faint'
 
   useEffect(() => {
     let cancelled = false
@@ -259,6 +266,7 @@ export default function PdfView({ paperId, terms, hidden, find, ...props }: Prop
             number={i + 1}
             width={width}
             matchers={matchers}
+            repeats={repeats}
             {...props}
           />
         ))}

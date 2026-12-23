@@ -263,9 +263,15 @@
 .hp-english { text-decoration: underline dotted #0ea5e9; text-decoration-thickness: 2px; text-underline-offset: 3px; }
 .hp-fuzzy { background: #fef3c7; }
 .dark .hp-fuzzy { background: #78350f; }
+/* 반복해서 나온 곳: 마우스를 올릴 때만 밑줄 */
+.hp-term.hp-repeat { text-decoration-color: transparent; background: transparent; }
+.hp-term.hp-repeat.hp-technical:hover { text-decoration-color: #fbbf24; }
+.hp-term.hp-repeat.hp-english:hover { text-decoration-color: #0ea5e9; }
 .hp-spot { border: 0; background: transparent; border-bottom: 2px solid #fbbf24; }
 .hp-spot.hp-english { text-decoration: none; border-bottom: 2px dotted #0ea5e9; }
 .hp-spot-fuzzy { background: rgb(254 243 199 / 0.5); }
+.hp-spot.hp-spot-repeat { border-bottom-color: transparent; }
+.hp-spot.hp-spot-repeat:hover { border-bottom-color: currentColor; }
 
 ::highlight(hp-yellow) { background-color: rgb(250 204 21 / 0.45); }
 ::highlight(hp-green) { background-color: rgb(74 222 128 / 0.45); }
