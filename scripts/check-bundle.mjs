@@ -31,6 +31,15 @@ function find(suffix) {
   return key
 }
 
+/** 여러 화면이 함께 쓰는 라이브러리 조각은 이름이 바뀔 수 있어 안의 글자로 찾는다. */
+function findByContent(marker) {
+  const key = Object.keys(manifest).find(
+    (k) => manifest[k].file.endsWith('.js') && readFileSync(join(dist, manifest[k].file), 'utf8').includes(marker),
+  )
+  if (!key) throw new Error(`${marker}가 든 조각이 없어요`)
+  return key
+}
+
 const kilobytes = (keys) =>
   [...keys].reduce((sum, k) => sum + gzipSync(readFileSync(join(dist, manifest[k].file))).length, 0) /
   1024
@@ -41,7 +50,7 @@ const first = closure(entry)
 const without = (keys, ...loaded) => [...keys].filter((k) => !loaded.some((set) => set.has(k)))
 // 첫 화면을 그린 뒤에 뒤에서 받는 것: 동기화(Dexie)와 알림.
 const background = new Set(
-  without(new Set([...closure(find('sync/engine.ts')), ...closure(find('sonner/dist/index.mjs'))]), first),
+  without(new Set([...closure(find('sync/engine.ts')), ...closure(findByContent('data-sonner-toaster'))]), first),
 )
 // 리더에는 수식(KaTeX)도 넣어서 잰다.
 const reader = new Set(
