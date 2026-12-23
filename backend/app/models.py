@@ -79,6 +79,18 @@ class TermOut(BaseModel):
     example: str | None = None
 
 
+class VocabEntry(BaseModel):
+    """단어장 한 줄."""
+
+    term: str
+    kind: TermKind
+    short_def: str = ""
+    in_paper: str = ""
+    state: KnowState | None = None
+    paper_count: int = 0
+    paper_titles: list[str] = Field(default_factory=list)
+
+
 class PhraseOut(BaseModel):
     phrase: str
     meaning: str

@@ -112,3 +112,16 @@ def test_response_times(client: TestClient) -> None:
     assert _elapsed(lambda: client.get(f"/papers/{paper_id}")) < 0.2
     body = {"term": "x", "kind": "term", "state": "known"}
     assert _elapsed(lambda: client.put("/terms/state", json=body)) < 0.2
+
+
+def test_vocabulary_joins_terms_states_and_papers(client: TestClient) -> None:
+    paper_id = _seed(client)
+    analysis = client.post(f"/papers/{paper_id}/sections/1/analyze").json()
+    name = analysis["terms"][0]["term"]
+    client.put("/terms/state", json={"term": name, "kind": "term", "state": "fuzzy"})
+    client.put("/terms/state", json={"term": "penword", "kind": "english", "state": "unknown"})
+    entries = {e["term"].lower(): e for e in client.get("/terms/vocab").json()}
+    assert entries[name.lower()]["state"] == "fuzzy"
+    assert entries[name.lower()]["paper_count"] == 1
+    assert entries[name.lower()]["short_def"]
+    assert entries["penword"]["paper_count"] == 0 and entries["penword"]["kind"] == "english"

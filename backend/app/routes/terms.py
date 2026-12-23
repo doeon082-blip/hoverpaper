@@ -4,8 +4,9 @@ from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, Field
 
 from app.deps import get_repo, get_user_id
-from app.models import KnowState, TermKind, TermState
+from app.models import KnowState, TermKind, TermState, VocabEntry
 from app.repo.base import Repository
+from app.services.study import vocabulary
 from app.sync import service
 
 router = APIRouter(prefix="/terms")
@@ -35,3 +36,11 @@ def get_states(
     repo: Repository = Depends(get_repo),
 ) -> list[TermState]:
     return repo.list_term_states(user_id, kind)
+
+
+@router.get("/vocab")
+def get_vocab(
+    user_id: str = Depends(get_user_id),
+    repo: Repository = Depends(get_repo),
+) -> list[VocabEntry]:
+    return vocabulary(repo, user_id)
