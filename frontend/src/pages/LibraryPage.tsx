@@ -5,6 +5,7 @@ import { lazy, Suspense, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 
 import { PaperCard } from '@/components/PaperCard'
+import { SearchBox } from '@/components/SearchBox'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -113,6 +114,7 @@ export default function LibraryPage() {
         />
         <Button onClick={() => setAdding(true)}>논문 추가</Button>
       </div>
+      <SearchBox />
       {papers.isPending && (
         <div className="grid gap-3 md:grid-cols-2" role="status" aria-label="불러오는 중">
           <Skeleton className="h-32" />
