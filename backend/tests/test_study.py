@@ -1,6 +1,8 @@
 """M10: 복습 일정, 퀴즈, 논문 사이 용어 기억, 읽기 준비도, 요약 숫자, 검색, 참고문헌."""
 
+import re
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 
 import httpx
 import pytest
@@ -9,6 +11,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from app.auth.local import LOCAL_USER_ID
+from app.ingest.arxiv_html import parse_arxiv_html
 from app.ingest.types import ParsedDocument, ParsedSection
 from app.models import StudyCard
 from app.repo.sqlite_repo import SqliteRepository
@@ -219,6 +222,17 @@ def test_search_across_papers_and_skips_deleted(client: TestClient, repo: Sqlite
     _analyze(client, papers[2])
     term = client.get("/search", params={"q": "Distillation"}).json()[0]
     assert term["kind"] == "term" and term["section_idx"] == 0
+
+
+def test_citation_numbers_in_the_arxiv_fixture_point_at_their_entries() -> None:
+    document = parse_arxiv_html(
+        (Path(__file__).parent / "fixtures" / "arxiv_sample.html").read_bytes()
+    )
+    text = " ".join(section.markdown for section in document.sections)
+    cited = sorted({int(n) for n in re.findall(r"\[(\d+)\]", text)})
+    assert cited, "본문에 [n] 인용이 남아 있어야 해요"
+    assert max(cited) <= len(document.references)
+    assert all(document.references[n - 1].strip() for n in cited)
 
 
 def test_title_is_picked_from_a_reference_line() -> None:
