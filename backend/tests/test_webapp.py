@@ -1,5 +1,8 @@
 """빌드된 화면 서빙: 화면 주소는 문서를, API는 그대로, 폴더 밖은 못 읽는다."""
 
+import re
+from pathlib import Path
+
 from fastapi.testclient import TestClient
 
 from app.config import Settings
@@ -35,6 +38,18 @@ def test_pages_files_and_api_share_one_address(settings: Settings) -> None:
     assert client.get("/health").json()["status"] == "ok"
     # 다른 내려받기 주소는 브라우저로 직접 열어도 화면으로 바뀌지 않는다.
     assert "<title>" not in client.get("/updates/latest.json", headers=PAGE).text
+
+
+def test_every_screen_address_survives_reload(settings: Settings) -> None:
+    """화면(App.tsx)에 새 주소를 만들고 서버 목록을 빠뜨리면 새로고침이 404가 된다."""
+    source = Path(__file__).resolve().parents[2] / "frontend" / "src" / "App.tsx"
+    routes = re.findall(r'<Route path="([^"]+)"', source.read_text(encoding="utf-8"))
+    assert len(routes) >= 5  # 읽는 방식이 어긋나 빈 목록으로 통과하지 않게.
+    client = _app(settings)
+    for route in (r for r in routes if r != "*"):
+        path = re.sub(r":\w+", "abc", route)
+        response = client.get(path, headers=PAGE)
+        assert "<title>HoverPaper</title>" in response.text, path
 
 
 def test_nothing_outside_the_build_folder(settings: Settings) -> None:
