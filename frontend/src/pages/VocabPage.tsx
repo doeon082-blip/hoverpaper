@@ -7,7 +7,7 @@ import { toast } from 'sonner'
 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useTermStates } from '@/hooks/useTermStates'
 import { api } from '@/lib/api'
 import { termKey } from '@/lib/highlight'
@@ -56,7 +56,7 @@ export default function VocabPage() {
           <TabsTrigger value="term">전문 용어</TabsTrigger>
           <TabsTrigger value="english">영어 단어</TabsTrigger>
         </TabsList>
-      </Tabs>
+        <TabsContent value={kind} className="space-y-4">
       <div className="flex gap-1.5" role="group" aria-label="상태 필터">
         {FILTERS.map(([value, label]) => (
           <Button
@@ -123,6 +123,8 @@ export default function VocabPage() {
           )
         })}
       </ul>
+        </TabsContent>
+      </Tabs>
     </main>
   )
 }

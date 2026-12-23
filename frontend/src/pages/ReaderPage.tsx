@@ -13,7 +13,7 @@ import { Button } from '@/components/ui/button'
 import { Drawer, DrawerContent, DrawerDescription, DrawerTitle } from '@/components/ui/drawer'
 import { Progress } from '@/components/ui/progress'
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet'
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Textarea } from '@/components/ui/textarea'
 import { useAnalysis, type AnalysisState } from '@/hooks/useAnalysis'
 import { usePaper } from '@/hooks/usePaper'
@@ -355,15 +355,14 @@ function Reader({ paper }: { paper: Paper }) {
           </Link>
           <h2 className="my-1 text-xl font-semibold">{paper.title}</h2>
           <p className="mb-2 text-sm text-muted-foreground">{paper.authors.join(', ')}</p>
-          <div className="mb-3 space-y-2">
-            {paper.has_file && (
-              <Tabs value={view} onValueChange={(value) => setView(value as 'text' | 'pdf')}>
+          <Tabs value={view} onValueChange={(value) => setView(value as 'text' | 'pdf')}>
+            <div className="mb-3 space-y-2">
+              {paper.has_file && (
                 <TabsList>
                   <TabsTrigger value="text">본문</TabsTrigger>
                   <TabsTrigger value="pdf">원본 PDF</TabsTrigger>
                 </TabsList>
-              </Tabs>
-            )}
+              )}
             <ReaderToolbar
               pdf={view === 'pdf'}
               tool={tool}
@@ -376,9 +375,9 @@ function Reader({ paper }: { paper: Paper }) {
               canRedo={history.canRedo}
               onMark={() => void markSelection()}
             />
-          </div>
-          <Onboarding />
-          {view === 'pdf' ? (
+            </div>
+            <Onboarding />
+            <TabsContent value="pdf">
             <Suspense fallback={<p role="status">PDF 보기를 불러오는 중…</p>}>
               <PdfView
                 paperId={paper.id}
@@ -392,7 +391,8 @@ function Reader({ paper }: { paper: Paper }) {
                 find={find}
               />
             </Suspense>
-          ) : (
+            </TabsContent>
+            <TabsContent value="text">
             <article className="mx-auto max-w-[72ch]">
               {analysis?.question && (
                 <details className="mb-3 rounded-lg border p-3 text-sm">
@@ -433,7 +433,8 @@ function Reader({ paper }: { paper: Paper }) {
                 </Button>
               </div>
             </article>
-          )}
+            </TabsContent>
+          </Tabs>
         </main>
         <aside className="sticky top-4 hidden max-h-[90vh] w-80 shrink-0 space-y-3 overflow-y-auto lg:block">
           <AnalyzeControls state={state} />

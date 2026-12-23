@@ -9,15 +9,18 @@ export function resolveTheme(mode: LocalSettings['readingMode'], systemDark: boo
   return mode
 }
 
+export function applyTheme(mode: LocalSettings['readingMode']): void {
+  const systemDark = window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false
+  const theme = resolveTheme(mode, systemDark)
+  document.documentElement.classList.toggle('dark', theme === 'dark')
+  document.documentElement.classList.toggle('sepia', theme === 'sepia')
+}
+
 export function useTheme(): 'light' | 'dark' {
   const { readingMode, fontScale } = useSettings()
   useEffect(() => {
     const query = window.matchMedia?.('(prefers-color-scheme: dark)')
-    const apply = () => {
-      const theme = resolveTheme(readingMode, query?.matches ?? false)
-      document.documentElement.classList.toggle('dark', theme === 'dark')
-      document.documentElement.classList.toggle('sepia', theme === 'sepia')
-    }
+    const apply = () => applyTheme(readingMode)
     apply()
     query?.addEventListener('change', apply)
     return () => query?.removeEventListener('change', apply)
