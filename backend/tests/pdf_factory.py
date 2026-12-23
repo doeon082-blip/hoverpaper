@@ -1,6 +1,11 @@
 """테스트용 PDF를 fpdf2로 만든다. 글은 전부 지어낸 것."""
 
+from datetime import UTC, datetime
+
 from fpdf import FPDF
+
+# 생성 시각을 고정해 같은 인자면 같은 바이트가 되게 한다(같은 PDF는 같은 논문으로 등록).
+_CREATED = datetime(2026, 1, 1, tzinfo=UTC)
 
 SENTENCE = (
     "The widget model keeps its original weights frozen and learns a small update. "
@@ -22,6 +27,7 @@ def _body(pdf: FPDF, times: int = 4) -> None:
 def paper_pdf(extra_pages: int = 0) -> bytes:
     """제목·초록·번호 섹션 3개·참고문헌이 있는 2쪽짜리 글자 PDF."""
     pdf = FPDF()
+    pdf.set_creation_date(_CREATED)
     pdf.add_page()
     pdf.set_font("Helvetica", "B", 20)
     pdf.cell(0, 12, "A Tiny Study of Widgets", new_x="LMARGIN", new_y="NEXT")
@@ -48,6 +54,7 @@ def paper_pdf(extra_pages: int = 0) -> bytes:
 def scan_pdf() -> bytes:
     """글자 없이 도형만 있는 1쪽(스캔본 흉내)."""
     pdf = FPDF()
+    pdf.set_creation_date(_CREATED)
     pdf.add_page()
     pdf.rect(20, 20, 150, 200)
     return bytes(pdf.output())
