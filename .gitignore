@@ -1,7 +1,27 @@
 # 키와 개인 설정: 저장소에 올리지 않는다
 .env
 .env.local
+.env.*.local
 .claude/settings.local.json
 # 훅이 만드는 기록 파일
 .claude/hooks/.state.json
 .claude/hooks/todo.log
+# 내 데이터와 빌드 결과
+data/
+node_modules/
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+dist/
+dist-apps/
+target/
+*.tsbuildinfo
+playwright-report/
+test-results/
+frontend/android/app/build/
+frontend/android/build/
+frontend/android/.gradle/
+.DS_Store

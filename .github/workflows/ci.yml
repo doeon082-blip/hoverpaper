@@ -1,0 +1,48 @@
+# 매 커밋: 백엔드·프론트·E2E. 앱(dmg·APK) 빌드는 수동.
+name: ci
+on:
+  push:
+  pull_request:
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10
+      - run: uv sync --frozen
+        working-directory: backend
+      - run: uv run ruff check . && uv run ruff format --check . && uv run mypy app
+        working-directory: backend
+      - run: uv run pytest -q --cov=app --cov-fail-under=80
+        working-directory: backend
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - run: npm ci
+        working-directory: frontend
+      - run: npx tsc -b && npx oxlint && npm test -- --run && npm run build
+        working-directory: frontend
+      - run: node scripts/check-bundle.mjs
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - run: uv sync --frozen
+        working-directory: backend
+      - run: npm ci && npx playwright install --with-deps chromium && npx playwright test
+        working-directory: frontend
+  secrets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v3

@@ -1,0 +1,72 @@
+[project]
+name = "hoverpaper-backend"
+version = "0.1.0"
+description = "HoverPaper 백엔드: 논문 읽기·용어 설명·복습 API"
+requires-python = ">=3.14,<3.15"
+# 버전은 docs/spec/16-defaults.md 표 기준. httpx는 규칙상 고정하지 않는다.
+dependencies = [
+  "fastapi>=0.168,<0.169",
+  "uvicorn[standard]>=0.58,<0.59",
+  "pydantic>=2.14,<3",
+  "pydantic-settings",
+  "httpx",
+  "selectolax>=1.0,<2",
+  "pypdfium2>=5.16,<6",
+  "pypdf>=7.4,<8",
+  "ollama>=0.6.5,<0.7",
+  "google-genai>=3.12,<4",
+  "pyjwt[crypto]>=2.15,<3",
+  "python-multipart",
+]
+
+[dependency-groups]
+dev = [
+  "pytest>=9.2,<10",
+  "pytest-asyncio",
+  "pytest-cov",
+  "respx",
+  "fpdf2",
+  "ruff==0.17.8",
+  "mypy",
+  "pre-commit",
+]
+pdf = ["docling>=2.159,<3"]
+ocr = ["rapidocr>=3.10,<4", "onnxruntime"]
+
+[tool.uv]
+default-groups = ["dev"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+markers = [
+  "slow: Docling·OCR처럼 모델을 올리는 느린 테스트 (기본 제외)",
+  "network: 실제 네트워크를 쓰는 테스트 (기본 제외)",
+]
+addopts = "-m 'not slow and not network'"
+
+[tool.ruff]
+line-length = 100
+target-version = "py314"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.ruff.lint.flake8-bugbear]
+# FastAPI의 의존성 선언(Depends 등)은 기본값 자리 호출이 정상 사용법이라 예외.
+extend-immutable-calls = ["fastapi.Depends", "fastapi.File", "fastapi.Query", "fastapi.Body", "fastapi.Header", "fastapi.Form"]
+
+[tool.mypy]
+python_version = "3.14"
+strict = true
+files = ["app"]
+plugins = ["pydantic.mypy"]
+
+[[tool.mypy.overrides]]
+module = ["pypdfium2.*", "docling.*", "docling_core.*", "rapidocr.*", "onnxruntime.*", "supabase.*"]
+ignore_missing_imports = true
+follow_untyped_imports = true
+
+[tool.coverage.run]
+source = ["app"]

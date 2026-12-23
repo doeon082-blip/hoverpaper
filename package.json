@@ -1,0 +1,15 @@
+{
+  "name": "hoverpaper",
+  "version": "0.1.0",
+  "private": true,
+  "description": "논문을 읽으며 필기하고 용어를 복습하는 개인 공부 앱",
+  "engines": { "node": ">=26 <27" },
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "doctor": "node scripts/doctor.mjs",
+    "check": "node scripts/check.mjs",
+    "build:mac": "node scripts/build-apps.mjs mac",
+    "build:android": "node scripts/build-apps.mjs android",
+    "build:win": "node scripts/build-apps.mjs win"
+  }
+}

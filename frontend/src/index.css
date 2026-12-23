@@ -1,0 +1,239 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css";
+@import "@fontsource-variable/source-serif-4";
+@import "@fontsource-variable/jetbrains-mono";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+    --font-heading: var(--font-sans);
+    --font-sans: 'Pretendard Variable', Pretendard, system-ui, sans-serif;
+    /* 논문 본문은 세리프(영어) + 산세리프(한글) */
+    --font-serif: 'Source Serif 4 Variable', 'Pretendard Variable', serif;
+    --font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
+    --color-sidebar-ring: var(--sidebar-ring);
+    --color-sidebar-border: var(--sidebar-border);
+    --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+    --color-sidebar-accent: var(--sidebar-accent);
+    --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+    --color-sidebar-primary: var(--sidebar-primary);
+    --color-sidebar-foreground: var(--sidebar-foreground);
+    --color-sidebar: var(--sidebar);
+    --color-chart-5: var(--chart-5);
+    --color-chart-4: var(--chart-4);
+    --color-chart-3: var(--chart-3);
+    --color-chart-2: var(--chart-2);
+    --color-chart-1: var(--chart-1);
+    --color-ring: var(--ring);
+    --color-input: var(--input);
+    --color-border: var(--border);
+    --color-destructive: var(--destructive);
+    --color-accent-foreground: var(--accent-foreground);
+    --color-accent: var(--accent);
+    --color-muted-foreground: var(--muted-foreground);
+    --color-muted: var(--muted);
+    --color-secondary-foreground: var(--secondary-foreground);
+    --color-secondary: var(--secondary);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-primary: var(--primary);
+    --color-popover-foreground: var(--popover-foreground);
+    --color-popover: var(--popover);
+    --color-card-foreground: var(--card-foreground);
+    --color-card: var(--card);
+    --color-foreground: var(--foreground);
+    --color-background: var(--background);
+    --radius-sm: calc(var(--radius) * 0.6);
+    --radius-md: calc(var(--radius) * 0.8);
+    --radius-lg: var(--radius);
+    --radius-xl: calc(var(--radius) * 1.4);
+    --radius-2xl: calc(var(--radius) * 1.8);
+    --radius-3xl: calc(var(--radius) * 2.2);
+    --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+:root {
+    --background: oklch(1 0 0);
+    --foreground: oklch(0.145 0 0);
+    --card: oklch(1 0 0);
+    --card-foreground: oklch(0.145 0 0);
+    --popover: oklch(1 0 0);
+    --popover-foreground: oklch(0.145 0 0);
+    --primary: oklch(0.511 0.262 276.966);
+    --primary-foreground: oklch(0.985 0 0);
+    --secondary: oklch(0.97 0 0);
+    --secondary-foreground: oklch(0.205 0 0);
+    --muted: oklch(0.97 0 0);
+    --muted-foreground: oklch(0.556 0 0);
+    --accent: oklch(0.97 0 0);
+    --accent-foreground: oklch(0.205 0 0);
+    --destructive: oklch(0.577 0.245 27.325);
+    --border: oklch(0.922 0 0);
+    --input: oklch(0.922 0 0);
+    --ring: oklch(0.585 0.233 277.117);
+    --chart-1: oklch(0.87 0 0);
+    --chart-2: oklch(0.556 0 0);
+    --chart-3: oklch(0.439 0 0);
+    --chart-4: oklch(0.371 0 0);
+    --chart-5: oklch(0.269 0 0);
+    --radius: 0.75rem;
+    --sidebar: oklch(0.985 0 0);
+    --sidebar-foreground: oklch(0.145 0 0);
+    --sidebar-primary: oklch(0.205 0 0);
+    --sidebar-primary-foreground: oklch(0.985 0 0);
+    --sidebar-accent: oklch(0.97 0 0);
+    --sidebar-accent-foreground: oklch(0.205 0 0);
+    --sidebar-border: oklch(0.922 0 0);
+    --sidebar-ring: oklch(0.708 0 0);
+}
+
+.dark {
+    --background: oklch(0.145 0 0);
+    --foreground: oklch(0.985 0 0);
+    --card: oklch(0.205 0 0);
+    --card-foreground: oklch(0.985 0 0);
+    --popover: oklch(0.205 0 0);
+    --popover-foreground: oklch(0.985 0 0);
+    --primary: oklch(0.673 0.182 276.935);
+    --primary-foreground: oklch(0.205 0 0);
+    --secondary: oklch(0.269 0 0);
+    --secondary-foreground: oklch(0.985 0 0);
+    --muted: oklch(0.269 0 0);
+    --muted-foreground: oklch(0.708 0 0);
+    --accent: oklch(0.269 0 0);
+    --accent-foreground: oklch(0.985 0 0);
+    --destructive: oklch(0.704 0.191 22.216);
+    --border: oklch(1 0 0 / 10%);
+    --input: oklch(1 0 0 / 15%);
+    --ring: oklch(0.673 0.182 276.935);
+    --chart-1: oklch(0.87 0 0);
+    --chart-2: oklch(0.556 0 0);
+    --chart-3: oklch(0.439 0 0);
+    --chart-4: oklch(0.371 0 0);
+    --chart-5: oklch(0.269 0 0);
+    --sidebar: oklch(0.205 0 0);
+    --sidebar-foreground: oklch(0.985 0 0);
+    --sidebar-primary: oklch(0.488 0.243 264.376);
+    --sidebar-primary-foreground: oklch(0.985 0 0);
+    --sidebar-accent: oklch(0.269 0 0);
+    --sidebar-accent-foreground: oklch(0.985 0 0);
+    --sidebar-border: oklch(1 0 0 / 10%);
+    --sidebar-ring: oklch(0.556 0 0);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+    }
+  body {
+    @apply bg-background text-foreground;
+    }
+  html {
+    @apply font-sans;
+    }
+}
+/* 읽기 모드 3개(밝게·세피아·어둡게). 어둡게는 .dark 변수를 그대로 쓴다. */
+.sepia {
+    --background: oklch(0.955 0.025 85);
+    --foreground: oklch(0.27 0.035 60);
+    --card: oklch(0.935 0.028 85);
+    --card-foreground: oklch(0.27 0.035 60);
+    --popover: oklch(0.96 0.022 85);
+    --popover-foreground: oklch(0.27 0.035 60);
+    --muted: oklch(0.915 0.03 85);
+    --muted-foreground: oklch(0.45 0.04 65);
+    --accent: oklch(0.915 0.03 85);
+    --secondary: oklch(0.915 0.03 85);
+    --border: oklch(0.86 0.035 80);
+    --input: oklch(0.82 0.04 80);
+}
+
+/* 본문: 모바일 17px, 데스크톱 18px, 줄 간격 1.7, 한 줄 최대 72ch. 글자 크기는 --reader-scale로 조절. */
+.reader-body {
+    font-family: var(--font-serif);
+    font-size: calc(17px * var(--reader-scale, 1));
+    line-height: 1.7;
+    max-width: 72ch;
+    overflow-wrap: anywhere;
+}
+@media (min-width: 1024px) {
+    .reader-body {
+        font-size: calc(18px * var(--reader-scale, 1));
+    }
+}
+.reader-body p {
+    margin-block: 0.9em;
+}
+.reader-body h2,
+.reader-body h3 {
+    font-weight: 600;
+    margin-block: 1.2em 0.5em;
+}
+.reader-body pre {
+    overflow-x: auto;
+    font-family: var(--font-mono);
+    font-size: 0.85em;
+}
+.reader-body table {
+    display: block;
+    overflow-x: auto;
+    font-size: 0.9em;
+}
+.reader-body :is(td, th) {
+    border: 1px solid var(--border);
+    padding: 4px 8px;
+}
+.reader-body .katex-display {
+    overflow-x: auto;
+    overflow-y: hidden;
+}
+
+/* 하이라이트: 색만으로 구분하지 않고 밑줄 모양도 다르게 한다. 아는 용어는 표시하지 않는다. */
+.hl {
+    cursor: pointer;
+    text-underline-offset: 3px;
+}
+.hl-term {
+    text-decoration: underline solid var(--color-amber-400);
+    text-decoration-thickness: 2px;
+}
+.hl-word {
+    text-decoration: underline dashed var(--color-sky-500);
+    text-decoration-thickness: 2px;
+}
+.hl-fuzzy {
+    background-color: var(--color-amber-100);
+}
+.hl-unknown {
+    background-color: var(--color-amber-100);
+    text-decoration-style: wavy;
+    text-decoration-thickness: 1px;
+}
+.dark .hl-fuzzy,
+.dark .hl-unknown {
+    background-color: var(--color-amber-900);
+}
+.hl:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+}
+
+/* 터치 영역 최소 44x44 (손가락으로 누르는 기기에서만 키운다). */
+@media (pointer: coarse) {
+    :is(button, [role="button"], [role="tab"], select, input:not([type="checkbox"]):not([type="radio"])) {
+        min-height: 44px;
+        min-width: 44px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.001ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.001ms !important;
+        scroll-behavior: auto !important;
+    }
+}
