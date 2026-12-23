@@ -57,7 +57,17 @@ class TooLargeError(IngestError):
 
 class NoTextError(IngestError):
     code = "PDF_NO_TEXT"
-    message = "글자가 없는 PDF(스캔본)예요. OCR 가져오기를 써 주세요."
+    message = "글자를 찾지 못했어요. 더 선명한 파일로 다시 올려 주세요."
+
+
+class BadImageError(IngestError):
+    code = "IMAGE_BROKEN"
+    message = "이미지를 열 수 없어요. PNG·JPG·WEBP 파일인지 확인해 주세요."
+
+
+class ImageTooLargeError(IngestError):
+    code = "IMAGE_TOO_LARGE"
+    message = "이미지가 너무 커요. 4천만 화소까지 올릴 수 있어요."
 
 
 class BadPdfError(IngestError):

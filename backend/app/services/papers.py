@@ -9,6 +9,7 @@ from typing import Protocol
 from app.config import Settings
 from app.ingest.arxiv_html import parse_arxiv_html
 from app.ingest.arxiv_url import ArxivId, parse_arxiv_url
+from app.ingest.image import image_to_pdf, is_image
 from app.ingest.pdf import parse_pdf
 from app.ingest.types import IngestError, NoHtmlError, NoSectionsError, ParsedDocument
 from app.models import AppError, NotFoundError, Paper, PaperOut, SectionOut
@@ -105,13 +106,15 @@ class PaperService:
         )
 
     async def add_upload(self, user_id: str, filename: str, data: bytes) -> Paper:
-        """올린 PDF는 올린 사람만 볼 수 있게 저장한다."""
+        """올린 PDF·이미지는 올린 사람만 볼 수 있게 저장한다. 이미지는 1쪽 PDF로 바꾼다."""
         if len(data) > MAX_UPLOAD_BYTES:
-            raise UploadTooLargeError("PDF는 30MB까지 올릴 수 있어요.")
-        if not data.startswith(b"%PDF-"):
-            raise NotPdfError("PDF 파일만 올릴 수 있어요.")
-        digest = hashlib.sha256(data).hexdigest()
-        paper_key = f"pdf:{digest}"
+            raise UploadTooLargeError("파일은 30MB까지 올릴 수 있어요.")
+        # 확장자나 브라우저가 말한 형식은 믿지 않고 첫 바이트로 가른다.
+        paper_key = f"pdf:{hashlib.sha256(data).hexdigest()}"
+        if is_image(data):
+            data = await asyncio.to_thread(image_to_pdf, data)
+        elif not data.startswith(b"%PDF-"):
+            raise NotPdfError("PDF나 이미지(PNG·JPG·WEBP)만 올릴 수 있어요.")
         # 같은 파일을 다시 열면(파인더 더블클릭 등) 기다리지 않고 바로 연다.
         existing = self.repo.link_existing(user_id, paper_key, private=True)
         if existing is not None:

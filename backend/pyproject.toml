@@ -13,6 +13,7 @@ dependencies = [
   "selectolax>=1.0,<2",
   "pypdfium2>=5.16,<6",
   "pypdf>=7.2,<7.3",  # mineru(docvortex)가 7.3 미만을 요구
+  "pillow>=12",  # 올린 이미지를 PDF로
   "ollama>=0.6.5,<0.7",
   "google-genai>=3.12,<4",
   "pyjwt[crypto]>=2.15,<3",

@@ -17,6 +17,7 @@ import pypdfium2 as pdfium
 import pypdfium2.raw as pdfium_raw
 
 from app.ingest.markdown_sections import split_markdown
+from app.ingest.ocr import ocr_lines
 from app.ingest.types import BadPdfError, NoTextError, ParsedDocument
 
 logger = logging.getLogger(__name__)
@@ -300,11 +301,70 @@ def mineru_markdown(path: Path, tier: str = "basic") -> str:
         return output.read_text(encoding="utf-8", errors="replace")
 
 
+def _ocr_markdown(pages: list[list[str]]) -> str:
+    """OCR 줄을 문단과 제목으로. 글자 크기를 믿기 어려워 제목은 모양으로만 고른다."""
+    lengths = sorted(len(line) for page in pages for line in page)
+    typical = lengths[len(lengths) // 2] if lengths else 0
+    out: list[str] = []
+    paragraph: list[str] = []
+
+    def flush() -> None:
+        if paragraph:
+            out.append(" ".join(paragraph).replace("$", "\\$"))
+            paragraph.clear()
+
+    for page in pages:
+        for line in (raw.strip() for raw in page):
+            if not line:
+                continue
+            short = len(line) <= 90 and not line.endswith((".", ",", ";", ":"))
+            if short and _HEADING_SHAPE.match(line):
+                flush()
+                out.append(f"## {line}")
+                continue
+            paragraph.append(line)
+            if len(line) < typical * 0.9 and line.endswith((".", "?", "!")):
+                flush()
+    flush()
+    return "\n\n".join(out)
+
+
+def _has_text(document: ParsedDocument) -> bool:
+    return sum(len(s.markdown) for s in document.sections) >= _MIN_TEXT_CHARS
+
+
+def _parse_scanned(path: Path, parser: str, title: str, page_count: int) -> ParsedDocument:
+    """글자 층이 없는 PDF(스캔·이미지). pypdfium2 설정은 모델을 안 올리므로 OCR도 하지 않는다."""
+    if parser == "pypdfium2":
+        raise NoTextError()
+    if parser.startswith("mineru"):
+        try:
+            tier = "standard" if parser == "mineru-vlm" else "basic"
+            document = split_markdown(mineru_markdown(path, tier), title)
+            if _has_text(document):
+                document.page_count = page_count
+                return document
+        except Exception:
+            logger.exception("MinerU OCR 실패, RapidOCR로 대신함")
+    try:
+        pages = ocr_lines(path)
+    except ImportError as error:
+        raise NoTextError("스캔본을 읽으려면 서버에서 uv sync --group ocr 이 필요해요.") from error
+    first = next((line.strip() for page in pages for line in page if line.strip()), "")
+    if not title and first and not _HEADING_SHAPE.match(first) and len(first) <= 200:
+        title = first
+    document = split_markdown(_ocr_markdown(pages), title)
+    if not _has_text(document):
+        raise NoTextError()
+    document.page_count = page_count
+    return document
+
+
 def parse_pdf(path: Path, parser: str = DEFAULT_PARSER) -> ParsedDocument:
-    """PDF 한 개를 ParsedDocument로. 글자가 없으면 NoTextError."""
+    """PDF 한 개를 ParsedDocument로. 글자 층이 없으면 OCR, 그래도 없으면 NoTextError."""
     pages, meta_title = _read_lines(path)
     if sum(len(ln.text) for page in pages for ln in page) < _MIN_TEXT_CHARS:
-        raise NoTextError()
+        return _parse_scanned(path, parser, meta_title, len(pages))
     if parser != "pypdfium2":
         try:
             if parser == "docling":
