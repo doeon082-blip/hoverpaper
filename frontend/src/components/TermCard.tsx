@@ -1,0 +1,94 @@
+/** 용어 설명 카드: 한 줄 뜻 → (더 보기) 비유 → 이 논문에서의 뜻과 근거. */
+
+import { useState } from 'react'
+
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { STATE_LABEL } from '@/lib/labels'
+import type { KnowState, Term } from '@/lib/types'
+
+export interface TermActions {
+  onState: (term: Term, state: KnowState) => void
+  onReport: (term: Term) => void
+  /** '그림 2', '식 (3)'처럼 설명이 가리키는 것을 원본에서 보기. */
+  onShowSource?: (label: string) => void
+}
+
+const REFERENCE = /(Figure|Fig\.|Table|Equation|Eq\.|그림|표|식)\s*\(?\d+\)?/g
+
+export function sourceLabels(term: Term): string[] {
+  const text = `${term.evidence} ${term.in_paper}`
+  return [...new Set(text.match(REFERENCE) ?? [])].slice(0, 3)
+}
+
+export function TermCard({
+  term,
+  state,
+  actions,
+}: {
+  term: Term
+  state: KnowState | undefined
+  actions: TermActions
+}) {
+  const [more, setMore] = useState(false)
+  return (
+    <div className="space-y-2 text-sm leading-relaxed">
+      <div className="flex flex-wrap items-center gap-2">
+        <h3 className="text-base font-semibold">{term.term}</h3>
+        <Badge variant="secondary">{term.kind === 'english' ? '영어 단어' : '전문 용어'}</Badge>
+        {!term.evidence_ok && <Badge variant="outline">근거 확인 안 됨</Badge>}
+      </div>
+      {term.pronunciation && <p className="text-muted-foreground">{term.pronunciation}</p>}
+      <p>{term.short_def}</p>
+      {!more && (term.analogy || term.in_paper || term.evidence) && (
+        <Button variant="link" size="sm" className="h-auto p-0" onClick={() => setMore(true)}>
+          더 보기
+        </Button>
+      )}
+      {more && (
+        <div className="space-y-2">
+          {term.analogy && <p>비유: {term.analogy}</p>}
+          {term.in_paper && <p>이 논문에서: {term.in_paper}</p>}
+          {term.evidence && (
+            <blockquote className="rounded-md bg-muted p-2 font-serif text-muted-foreground">
+              {term.evidence}
+            </blockquote>
+          )}
+          {term.example && <p className="font-serif">예문: {term.example}</p>}
+          {actions.onShowSource &&
+            sourceLabels(term).map((label) => (
+              <Button
+                key={label}
+                variant="outline"
+                size="sm"
+                onClick={() => actions.onShowSource?.(label)}
+              >
+                {label} 보기
+              </Button>
+            ))}
+        </div>
+      )}
+      <div className="flex gap-1.5 pt-1" role="group" aria-label="이해 상태">
+        {(['known', 'fuzzy', 'unknown'] as const).map((value) => (
+          <Button
+            key={value}
+            variant={state === value ? 'default' : 'outline'}
+            aria-pressed={state === value}
+            className="h-11 flex-1"
+            onClick={() => actions.onState(term, value)}
+          >
+            {STATE_LABEL[value]}
+          </Button>
+        ))}
+      </div>
+      <Button
+        variant="ghost"
+        size="sm"
+        className="text-muted-foreground"
+        onClick={() => actions.onReport(term)}
+      >
+        이 설명 틀렸어
+      </Button>
+    </div>
+  )
+}

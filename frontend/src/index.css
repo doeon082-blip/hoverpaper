@@ -237,3 +237,76 @@
         scroll-behavior: auto !important;
     }
 }
+
+/* ---- 논문 본문 ---- */
+.hp-prose {
+    font-family: var(--font-serif);
+    font-size: calc(17px * var(--font-scale, 1));
+    line-height: 1.7;
+    overflow-wrap: break-word;
+}
+@media (min-width: 768px) {
+    .hp-prose { font-size: calc(18px * var(--font-scale, 1)); }
+}
+.hp-prose > * + * { margin-top: 1em; }
+.hp-prose :is(h1, h2, h3, h4) { font-weight: 600; }
+.hp-prose :is(ul) { list-style: disc; padding-left: 1.4em; }
+.hp-prose :is(ol) { list-style: decimal; padding-left: 1.4em; }
+.hp-prose pre { overflow-x: auto; border-radius: var(--radius); background: var(--muted); padding: 0.75rem; }
+.hp-prose code { font-family: var(--font-mono); font-size: 0.9em; }
+.hp-prose table { display: block; overflow-x: auto; border-collapse: collapse; }
+.hp-prose :is(th, td) { border: 1px solid var(--border); padding: 0.25rem 0.5rem; }
+.hp-prose .katex-display { overflow-x: auto; overflow-y: hidden; }
+
+/* ---- 밑줄: 색만이 아니라 모양도 다르게 ---- */
+.hp-technical { text-decoration: underline solid #fbbf24; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.hp-english { text-decoration: underline dotted #0ea5e9; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.hp-fuzzy { background: #fef3c7; }
+.dark .hp-fuzzy { background: #78350f; }
+.hp-spot { border: 0; background: transparent; border-bottom: 2px solid #fbbf24; }
+.hp-spot.hp-english { text-decoration: none; border-bottom: 2px dotted #0ea5e9; }
+.hp-spot-fuzzy { background: rgb(254 243 199 / 0.5); }
+
+::highlight(hp-yellow) { background-color: rgb(250 204 21 / 0.45); }
+::highlight(hp-green) { background-color: rgb(74 222 128 / 0.45); }
+::highlight(hp-pink) { background-color: rgb(244 114 182 / 0.4); }
+::highlight(hp-blue) { background-color: rgb(96 165 250 / 0.4); }
+
+/* ---- pdf.js 글자 층(필요한 부분만) ---- */
+.textLayer {
+    position: absolute;
+    inset: 0;
+    overflow: clip;
+    line-height: 1;
+    transform-origin: 0 0;
+    forced-color-adjust: none;
+    --min-font-size: 1;
+    --text-scale-factor: calc(var(--total-scale-factor) * var(--min-font-size));
+    --min-font-size-inv: calc(1 / var(--min-font-size));
+}
+.textLayer :is(span, br) {
+    color: transparent;
+    position: absolute;
+    white-space: pre;
+    cursor: text;
+    transform-origin: 0% 0%;
+    -webkit-user-select: text;
+    user-select: text;
+}
+.textLayer > :not(.markedContent),
+.textLayer .markedContent span:not(.markedContent) {
+    z-index: 1;
+    --font-height: 0;
+    font-size: calc(var(--text-scale-factor) * var(--font-height));
+    --scale-x: 1;
+    --rotate: 0deg;
+    transform: rotate(var(--rotate)) scaleX(var(--scale-x)) scale(var(--min-font-size-inv));
+}
+.textLayer .markedContent { display: contents; }
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+    }
+}

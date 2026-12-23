@@ -1,0 +1,110 @@
+/** 리더 위쪽 도구: 읽기 모드, 글자 크기, 밑줄 종류. 원본 PDF에서는 필기 도구도. */
+
+import { Button } from '@/components/ui/button'
+import { Toggle } from '@/components/ui/toggle'
+import { COLOR_LABEL, COLOR_VALUE, HIGHLIGHT_COLORS, type HighlightColor } from '@/lib/labels'
+import { updateSettings, useSettings, type LocalSettings } from '@/lib/settings'
+import { TOOL_LABEL, type Tool } from '@/pdf/tools'
+
+const NEXT_MODE: Record<LocalSettings['readingMode'], LocalSettings['readingMode']> = {
+  system: 'light',
+  light: 'sepia',
+  sepia: 'dark',
+  dark: 'light',
+}
+const MODE_LABEL = { system: '시스템', light: '밝게', sepia: '세피아', dark: '어둡게' }
+const NEXT_HIGHLIGHT: Record<LocalSettings['highlight'], LocalSettings['highlight']> = {
+  both: 'term',
+  term: 'english',
+  english: 'off',
+  off: 'both',
+}
+const HIGHLIGHT_LABEL = { both: '용어+영어', term: '용어만', english: '영어만', off: '밑줄 끔' }
+
+export interface ToolbarProps {
+  pdf: boolean
+  tool: Tool
+  onTool: (tool: Tool) => void
+  color: HighlightColor
+  onColor: (color: HighlightColor) => void
+  onUndo: () => void
+  onRedo: () => void
+  canUndo: boolean
+  canRedo: boolean
+  onMark: () => void
+}
+
+export function ReaderToolbar(props: ToolbarProps) {
+  const settings = useSettings()
+  const step = (delta: number) =>
+    updateSettings({
+      fontScale: Math.min(1.5, Math.max(0.85, Number((settings.fontScale + delta).toFixed(2)))),
+    })
+  return (
+    <div className="flex flex-wrap items-center gap-1" role="toolbar" aria-label="읽기 도구">
+      <Button
+        variant="outline"
+        size="sm"
+        onClick={() => updateSettings({ readingMode: NEXT_MODE[settings.readingMode] })}
+      >
+        모드: {MODE_LABEL[settings.readingMode]}
+      </Button>
+      <Button variant="outline" size="sm" aria-label="글자 작게" onClick={() => step(-0.1)}>
+        가−
+      </Button>
+      <Button variant="outline" size="sm" aria-label="글자 크게" onClick={() => step(0.1)}>
+        가+
+      </Button>
+      <Button
+        variant="outline"
+        size="sm"
+        onClick={() => updateSettings({ highlight: NEXT_HIGHLIGHT[settings.highlight] })}
+      >
+        {HIGHLIGHT_LABEL[settings.highlight]}
+      </Button>
+      {props.pdf ? (
+        (Object.keys(TOOL_LABEL) as Tool[]).map((tool) => (
+          <Toggle
+            key={tool}
+            size="sm"
+            pressed={props.tool === tool}
+            onPressedChange={() => props.onTool(tool)}
+          >
+            {TOOL_LABEL[tool]}
+          </Toggle>
+        ))
+      ) : (
+        // 누르는 순간 선택이 풀리지 않게 pointerdown의 기본 동작을 막는다.
+        <Button
+          variant="outline"
+          size="sm"
+          onPointerDown={(event) => event.preventDefault()}
+          onClick={props.onMark}
+        >
+          형광펜
+        </Button>
+      )}
+      {HIGHLIGHT_COLORS.map((color) => (
+        <button
+          key={color}
+          type="button"
+          aria-label={`${COLOR_LABEL[color]} 색`}
+          aria-pressed={props.color === color}
+          className="flex size-11 items-center justify-center"
+          onClick={() => props.onColor(color)}
+        >
+          <span
+            className={`size-5 rounded-full ${props.color === color ? 'ring-2 ring-foreground ring-offset-2' : ''}`}
+            style={{ backgroundColor: COLOR_VALUE[color] }}
+          />
+        </button>
+      ))}
+      <Button variant="ghost" size="sm" disabled={!props.canUndo} onClick={props.onUndo}>
+        취소
+      </Button>
+      <Button variant="ghost" size="sm" disabled={!props.canRedo} onClick={props.onRedo}>
+        다시
+      </Button>
+    </div>
+  )
+}

@@ -1,0 +1,114 @@
+/** 섹션 본문(마크다운·수식)과 용어 밑줄, 형광펜. 분석 중이면 흐린 줄을 함께 보여 준다. */
+
+import { memo, useEffect, useMemo, useRef, useState } from 'react'
+import Markdown, { type Components, type Options } from 'react-markdown'
+import rehypeSanitize from 'rehype-sanitize'
+import remarkGfm from 'remark-gfm'
+import remarkMath from 'remark-math'
+
+import { Skeleton } from '@/components/ui/skeleton'
+import { compileTerms, termKey } from '@/lib/highlight'
+import { HIGHLIGHT_COLORS } from '@/lib/labels'
+import { rehypeTerms } from '@/lib/rehypeTerms'
+import { findTextRange, paintRanges } from '@/lib/textRange'
+import type { KnowState, Term } from '@/lib/types'
+
+import type { TermActions } from './TermCard'
+import { TermMark } from './TermMark'
+
+type Plugin = NonNullable<Options['rehypePlugins']>[number]
+
+export interface TextHighlight {
+  color: string
+  quote: string
+}
+
+interface Props {
+  markdown: string
+  terms: Term[]
+  hidden: ReadonlySet<string>
+  states: ReadonlyMap<string, KnowState>
+  highlights: TextHighlight[]
+  actions: TermActions
+  touch: boolean
+  analyzing: boolean
+  onSelect: (term: Term) => void
+}
+
+export const SectionView = memo(function SectionView(props: Props) {
+  const { markdown, terms, hidden, states, highlights, actions, touch, analyzing, onSelect } =
+    props
+  const container = useRef<HTMLDivElement>(null)
+  const hasMath = markdown.includes('$')
+  const [katex, setKatex] = useState<Plugin | null>(null)
+
+  useEffect(() => {
+    if (!hasMath || katex) return
+    void import('@/lib/math').then((m) => setKatex(() => m.rehypeKatex))
+  }, [hasMath, katex])
+
+  const matchers = useMemo(() => compileTerms(terms, hidden), [terms, hidden])
+  const byKey = useMemo(() => new Map(terms.map((t) => [termKey(t.term), t])), [terms])
+
+  const plugins = useMemo(() => {
+    const list: Plugin[] = [rehypeSanitize, [rehypeTerms, { matchers }]]
+    if (katex) list.push(katex)
+    return list
+  }, [matchers, katex])
+
+  const components = useMemo<Components>(
+    () => ({
+      mark: ({ children, ...rest }) => {
+        const key = String((rest as Record<string, unknown>)['data-term'] ?? '')
+        const term = byKey.get(key)
+        if (!term) return <>{children}</>
+        return (
+          <TermMark
+            term={term}
+            state={states.get(key)}
+            actions={actions}
+            touch={touch}
+            onSelect={onSelect}
+          >
+            {children}
+          </TermMark>
+        )
+      },
+    }),
+    [byKey, states, actions, touch, onSelect],
+  )
+
+  useEffect(() => {
+    const root = container.current
+    if (!root) return
+    const cleanups = HIGHLIGHT_COLORS.map((color) => {
+      const ranges = highlights
+        .filter((h) => h.color === color)
+        .map((h) => findTextRange(root, h.quote))
+        .filter((r): r is Range => r !== null)
+      return paintRanges(`hp-${color}`, ranges)
+    })
+    return () => cleanups.forEach((cleanup) => cleanup())
+  }, [highlights, markdown, plugins, components])
+
+  return (
+    <div className="relative">
+      {analyzing && (
+        <div className="mb-4 space-y-2" role="status" aria-label="분석 중">
+          <Skeleton className="h-3 w-full" />
+          <Skeleton className="h-3 w-11/12" />
+          <Skeleton className="h-3 w-4/5" />
+        </div>
+      )}
+      <div ref={container} className="hp-prose">
+        <Markdown
+          remarkPlugins={[remarkGfm, remarkMath]}
+          rehypePlugins={plugins}
+          components={components}
+        >
+          {markdown}
+        </Markdown>
+      </div>
+    </div>
+  )
+})

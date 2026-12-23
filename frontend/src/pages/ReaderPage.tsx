@@ -1,0 +1,571 @@
+/** 리더(핵심 화면): 목차 · 본문 또는 원본 PDF · 이 섹션의 용어. */
+
+import { lazy, Suspense, useCallback, useMemo, useState } from 'react'
+import { Link, useParams } from 'react-router-dom'
+import { toast } from 'sonner'
+
+import { Onboarding } from '@/components/Onboarding'
+import { ReaderToolbar } from '@/components/ReaderToolbar'
+import { SectionView, type TextHighlight } from '@/components/SectionView'
+import { TermCard, type TermActions } from '@/components/TermCard'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Drawer, DrawerContent, DrawerDescription, DrawerTitle } from '@/components/ui/drawer'
+import { Progress } from '@/components/ui/progress'
+import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet'
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { Textarea } from '@/components/ui/textarea'
+import { useAnalysis, type AnalysisState } from '@/hooks/useAnalysis'
+import { usePaper } from '@/hooks/usePaper'
+import { useReadingPlace } from '@/hooks/useReadingPlace'
+import { useShortcuts } from '@/hooks/useShortcuts'
+import { useTermStates } from '@/hooks/useTermStates'
+import { useUndoStack } from '@/hooks/useUndoStack'
+import { api } from '@/lib/api'
+import { termKey } from '@/lib/highlight'
+import { STATE_LABEL, type HighlightColor } from '@/lib/labels'
+import { errorMessage } from '@/lib/messages'
+import { isTouchFirst } from '@/lib/platform'
+import { useSettings } from '@/lib/settings'
+import type { Annotation, KnowState, NoteGeometry, Paper, SyncRow, Term } from '@/lib/types'
+import { useLive } from '@/lib/useLive'
+import type { PdfActions } from '@/pdf/PdfView'
+import type { Tool } from '@/pdf/tools'
+import { termsFromWords } from '@/pdf/words'
+import { db } from '@/sync/db'
+import { liveRows, undo, write, type Change } from '@/sync/outbox'
+
+const PdfView = lazy(() => import('@/pdf/PdfView'))
+
+interface NoteDraft {
+  page: number
+  x: number
+  y: number
+  text: string
+  row?: Annotation
+}
+
+function Toc({
+  paper,
+  current,
+  read,
+  onPick,
+}: {
+  paper: Paper
+  current: number
+  read: ReadonlySet<number>
+  onPick: (idx: number) => void
+}) {
+  return (
+    <nav aria-label="목차">
+      <ol className="space-y-0.5">
+        {paper.sections.map((section) => (
+          <li key={section.idx}>
+            <button
+              type="button"
+              aria-current={section.idx === current ? 'true' : undefined}
+              className={`min-h-11 w-full rounded-md px-2 py-1 text-left text-sm hover:bg-muted ${
+                section.idx === current ? 'bg-muted font-semibold' : ''
+              }`}
+              onClick={() => onPick(section.idx)}
+            >
+              {section.heading || `섹션 ${section.idx + 1}`}
+              {read.has(section.idx) && <span className="text-muted-foreground"> · 읽음</span>}
+            </button>
+          </li>
+        ))}
+      </ol>
+    </nav>
+  )
+}
+
+function AnalyzeControls({ state }: { state: AnalysisState }) {
+  if (state.status === 'running') {
+    return (
+      <Button variant="outline" onClick={state.cancel}>
+        분석 취소
+      </Button>
+    )
+  }
+  if (state.status === 'error') {
+    return (
+      <div role="alert" className="space-y-1">
+        <p className="text-sm text-destructive">{state.error}</p>
+        <Button onClick={() => void state.run()}>다시 시도</Button>
+      </div>
+    )
+  }
+  if (state.status === 'queued') return <p role="status">맥 연결 안 됨 · 분석 대기 중</p>
+  if (state.status === 'done') {
+    return (
+      <Button variant="outline" onClick={() => void state.run(true)}>
+        다시 분석
+      </Button>
+    )
+  }
+  return <Button onClick={() => void state.run()}>이 섹션 분석</Button>
+}
+
+function TermList({
+  terms,
+  states,
+  onPick,
+}: {
+  terms: Term[]
+  states: ReadonlyMap<string, KnowState>
+  onPick: (term: Term) => void
+}) {
+  if (terms.length === 0) return null
+  return (
+    <ul aria-label="이 섹션의 용어" className="space-y-1">
+      {terms.map((term) => {
+        const state = states.get(termKey(term.term))
+        return (
+          <li key={`${term.term}-${term.kind}`}>
+            <button
+              type="button"
+              className="flex min-h-11 w-full items-center justify-between gap-2 rounded-md px-2 text-left text-sm hover:bg-muted"
+              onClick={() => onPick(term)}
+            >
+              <span className={state === 'known' ? 'text-muted-foreground' : ''}>{term.term}</span>
+              {state && <Badge variant="secondary">{STATE_LABEL[state]}</Badge>}
+            </button>
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
+
+function Reader({ paper }: { paper: Paper }) {
+  const settings = useSettings()
+  const [touch] = useState(isTouchFirst)
+  const { idx, ready, go } = useReadingPlace(paper.id, paper.sections.length)
+  const section = paper.sections[idx]
+  const state = useAnalysis(paper.id, idx, settings.level, section?.analyzed ?? false)
+  const { states, hidden, setState } = useTermStates()
+  const history = useUndoStack()
+  const [view, setView] = useState<'text' | 'pdf'>('text')
+  const [tool, setTool] = useState<Tool>('read')
+  const [color, setColor] = useState<HighlightColor>('yellow')
+  const [selected, setSelected] = useState<Term | null>(null)
+  const [sheet, setSheet] = useState<'card' | 'toc' | 'terms' | null>(null)
+  const [note, setNote] = useState<NoteDraft | null>(null)
+  const [find, setFind] = useState<{ label: string; at: number } | null>(null)
+
+  const annotationRows = useLive(
+    () => liveRows('annotations', paper.id),
+    [paper.id],
+    [] as SyncRow[],
+  )
+  const annotations = annotationRows as Annotation[]
+  const progress = useLive(
+    () => liveRows('reading_progress', paper.id),
+    [paper.id],
+    [] as SyncRow[],
+  )
+  const read = useMemo(() => new Set(progress.map((r) => Number(r.section_idx))), [progress])
+  // 원본 PDF에서는 지금까지 분석한 모든 섹션의 용어에 밑줄을 긋는다.
+  const allTerms = useLive(
+    async () => {
+      const found = await db.analyses.where('key').startsWith(`${paper.id}:`).toArray()
+      return found.flatMap((f) => f.analysis.terms)
+    },
+    [paper.id],
+    [] as Term[],
+  )
+
+  const shownKind = useCallback(
+    (term: Term) => settings.highlight === 'both' || settings.highlight === term.kind,
+    [settings.highlight],
+  )
+  const analysis = state.analysis
+  const sectionTerms = useMemo(() => analysis?.terms ?? [], [analysis])
+  const textTerms = useMemo(() => sectionTerms.filter(shownKind), [sectionTerms, shownKind])
+  const pdfTerms = useMemo(() => allTerms.filter(shownKind), [allTerms, shownKind])
+
+  const highlights = useMemo<TextHighlight[]>(
+    () =>
+      annotations
+        .filter((a) => {
+          const where = a.geometry as { view?: string; section?: number }
+          return a.kind === 'highlight' && where.view === 'text' && where.section === idx
+        })
+        .map((a) => ({ color: a.color ?? 'yellow', quote: a.quote ?? '' })),
+    [annotations, idx],
+  )
+
+  const actions = useMemo<TermActions>(
+    () => ({
+      onState: (term, value) => {
+        void setState(term.term, term.kind, value)
+        setSheet(null)
+      },
+      onReport: (term) => {
+        void api
+          .report({ paper_id: paper.id, idx, term: term.term, level: settings.level })
+          .then(() => toast("신고했어요. '다시 분석'을 누르면 새 설명을 받아요."))
+          .catch((error: unknown) => toast(errorMessage(error)))
+      },
+      onShowSource: paper.has_file
+        ? (label) => {
+            setView('pdf')
+            setSheet(null)
+            setFind({ label, at: Date.now() })
+          }
+        : undefined,
+    }),
+    [setState, paper.id, paper.has_file, idx, settings.level],
+  )
+
+  const select = useCallback(
+    (term: Term) => {
+      setSelected(term)
+      if (touch) setSheet('card')
+    },
+    [touch],
+  )
+
+  const add = async (values: Record<string, unknown>): Promise<Change> =>
+    write('annotations', { paper_id: paper.id, source: 'app', ...values })
+
+  const markSelection = async () => {
+    const quote = window.getSelection()?.toString().trim().slice(0, 5000)
+    if (!quote) {
+      toast('본문에서 칠할 글을 먼저 골라 주세요.')
+      return
+    }
+    const change = await add({
+      page: idx,
+      kind: 'highlight',
+      color,
+      quote,
+      geometry: { view: 'text', section: idx },
+    })
+    history.push([change])
+    window.getSelection()?.removeAllRanges()
+  }
+
+  const pdfActions: PdfActions = {
+    onStroke: (page, points, words) => {
+      void (async () => {
+        const changes = [
+          await add({ page, kind: 'ink', color, quote: words.join(' ') || null, geometry: points }),
+        ]
+        // 펜 밑줄 = 학습 기록. 버튼으로 고른 상태는 outbox의 규칙이 지켜 준다.
+        const marked: Change[] = []
+        for (const found of termsFromWords(words, allTerms)) {
+          const change = await write('user_term_states', {
+            ...found,
+            state: 'fuzzy',
+            source: 'pen',
+          })
+          if (change.after) marked.push(change)
+        }
+        history.push([...changes, ...marked])
+        if (marked.length > 0) {
+          toast(`${marked.length}개를 '헷갈려'에 담았어요`, {
+            duration: 5000,
+            action: {
+              label: '되돌리기',
+              onClick: () => void Promise.all(marked.map((c) => undo(c))),
+            },
+          })
+        }
+      })()
+    },
+    onHighlight: (page, quote, geometry) => {
+      void add({ page, kind: 'highlight', color, quote, geometry }).then((c) => history.push([c]))
+    },
+    onNote: (page, x, y) => setNote({ page, x, y, text: '' }),
+    onOpenNote: (row) => {
+      const at = row.geometry as NoteGeometry
+      setNote({ page: row.page, x: at.x, y: at.y, text: at.text, row })
+    },
+    onErase: (row) => {
+      void write('annotations', row, { deleted: true }).then((change) => {
+        history.push([change])
+        toast('지웠어요', {
+          duration: 5000,
+          action: { label: '되돌리기', onClick: () => void undo(change) },
+        })
+      })
+    },
+    onSpot: (term) => {
+      setSelected(term)
+      setSheet('card')
+    },
+  }
+
+  const saveNote = async (remove = false) => {
+    if (!note) return
+    const geometry = { x: note.x, y: note.y, text: note.text.slice(0, 2000) }
+    const change = note.row
+      ? await write('annotations', { ...note.row, geometry }, { deleted: remove })
+      : await add({ page: note.page, kind: 'note', geometry })
+    history.push([change])
+    setNote(null)
+    if (remove) {
+      toast('메모를 지웠어요', {
+        duration: 5000,
+        action: { label: '되돌리기', onClick: () => void undo(change) },
+      })
+    }
+  }
+
+  const mark = (value: KnowState) =>
+    selected ? () => void setState(selected.term, selected.kind, value) : undefined
+
+  useShortcuts({
+    next: () => go(idx + 1),
+    previous: () => go(idx - 1),
+    known: mark('known'),
+    fuzzy: mark('fuzzy'),
+    unknown: mark('unknown'),
+    highlight: () => (view === 'pdf' ? setTool('highlight') : void markSelection()),
+    pen: paper.has_file
+      ? () => {
+          setView('pdf')
+          setTool('pen')
+        }
+      : undefined,
+    undo: () => void history.undo(),
+    redo: () => void history.redo(),
+  })
+
+  if (!ready || !section) return <p role="status" className="p-4">불러오는 중…</p>
+
+  const percent = Math.round((read.size / paper.sections.length) * 100)
+  const pick = (next: number) => {
+    go(next)
+    setSheet(null)
+    setSelected(null)
+  }
+
+  return (
+    <div>
+      <Progress value={percent} aria-label={`논문 진도 ${percent}%`} className="h-1 rounded-none" />
+      <div className="mx-auto flex max-w-7xl gap-6 p-4 pb-24 lg:pb-4">
+        <aside className="sticky top-4 hidden max-h-[90vh] w-60 shrink-0 overflow-y-auto lg:block">
+          <Toc paper={paper} current={idx} read={read} onPick={pick} />
+        </aside>
+        <main className="min-w-0 flex-1">
+          <Link to="/" className="text-sm text-primary underline">
+            ← 라이브러리
+          </Link>
+          <h2 className="my-1 text-xl font-semibold">{paper.title}</h2>
+          <p className="mb-2 text-sm text-muted-foreground">{paper.authors.join(', ')}</p>
+          <div className="mb-3 space-y-2">
+            {paper.has_file && (
+              <Tabs value={view} onValueChange={(value) => setView(value as 'text' | 'pdf')}>
+                <TabsList>
+                  <TabsTrigger value="text">본문</TabsTrigger>
+                  <TabsTrigger value="pdf">원본 PDF</TabsTrigger>
+                </TabsList>
+              </Tabs>
+            )}
+            <ReaderToolbar
+              pdf={view === 'pdf'}
+              tool={tool}
+              onTool={setTool}
+              color={color}
+              onColor={setColor}
+              onUndo={() => void history.undo()}
+              onRedo={() => void history.redo()}
+              canUndo={history.canUndo}
+              canRedo={history.canRedo}
+              onMark={() => void markSelection()}
+            />
+          </div>
+          <Onboarding />
+          {view === 'pdf' ? (
+            <Suspense fallback={<p role="status">PDF 보기를 불러오는 중…</p>}>
+              <PdfView
+                paperId={paper.id}
+                tool={tool}
+                color={color}
+                annotations={annotations.filter((a) => Array.isArray(a.geometry) || a.kind === 'note')}
+                terms={pdfTerms}
+                hidden={hidden}
+                states={states}
+                actions={pdfActions}
+                find={find}
+              />
+            </Suspense>
+          ) : (
+            <article className="mx-auto max-w-[72ch]">
+              {analysis?.question && (
+                <details className="mb-3 rounded-lg border p-3 text-sm">
+                  <summary className="cursor-pointer">읽기 전 질문 (건너뛰어도 돼요)</summary>
+                  <p className="mt-2">{analysis.question}</p>
+                </details>
+              )}
+              <div className="mb-2 flex flex-wrap items-center gap-2">
+                <h3 className="font-serif text-2xl font-semibold">
+                  {section.heading || `섹션 ${idx + 1}`}
+                </h3>
+                {analysis?.provider === 'phone' && <Badge variant="outline">폰 모델</Badge>}
+              </div>
+              <div className="mb-3 lg:hidden">
+                <AnalyzeStatus state={state} />
+              </div>
+              <SectionView
+                markdown={section.markdown}
+                terms={textTerms}
+                hidden={hidden}
+                states={states}
+                highlights={highlights}
+                actions={actions}
+                touch={touch}
+                analyzing={state.status === 'running'}
+                onSelect={select}
+              />
+              <div className="mt-6 hidden justify-between lg:flex">
+                <Button variant="outline" disabled={idx === 0} onClick={() => pick(idx - 1)}>
+                  ← 이전 섹션
+                </Button>
+                <Button
+                  variant="outline"
+                  disabled={idx === paper.sections.length - 1}
+                  onClick={() => pick(idx + 1)}
+                >
+                  다음 섹션 →
+                </Button>
+              </div>
+            </article>
+          )}
+        </main>
+        <aside className="sticky top-4 hidden max-h-[90vh] w-80 shrink-0 space-y-3 overflow-y-auto lg:block">
+          <AnalyzeControls state={state} />
+          <TermList terms={sectionTerms} states={states} onPick={select} />
+          {selected && !touch && (
+            <div className="rounded-xl border p-3">
+              <TermCard term={selected} state={states.get(termKey(selected.term))} actions={actions} />
+            </div>
+          )}
+        </aside>
+      </div>
+
+      {/* 좁은 화면: 아래 고정 바 */}
+      <div className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-between gap-1 border-t bg-background p-2 lg:hidden">
+        <Button variant="ghost" className="h-11" disabled={idx === 0} onClick={() => pick(idx - 1)}>
+          이전
+        </Button>
+        <Button variant="ghost" className="h-11" onClick={() => setSheet('toc')}>
+          목차
+        </Button>
+        <Button
+          className="h-11"
+          disabled={state.status === 'running' || state.status === 'queued'}
+          onClick={() => void state.run(state.status === 'done')}
+        >
+          분석
+        </Button>
+        <Button variant="ghost" className="h-11" onClick={() => setSheet('terms')}>
+          용어
+        </Button>
+        <Button
+          variant="ghost"
+          className="h-11"
+          disabled={idx === paper.sections.length - 1}
+          onClick={() => pick(idx + 1)}
+        >
+          다음
+        </Button>
+      </div>
+
+      <Sheet open={sheet === 'toc'} onOpenChange={(open) => setSheet(open ? 'toc' : null)}>
+        <SheetContent side="top" className="max-h-[70vh] overflow-y-auto p-4">
+          <SheetTitle>목차</SheetTitle>
+          <SheetDescription>읽을 섹션을 골라요.</SheetDescription>
+          <Toc paper={paper} current={idx} read={read} onPick={pick} />
+        </SheetContent>
+      </Sheet>
+      <Drawer
+        open={sheet === 'terms' || (sheet === 'card' && selected !== null)}
+        onOpenChange={(open) => !open && setSheet(null)}
+      >
+        <DrawerContent>
+          <div className="max-h-[50vh] overflow-y-auto p-4">
+            <DrawerTitle className="sr-only">
+              {sheet === 'card' ? '용어 설명' : '이 섹션의 용어'}
+            </DrawerTitle>
+            <DrawerDescription className="sr-only">눌러서 상태를 고를 수 있어요.</DrawerDescription>
+            {sheet === 'card' && selected ? (
+              <TermCard term={selected} state={states.get(termKey(selected.term))} actions={actions} />
+            ) : sectionTerms.length > 0 ? (
+              <TermList
+                terms={sectionTerms}
+                states={states}
+                onPick={(term) => {
+                  setSelected(term)
+                  setSheet('card')
+                }}
+              />
+            ) : (
+              <div className="space-y-2">
+                <p>아직 분석한 용어가 없어요.</p>
+                <AnalyzeControls state={state} />
+              </div>
+            )}
+          </div>
+        </DrawerContent>
+      </Drawer>
+      <Sheet open={note !== null} onOpenChange={(open) => !open && setNote(null)}>
+        <SheetContent side="bottom" className="space-y-2 p-4">
+          <SheetTitle>메모</SheetTitle>
+          <SheetDescription>이 자리에 남길 말을 적어요.</SheetDescription>
+          <Textarea
+            aria-label="메모 내용"
+            autoFocus
+            value={note?.text ?? ''}
+            onChange={(event) => setNote((n) => (n ? { ...n, text: event.target.value } : n))}
+          />
+          <div className="flex gap-2">
+            <Button disabled={!note?.text.trim()} onClick={() => void saveNote()}>
+              저장
+            </Button>
+            {note?.row && (
+              <Button variant="destructive" onClick={() => void saveNote(true)}>
+                삭제
+              </Button>
+            )}
+          </div>
+        </SheetContent>
+      </Sheet>
+    </div>
+  )
+}
+
+/** 좁은 화면에서는 분석 버튼이 아래 바에 있고, 여기에는 상태만 보여 준다. */
+function AnalyzeStatus({ state }: { state: AnalysisState }) {
+  if (state.status === 'error' || state.status === 'queued') return <AnalyzeControls state={state} />
+  if (state.status === 'running') return <AnalyzeControls state={state} />
+  return null
+}
+
+export default function ReaderPage() {
+  const { id = '' } = useParams()
+  const paper = usePaper(id)
+  if (paper.isPending) {
+    return (
+      <p role="status" className="p-4">
+        불러오는 중…
+      </p>
+    )
+  }
+  if (paper.isError) {
+    return (
+      <div role="alert" className="space-y-2 p-4">
+        <p>{errorMessage(paper.error)}</p>
+        <Button variant="outline" onClick={() => void paper.refetch()}>
+          다시 시도
+        </Button>
+        <Button asChild variant="ghost">
+          <Link to="/">라이브러리로</Link>
+        </Button>
+      </div>
+    )
+  }
+  return <Reader key={paper.data.id} paper={paper.data} />
+}
