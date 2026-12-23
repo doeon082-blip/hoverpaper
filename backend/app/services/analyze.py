@@ -262,11 +262,34 @@ class Analyzer:
             cached = record is not None
             if record is None:
                 record = await self._run(user_id, paper, idx, section, level, key)
+        return self._out(user_id, paper.id, idx, record, key, cached)
+
+    def cached_section(
+        self, user_id: str, paper_id: str, idx: int, level: Level = "normal"
+    ) -> SectionAnalysis | None:
+        """저장된 해설만 돌려준다. LLM을 부르지 않아서 화면을 열 때 써도 된다."""
+        paper, _ = self._section(user_id, paper_id, idx)
+        _, version = load_prompt(PROMPT_NAME)
+        key = cache_key(paper.paper_key, idx, self.llm.model, version, level)
+        record = self.repo.get_cached_analysis(key)
+        if record is None:
+            return None
+        return self._out(user_id, paper.id, idx, record, key, True)
+
+    def _out(
+        self,
+        user_id: str,
+        paper_id: str,
+        idx: int,
+        record: AnalysisRecord,
+        key: str,
+        cached: bool,
+    ) -> SectionAnalysis:
         # 캐시를 썼어도 '내가 본 용어'는 사용자별로 남긴다.
         names = [self.repo.canonical_term(t.term.lower()) for t in record.terms]
-        self.repo.add_occurrences(user_id, paper.id, idx, names)
+        self.repo.add_occurrences(user_id, paper_id, idx, names)
         return SectionAnalysis(
-            paper_id=paper.id,
+            paper_id=paper_id,
             idx=idx,
             model=record.model,
             provider=self.llm.name,

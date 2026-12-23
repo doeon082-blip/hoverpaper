@@ -250,3 +250,20 @@ async def test_ollama_connection_is_retried_once() -> None:
     with pytest.raises(LLMError):
         await provider.analyze("p", {})
     assert slow.call_count == before + 1
+
+
+def test_cached_analysis_never_calls_the_model(
+    settings: Settings, repo: SqliteRepository, tmp_path: Path
+) -> None:
+    llm = FakeProvider()
+    client = _client(settings, repo, tmp_path, llm)
+    paper_id = _paper(repo)
+    url = f"/papers/{paper_id}/sections/0/analysis"
+    assert client.get(url).status_code == 404
+    assert llm.calls == 0
+    _analyze(client, paper_id)
+    before = llm.calls
+    cached = client.get(url)
+    assert cached.status_code == 200 and cached.json()["cached"] is True
+    assert client.get(url + "?level=deep").status_code == 404
+    assert llm.calls == before

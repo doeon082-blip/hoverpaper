@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, Field
 
 from app.deps import get_user_id
-from app.models import Level, SectionAnalysis
+from app.models import Level, NotFoundError, SectionAnalysis
 from app.services.analyze import Analyzer
 
 router = APIRouter()
@@ -40,6 +40,20 @@ async def analyze(
     return await analyzer.analyze_section(
         user_id, paper_id, idx, force=options.force, level=options.level
     )
+
+
+@router.get("/papers/{paper_id}/sections/{idx}/analysis")
+def cached_analysis(
+    paper_id: str,
+    idx: int,
+    level: Level = "normal",
+    user_id: str = Depends(get_user_id),
+    analyzer: Analyzer = Depends(get_analyzer),
+) -> SectionAnalysis:
+    result = analyzer.cached_section(user_id, paper_id, idx, level)
+    if result is None:
+        raise NotFoundError("아직 분석하지 않은 섹션이에요.")
+    return result
 
 
 @router.post("/reports")
