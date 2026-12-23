@@ -45,21 +45,24 @@ export default function ScanPage() {
   const passed = useLocation().state as { text?: string; title?: string } | null
   const [text, setText] = useState(passed?.text ?? '')
   const [name, setName] = useState(passed?.title ?? '')
-  const [report, setReport] = useState<ScanReport | null>(null)
+  // 결과 카드와 번역·정리는 같은 글을 쓴다(훑은 뒤 입력칸을 고쳐도 섞이지 않게).
+  const [report, setReport] = useState<(ScanReport & { body: string; turn: number }) | null>(null)
   const [message, setMessage] = useState('')
   const latest = useRef(0)
 
   // 나중에 시작한 것만 화면에 남긴다(큰 파일을 연달아 고를 때).
-  const run = useCallback(async (load: () => Promise<string>) => {
+  const run = useCallback(async (load: () => Promise<string>, onRead?: (body: string) => void) => {
     const turn = ++latest.current
     setMessage('읽는 중…')
     setReport(null)
     try {
       const body = await load()
+      if (turn !== latest.current) return
+      onRead?.(body)
       const found = await scanText(body)
       if (turn !== latest.current) return
       if (found.sentences === 0) return setMessage('읽을 글이 없어요.')
-      setReport(found)
+      setReport({ ...found, body, turn })
       setMessage(body.length > MAX_SCAN_CHARS ? '글이 아주 길어 앞부분만 봤어요.' : '')
     } catch (error) {
       if (turn !== latest.current) return
@@ -79,11 +82,7 @@ export default function ScanPage() {
   const open = (file: File | undefined) => {
     if (!file) return
     setName(file.name)
-    void run(async () => {
-      const body = await readDocument(file)
-      setText(body)
-      return body
-    })
+    void run(() => readDocument(file), setText)
   }
 
   return (
@@ -154,8 +153,8 @@ export default function ScanPage() {
             </Button>
           </div>
           <div className="hp-result space-y-3">
-            <Tidy key={`tidy-${text}`} text={text} />
-            <Translation key={text} text={text} />
+            <Tidy key={`tidy-${report.turn}`} text={report.body} />
+            <Translation key={`translate-${report.turn}`} text={report.body} />
             {report.todos.length > 0 && (
               <Card title="해야 할 일이 보이는 문장">
                 <Lines items={report.todos} />
