@@ -141,6 +141,10 @@ class PaperService:
             raise NotFoundError("논문을 찾을 수 없어요.")
         return paper
 
+    def remove(self, user_id: str, paper_id: str) -> None:
+        if not self.repo.unlink_paper(user_id, paper_id):
+            raise NotFoundError("논문을 찾을 수 없어요.")
+
     def file_for(self, user_id: str, paper_id: str) -> Path:
         path = self.pdf_path(self.get(user_id, paper_id).paper_key)
         if not path.is_file():

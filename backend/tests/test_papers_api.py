@@ -145,3 +145,29 @@ def test_other_users_paper_is_404(
     assert other.get("/papers", headers=headers).json() == []
     assert other.get(f"/papers/{paper_id}", headers=headers).status_code == 404
     assert other.get(f"/papers/{paper_id}/file", headers=headers).status_code == 404
+
+
+def test_remove_from_library_keeps_data_and_readding_restores(
+    client: TestClient, arxiv: FakeArxiv
+) -> None:
+    paper_id = _add(client)["id"]
+    assert client.delete(f"/papers/{paper_id}").status_code == 204
+    assert client.get("/papers").json() == []
+    assert client.get(f"/papers/{paper_id}").status_code == 404
+    assert client.delete(f"/papers/{paper_id}").status_code == 404
+    # 본문은 남아 있어 다시 넣으면 같은 논문이고 arXiv를 또 부르지 않는다.
+    assert _add(client)["id"] == paper_id
+    assert len(arxiv.calls) == 2
+
+
+def test_remove_other_users_paper_is_404(
+    client: TestClient, make_client: Callable[..., TestClient], repo: SqliteRepository
+) -> None:
+    paper_id = _upload(client, paper_pdf()).json()["id"]  # type: ignore[attr-defined]
+    local.set_remote_access(repo, True)
+    token = "device-token-of-another-user"
+    repo.create_device("someone-else", "phone", local.hash_token(token))
+    other = make_client("192.168.0.9", "http://192.168.0.2:8000")
+    headers = {"Authorization": f"Bearer {token}"}
+    assert other.delete(f"/papers/{paper_id}", headers=headers).status_code == 404
+    assert len(client.get("/papers").json()) == 1

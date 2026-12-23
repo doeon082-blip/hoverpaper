@@ -1,4 +1,4 @@
-"""논문 넣기·목록·본문·원본 PDF."""
+"""논문 넣기·목록·본문·원본 PDF·목록에서 빼기."""
 
 from fastapi import APIRouter, Depends, Request, UploadFile
 from fastapi.responses import FileResponse
@@ -55,6 +55,15 @@ def get_paper(
     paper = papers.get(user_id, paper_id)
     papers.repo.touch_paper(user_id, paper_id)
     return papers.to_out(paper)
+
+
+@router.delete("/{paper_id}", status_code=204)
+def remove_paper(
+    paper_id: str,
+    user_id: str = Depends(get_user_id),
+    papers: PaperService = Depends(get_papers),
+) -> None:
+    papers.remove(user_id, paper_id)
 
 
 @router.get("/{paper_id}/file")

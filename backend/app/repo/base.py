@@ -192,6 +192,14 @@ class Repository(ABC):
             )
         return summaries
 
+    def unlink_paper(self, user_id: str, paper_id: str) -> bool:
+        """내 목록에서만 뺀다. 본문·해설·표시는 남아서 다시 넣으면 그대로 보인다."""
+        link = {"user_id": user_id, "paper_id": paper_id}
+        if self.one("user_papers", link) is None:
+            return False
+        self.delete("user_papers", link)
+        return True
+
     def touch_paper(self, user_id: str, paper_id: str) -> None:
         where = {"user_id": user_id, "paper_id": paper_id}
         self.update("user_papers", where, {"last_read_at": now_iso()})
