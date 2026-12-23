@@ -112,6 +112,11 @@ class PaperService:
             raise NotPdfError("PDF 파일만 올릴 수 있어요.")
         digest = hashlib.sha256(data).hexdigest()
         paper_key = f"pdf:{digest}"
+        # 같은 파일을 다시 열면(파인더 더블클릭 등) 기다리지 않고 바로 연다.
+        existing = self.repo.link_existing(user_id, paper_key, private=True)
+        if existing is not None:
+            self._store_pdf(paper_key, data)
+            return existing
         path = self.pdf_path(paper_key)
         already_stored = path.is_file()
         self._store_pdf(paper_key, data)

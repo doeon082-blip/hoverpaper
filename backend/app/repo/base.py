@@ -143,9 +143,12 @@ class Repository(ABC):
             self.insert("user_papers", {**link, "added_at": now_iso(), "last_read_at": None})
         return self._paper(row)
 
-    def link_existing(self, user_id: str, paper_key: str) -> Paper | None:
-        """이미 저장된 공개 논문이면 내 목록에 넣고 돌려준다(arXiv를 다시 부르지 않게)."""
-        row = self.one("papers", {"paper_key": paper_key, "owner_id": None})
+    def link_existing(
+        self, user_id: str, paper_key: str, *, private: bool = False
+    ) -> Paper | None:
+        """이미 읽어 둔 논문이면 내 목록에 넣고 돌려준다(다시 받거나 읽지 않게)."""
+        owner = user_id if private else None
+        row = self.one("papers", {"paper_key": paper_key, "owner_id": owner})
         if row is None:
             return None
         link = {"user_id": user_id, "paper_id": row["id"]}

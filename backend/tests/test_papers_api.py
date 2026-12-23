@@ -171,3 +171,21 @@ def test_remove_other_users_paper_is_404(
     headers = {"Authorization": f"Bearer {token}"}
     assert other.delete(f"/papers/{paper_id}", headers=headers).status_code == 404
     assert len(client.get("/papers").json()) == 1
+
+
+def test_same_pdf_again_opens_without_parsing(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    first = _upload(client, paper_pdf()).json()  # type: ignore[attr-defined]
+
+    def fail(*args: object) -> object:
+        raise AssertionError("같은 파일을 다시 읽으면 안 돼요")
+
+    monkeypatch.setattr("app.services.papers.parse_pdf", fail)
+    again = _upload(client, paper_pdf(), "other name.pdf").json()  # type: ignore[attr-defined]
+    assert again["id"] == first["id"]
+    # 목록에서 뺐다가 다시 열어도 마찬가지.
+    client.delete(f"/papers/{first['id']}")
+    back = _upload(client, paper_pdf()).json()  # type: ignore[attr-defined]
+    assert back["id"] == first["id"]
+    assert len(client.get("/papers").json()) == 1
