@@ -69,6 +69,12 @@ export function analysisKey(paperId: string, idx: number, level: Level): string 
 }
 
 /** 라이브러리를 끊긴 상태에서도 보여 주려고 마지막 목록을 담아 둔다. */
+/** 목록에서 뺀 논문의 본문·원본 사본을 이 기기에서 치운다. 표시는 남긴다. */
+export async function forgetPaper(id: string): Promise<void> {
+  await db.papers.delete(id)
+  await db.files.delete(id)
+}
+
 export async function cacheList(list: PaperSummary[]): Promise<void> {
   await db.meta.put({ key: 'library', value: list })
 }

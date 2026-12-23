@@ -3,6 +3,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { lazy, Suspense, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { toast } from 'sonner'
 
 import { PaperCard } from '@/components/PaperCard'
 import { Button } from '@/components/ui/button'
@@ -37,7 +38,40 @@ export default function LibraryPage() {
   const [adding, setAdding] = useState(false)
   const [busy, setBusy] = useState<string | null>(null)
   const [failure, setFailure] = useState<string | null>(null)
+  const [leaving, setLeaving] = useState<ReadonlySet<string>>(new Set())
   const papers = useQuery({ queryKey: ['papers'], queryFn: loadLibrary, retry: false })
+
+  /** 5초 동안 되돌릴 수 있게, 서버에는 시간이 지난 뒤에 알린다. */
+  const remove = (paper: PaperSummary) => {
+    setLeaving((ids) => new Set(ids).add(paper.id))
+    const restore = () => setLeaving((ids) => new Set([...ids].filter((id) => id !== paper.id)))
+    const commit = async () => {
+      try {
+        await api.removePaper(paper.id)
+        await (await import('@/sync/db')).forgetPaper(paper.id)
+        client.removeQueries({ queryKey: ['paper', paper.id] })
+        await client.invalidateQueries({ queryKey: ['papers'] })
+      } catch (error) {
+        toast(errorMessage(error))
+      }
+      restore()
+    }
+    const notice = toast(`'${paper.title}'을(를) 목록에서 뺐어요`, {
+      duration: Infinity,
+      description: '표시와 기록은 남아요. 같은 논문을 다시 추가하면 돌아와요.',
+      action: {
+        label: '되돌리기',
+        onClick: () => {
+          clearTimeout(timer)
+          restore()
+        },
+      },
+    })
+    const timer = setTimeout(() => {
+      toast.dismiss(notice)
+      void commit()
+    }, 5000)
+  }
 
   const opened = (id: string) => {
     void client.invalidateQueries({ queryKey: ['papers'] })
@@ -57,7 +91,8 @@ export default function LibraryPage() {
   }
 
   const needle = query.trim().toLowerCase()
-  const shown = (papers.data ?? []).filter((p) =>
+  const listed = (papers.data ?? []).filter((p) => !leaving.has(p.id))
+  const shown = listed.filter((p) =>
     `${p.title} ${p.authors.join(' ')}`.toLowerCase().includes(needle),
   )
 
@@ -86,7 +121,7 @@ export default function LibraryPage() {
           </Button>
         </div>
       )}
-      {papers.data?.length === 0 && (
+      {papers.data && listed.length === 0 && (
         <section className="space-y-3 rounded-xl border p-6 text-center">
           <p className="font-medium">아직 논문이 없어요. 샘플로 바로 시작해 보세요.</p>
           <div className="flex flex-wrap justify-center gap-2">
@@ -111,7 +146,7 @@ export default function LibraryPage() {
           {failure}
         </p>
       )}
-      {papers.data && papers.data.length > 0 && shown.length === 0 && (
+      {listed.length > 0 && shown.length === 0 && (
         <div className="space-y-2">
           <p>'{query}'에 맞는 논문이 없어요.</p>
           <Button variant="outline" onClick={() => setQuery('')}>
@@ -121,7 +156,7 @@ export default function LibraryPage() {
       )}
       <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
         {shown.map((paper) => (
-          <PaperCard key={paper.id} paper={paper} />
+          <PaperCard key={paper.id} paper={paper} onRemove={remove} />
         ))}
       </div>
       {adding && (

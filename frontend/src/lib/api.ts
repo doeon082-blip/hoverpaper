@@ -72,6 +72,10 @@ export const api = {
   health: () => request<Health>('/health'),
   listPapers: () => request<PaperSummary[]>('/papers'),
   getPaper: (id: string) => request<Paper>(`/papers/${encodeURIComponent(id)}`),
+  /** 내 목록에서 뺀다(204라 본문이 없다). */
+  removePaper: async (id: string) => {
+    await rawRequest(`/papers/${encodeURIComponent(id)}`, { method: 'DELETE' })
+  },
   addArxiv: (url: string) => request<Paper>('/papers', { method: 'POST', body: { url } }),
   uploadPdf: (file: File) => {
     const form = new FormData()

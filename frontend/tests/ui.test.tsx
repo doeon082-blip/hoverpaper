@@ -1,7 +1,8 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { Toaster } from 'sonner'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import AddPaperDialog from '@/components/AddPaperDialog'
 import { SyncBadge } from '@/components/SyncBadge'
@@ -127,4 +128,35 @@ it('펜 밑줄 낱말: 분석된 용어는 통째로, 흔한 말은 빼고', () 
   ])
   expect(termsFromWords(['the', 'and', 'of'], [])).toEqual([])
   expect(termsFromWords([], [])).toEqual([])
+})
+
+it('논문을 목록에서 빼도 5초 안에 되돌리면 서버에 지우라고 하지 않는다', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true })
+  const paper = { id: 'p1', title: 'Widgets', authors: [], source_kind: 'pdf', source_ref: 'w.pdf',
+    section_count: 2, read_count: 0, added_at: '2026-01-01', last_read_at: null }
+  const server = fakeServer({
+    'GET /papers': () => [paper],
+    'DELETE /papers/p1': () => new Response(null, { status: 204 }),
+  })
+  const deleted = () => server.calls.filter((c) => c.method === 'DELETE').length
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <MemoryRouter>
+        <LibraryPage />
+        <Toaster />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  )
+  const remove = () => screen.findByRole('button', { name: 'Widgets 목록에서 빼기' })
+
+  fireEvent.click(await remove())
+  expect(screen.queryByText('Widgets')).toBeNull()
+  fireEvent.click(await screen.findByRole('button', { name: '되돌리기' }))
+  await act(() => vi.advanceTimersByTimeAsync(6000))
+  expect(deleted()).toBe(0)
+
+  fireEvent.click(await remove())
+  await act(() => vi.advanceTimersByTimeAsync(6000))
+  expect(deleted()).toBe(1)
+  vi.useRealTimers()
 })
