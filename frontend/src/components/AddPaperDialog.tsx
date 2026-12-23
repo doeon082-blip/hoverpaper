@@ -48,7 +48,8 @@ export default function AddPaperDialog({ open, onOpenChange, onAdded }: Props) {
   }
 
   const addFile = (file: File | undefined) => {
-    if (!file) return
+    // 올리는 동안 끌어다 놓은 것은 받지 않는다(두 번 올리지 않게).
+    if (!file || busy) return
     if (!UPLOADABLE.test(file.name) && !UPLOADABLE_TYPES.includes(file.type)) {
       setError(MESSAGES.NOT_UPLOADABLE)
     } else if (file.size > MAX_PDF_BYTES) {
@@ -109,7 +110,10 @@ export default function AddPaperDialog({ open, onOpenChange, onAdded }: Props) {
                 aria-label="PDF 파일 고르기"
                 className="max-w-full text-sm"
                 disabled={Boolean(busy)}
-                onChange={(event) => addFile(event.target.files?.[0])}
+                onChange={(event) => {
+                  addFile(event.target.files?.[0])
+                  event.target.value = '' // 실패한 뒤 같은 파일을 다시 골라도 올라가게.
+                }}
               />
             </label>
           </TabsContent>
