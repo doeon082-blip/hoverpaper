@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { toast } from 'sonner'
 
+import { SpeakButton } from '@/components/SpeakButton'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -14,7 +15,8 @@ import { copyText } from '@/lib/clipboard'
 import { termKey } from '@/lib/highlight'
 import { STATE_LABEL } from '@/lib/labels'
 import { errorMessage } from '@/lib/messages'
-import type { TermKind } from '@/lib/types'
+import { speak } from '@/lib/speak'
+import type { KnowState, TermKind, VocabEntry } from '@/lib/types'
 
 type Filter = 'all' | 'fuzzy' | 'unknown'
 const FILTERS: [Filter, string][] = [
@@ -22,6 +24,88 @@ const FILTERS: [Filter, string][] = [
   ['unknown', '몰라'],
   ['all', '전체'],
 ]
+
+function Line({ title, text, listen }: { title: string; text: string; listen: string }) {
+  return (
+    <div>
+      <dt className="text-xs text-muted-foreground">{title}</dt>
+      <dd className="flex items-start gap-1">
+        <span className="min-w-0 flex-1">{text}</span>
+        <SpeakButton text={text} label={listen} />
+      </dd>
+    </div>
+  )
+}
+
+/** 낱말을 누르면 소리 내어 읽고, 뜻·예문·논문 속 문장을 편다. */
+function VocabRow({
+  entry,
+  state,
+  onState,
+}: {
+  entry: VocabEntry
+  state: KnowState | null
+  onState: (state: KnowState) => void
+}) {
+  const [open, setOpen] = useState(false)
+  const details =
+    entry.short_def || entry.in_paper || entry.analogy || entry.example || entry.evidence
+  return (
+    <li className="space-y-1 py-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          className="min-h-11 rounded-md text-left font-medium underline decoration-dotted underline-offset-4"
+          aria-expanded={open}
+          onClick={() => {
+            if (!open) speak(entry.term)
+            setOpen(!open)
+          }}
+        >
+          {entry.term}
+        </button>
+        <SpeakButton text={entry.term} label={`'${entry.term}' 발음 듣기`} />
+        {entry.pronunciation && (
+          <span className="text-sm text-muted-foreground">[{entry.pronunciation}]</span>
+        )}
+        {state && <Badge variant="secondary">{STATE_LABEL[state]}</Badge>}
+        {entry.paper_count > 0 && (
+          <span className="text-sm text-muted-foreground" title={entry.paper_titles.join('\n')}>
+            논문 {entry.paper_count}편
+          </span>
+        )}
+      </div>
+      <p className="text-sm text-muted-foreground">{entry.short_def || '설명이 아직 없어요.'}</p>
+      {open && (
+        <dl className="space-y-2 rounded-lg bg-muted/50 p-3 text-sm">
+          {entry.short_def && <Line title="뜻" text={entry.short_def} listen="뜻 듣기" />}
+          {entry.in_paper && <Line title="이 논문에서" text={entry.in_paper} listen="쓰임 듣기" />}
+          {entry.analogy && <Line title="비유" text={entry.analogy} listen="비유 듣기" />}
+          {entry.example && <Line title="예문" text={entry.example} listen="예문 듣기" />}
+          {entry.evidence && (
+            <Line title="논문 속 문장" text={entry.evidence} listen="논문 속 문장 듣기" />
+          )}
+          {!details && (
+            <p>이 낱말이 나온 섹션을 ‘이 섹션 분석’하면 뜻과 예문이 생겨요.</p>
+          )}
+        </dl>
+      )}
+      <div className="flex gap-1.5">
+        {(['known', 'fuzzy', 'unknown'] as const).map((value) => (
+          <Button
+            key={value}
+            size="sm"
+            variant={state === value ? 'default' : 'ghost'}
+            aria-pressed={state === value}
+            onClick={() => onState(value)}
+          >
+            {STATE_LABEL[value]}
+          </Button>
+        ))}
+      </div>
+    </li>
+  )
+}
 
 export default function VocabPage() {
   const [kind, setKind] = useState<TermKind>('term')
@@ -88,41 +172,14 @@ export default function VocabPage() {
         </div>
       )}
       <ul className="divide-y">
-        {rows.map((entry) => {
-          const state = states.get(termKey(entry.term)) ?? entry.state
-          return (
-            <li key={`${entry.term}-${entry.kind}`} className="space-y-1 py-3">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="font-medium">{entry.term}</span>
-                {state && <Badge variant="secondary">{STATE_LABEL[state]}</Badge>}
-                {entry.paper_count > 0 && (
-                  <span
-                    className="text-sm text-muted-foreground"
-                    title={entry.paper_titles.join('\n')}
-                  >
-                    논문 {entry.paper_count}편
-                  </span>
-                )}
-              </div>
-              <p className="text-sm text-muted-foreground">
-                {entry.short_def || '설명이 아직 없어요.'}
-              </p>
-              <div className="flex gap-1.5">
-                {(['known', 'fuzzy', 'unknown'] as const).map((value) => (
-                  <Button
-                    key={value}
-                    size="sm"
-                    variant={state === value ? 'default' : 'ghost'}
-                    aria-pressed={state === value}
-                    onClick={() => void setState(entry.term, entry.kind, value)}
-                  >
-                    {STATE_LABEL[value]}
-                  </Button>
-                ))}
-              </div>
-            </li>
-          )
-        })}
+        {rows.map((entry) => (
+          <VocabRow
+            key={`${entry.term}-${entry.kind}`}
+            entry={entry}
+            state={states.get(termKey(entry.term)) ?? entry.state}
+            onState={(value) => void setState(entry.term, entry.kind, value)}
+          />
+        ))}
       </ul>
         </TabsContent>
       </Tabs>
