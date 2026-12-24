@@ -84,6 +84,9 @@ export interface AppUpdate {
   install: () => Promise<void>
 }
 
+/** 폰·태블릿 앱은 맥 서버가 될 수 없다. 기기 연결 코드를 만드는 칸은 컴퓨터에서만 보인다. */
+export const canHostDevices = (): boolean => getPlatform() !== 'capacitor'
+
 /** 설치판은 서버 주소를 바꿀 수 있다. 브라우저는 화면을 준 서버를 쓴다. */
 export const canChangeServer = (): boolean => getPlatform() !== 'web'
 

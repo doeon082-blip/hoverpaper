@@ -17,6 +17,7 @@ import { LEVEL_LABEL } from '@/lib/labels'
 import { errorMessage } from '@/lib/messages'
 import {
   canChangeServer,
+  canHostDevices,
   canUpdate,
   checkForUpdate,
   DEMO,
@@ -254,7 +255,8 @@ export default function SettingsSheet({
 }) {
   const settings = useSettings()
   const client = useQueryClient()
-  const thisComputer = isLoopbackUrl(serverUrl())
+  // 연결 전의 폰도 주소가 localhost라, 주소만 보면 맥으로 착각한다.
+  const thisComputer = canHostDevices() && isLoopbackUrl(serverUrl())
   const { states, setState } = useTermStates()
   const health = useQuery({ queryKey: ['health'], queryFn: api.health, retry: false })
   const cloud = health.data?.mode === 'supabase'
