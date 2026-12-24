@@ -5,7 +5,8 @@ from typing import Any, Literal
 from fastapi import APIRouter, Body, Depends
 from fastapi.responses import JSONResponse, PlainTextResponse, Response
 
-from app.deps import get_repo, get_user_id
+from app.config import Settings
+from app.deps import get_repo, get_settings, get_user_id
 from app.models import NotFoundError
 from app.repo.base import Repository
 from app.services import export
@@ -45,8 +46,9 @@ def import_all(
     data: dict[str, Any] = Body(),
     user_id: str = Depends(get_user_id),
     repo: Repository = Depends(get_repo),
+    settings: Settings = Depends(get_settings),
 ) -> dict[str, int]:
-    return export.import_json(repo, user_id, data)
+    return export.import_json(repo, user_id, data, app_mode=settings.app_mode)
 
 
 @router.get("/papers/{paper_id}/export")

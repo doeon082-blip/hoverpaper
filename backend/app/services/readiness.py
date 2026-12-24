@@ -10,6 +10,7 @@ from app.llm.base import LLMBadOutput, LLMError, LLMProvider
 from app.llm.prompts import load_prompt
 from app.models import AppError, LlmCall, NotFoundError, Paper, Readiness
 from app.repo.base import Repository
+from app.services.papers import BodyLoader, stored_body
 from app.services.usage import count_call
 
 PROMPT_NAME = "paper_concepts"
@@ -60,7 +61,14 @@ def score(concepts: list[tuple[str, float]], states: Mapping[str, str]) -> Readi
 
 
 class ReadinessService:
-    def __init__(self, repo: Repository, llm: LLMProvider, daily_limit: int) -> None:
+    def __init__(
+        self,
+        repo: Repository,
+        llm: LLMProvider,
+        daily_limit: int,
+        load_body: BodyLoader = stored_body,
+    ) -> None:
+        self.load_body = load_body
         self.repo = repo
         self.llm = llm
         self.daily_limit = daily_limit
@@ -110,7 +118,7 @@ class ReadinessService:
             raise NotPaperError("읽기 준비도는 논문에서만 볼 수 있어요.")
         concepts = self.repo.get_concepts(paper_id)
         if not concepts:
-            concepts = await self._extract(user_id, paper)
+            concepts = await self._extract(user_id, await self.load_body(paper))
             self.repo.set_concepts(paper_id, concepts)
         states = {s.term: s.state for s in self.repo.list_term_states(user_id)}
         return score(concepts, states)

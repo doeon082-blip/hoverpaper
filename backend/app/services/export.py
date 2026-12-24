@@ -20,6 +20,7 @@ from app.models import (
     TermOut,
 )
 from app.repo.base import SYNC_TABLES, Repository, now_iso
+from app.services.papers import may_store_body
 from app.sync.service import apply_change
 
 EXPORT_VERSION = 1
@@ -110,10 +111,13 @@ def export_json(repo: Repository, user_id: str) -> dict[str, Any]:
     return data.model_dump()
 
 
-def _import_paper(repo: Repository, user_id: str, paper: _PaperRow) -> str | None:
+def _import_paper(repo: Repository, user_id: str, paper: _PaperRow, app_mode: str) -> str | None:
     """논문을 넣고 이 DB에서의 id를 돌려준다."""
     row = paper.model_dump(exclude={"added_at", "last_read_at"})
-    row["owner_id"] = None if paper.owner_id is None else user_id
+    # 올린 PDF는 올린 사람 것, arXiv는 함께 쓴다(파일에 적힌 주인은 믿지 않는다).
+    row["owner_id"] = user_id if paper.source_kind == "pdf" else None
+    if not may_store_body(app_mode, paper.source_kind, paper.license_url):
+        row["sections"] = None  # 로컬에서 내보낸 본문을 클라우드에 옮겨 담지 않는다.
     existing = repo.one("papers", {"paper_key": row["paper_key"], "owner_id": row["owner_id"]})
     if existing is None:
         if repo.one("papers", {"id": paper.id}) is not None:
@@ -131,7 +135,7 @@ def _import_paper(repo: Repository, user_id: str, paper: _PaperRow) -> str | Non
     return paper_id
 
 
-def import_json(repo: Repository, user_id: str, raw: Any) -> dict[str, int]:
+def import_json(repo: Repository, user_id: str, raw: Any, *, app_mode: str) -> dict[str, int]:
     """내보낸 JSON을 합친다. 충돌은 동기화와 같은 규칙이라 두 번 가져와도 같다."""
     try:
         data = ExportData.model_validate(raw)
@@ -146,7 +150,7 @@ def import_json(repo: Repository, user_id: str, raw: Any) -> dict[str, int]:
 
     ids: dict[str, str] = {}
     for paper in data.papers:
-        new_paper_id = _import_paper(repo, user_id, paper)
+        new_paper_id = _import_paper(repo, user_id, paper, app_mode)
         if new_paper_id is not None:
             ids[paper.id] = new_paper_id
     for alias in data.aliases:

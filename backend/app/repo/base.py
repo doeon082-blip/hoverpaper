@@ -155,6 +155,14 @@ class Repository(ABC):
             self.insert("user_papers", {**link, "added_at": now_iso(), "last_read_at": None})
         return self._paper(row)
 
+    def set_sections(self, paper_id: str, sections: list[Section]) -> None:
+        """비어 있던 본문을 채운다(다시 받아 온 것을 저장해도 될 때)."""
+        values = {
+            "sections": [s.model_dump() for s in sections],
+            "section_headings": [s.heading for s in sections],
+        }
+        self.update("papers", {"id": paper_id}, values)
+
     def link_existing(self, user_id: str, paper_key: str, *, private: bool = False) -> Paper | None:
         """이미 읽어 둔 논문이면 내 목록에 넣고 돌려준다(다시 받거나 읽지 않게)."""
         owner = user_id if private else None

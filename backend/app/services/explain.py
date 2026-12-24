@@ -11,6 +11,7 @@ from app.models import ExplainFeedback, ExplainResult, LlmCall, NotFoundError
 from app.repo.base import Repository
 from app.services.analyze import MAX_CHUNK_CHARS
 from app.services.evidence import evidence_ok
+from app.services.papers import BodyLoader, stored_body
 from app.services.usage import count_call
 
 PROMPT_NAME = "explain_feedback"
@@ -45,7 +46,14 @@ def _schema() -> dict[str, Any]:
 
 
 class ExplainService:
-    def __init__(self, repo: Repository, llm: LLMProvider, daily_limit: int) -> None:
+    def __init__(
+        self,
+        repo: Repository,
+        llm: LLMProvider,
+        daily_limit: int,
+        load_body: BodyLoader = stored_body,
+    ) -> None:
+        self.load_body = load_body
         self.repo = repo
         self.llm = llm
         self.daily_limit = daily_limit
@@ -81,7 +89,7 @@ class ExplainService:
         paper = self.repo.get_paper(user_id, paper_id)
         if paper is None:
             raise NotFoundError("논문을 찾을 수 없어요.")
-        sections = paper.sections or []
+        sections = (await self.load_body(paper)).sections or []
         if not 0 <= idx < len(sections):
             raise NotFoundError("섹션을 찾을 수 없어요.")
         section = sections[idx]

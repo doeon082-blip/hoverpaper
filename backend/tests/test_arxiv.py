@@ -85,6 +85,14 @@ def test_html_fixture() -> None:
     assert doc.license_url == "https://creativecommons.org/licenses/by/4.0/"
 
 
+def test_a_license_link_inside_the_text_is_not_the_papers_license() -> None:
+    link = '<a href="https://creativecommons.org/licenses/by/4.0/">CC BY</a>'
+    html = f"""<article class="ltx_document"><h1 class="ltx_title_document">T</h1>
+    <section class="ltx_section"><h2 class="ltx_title">1 Intro</h2><p>Image from {link}.</p>
+    <figure><figcaption>Reused under {link}</figcaption></figure></section></article>"""
+    assert parse_arxiv_html(html.encode()).license_url is None
+
+
 def test_html_without_sections_is_rejected() -> None:
     html = b"""<article class="ltx_document"><h1 class="ltx_title_document">T</h1>
     <div class="ltx_abstract"><p>only abstract</p></div></article>"""

@@ -30,6 +30,7 @@ from app.models import (
 )
 from app.repo.base import Repository, now_iso
 from app.services.evidence import evidence_ok
+from app.services.papers import BodyLoader, stored_body
 from app.services.study import collect_phrases
 from app.services.usage import count_call
 from app.sync.clock import Clock
@@ -142,7 +143,9 @@ class Analyzer:
         daily_limit: int,
         report_log: Path,
         clock: Clock,
+        load_body: BodyLoader = stored_body,
     ) -> None:
+        self.load_body = load_body
         self.repo = repo
         self.llm = llm
         self.daily_limit = daily_limit
@@ -151,14 +154,14 @@ class Analyzer:
         # 같은 섹션을 동시에 두 번 요청해도(미리 분석) 모델은 한 번만 부른다.
         self._locks: defaultdict[str, asyncio.Lock] = defaultdict(asyncio.Lock)
 
-    def _section(self, user_id: str, paper_id: str, idx: int) -> tuple[Paper, Section]:
+    def _paper(self, user_id: str, paper_id: str, idx: int) -> Paper:
+        """그 섹션이 있는 내 논문. 저장하지 않은 본문이면 sections는 아직 비어 있다."""
         paper = self.repo.get_paper(user_id, paper_id)
         if paper is None:
             raise NotFoundError("논문을 찾을 수 없어요.")
-        sections = paper.sections or []
-        if not 0 <= idx < len(sections):
+        if not 0 <= idx < paper.section_count:
             raise NotFoundError("섹션을 찾을 수 없어요.")
-        return paper, sections[idx]
+        return paper
 
     async def _ask(
         self, user_id: str, key: str, version: str, prompt: str, section_text: str
@@ -259,21 +262,25 @@ class Analyzer:
         force: bool = False,
         level: Level = "normal",
     ) -> SectionAnalysis:
-        paper, section = self._section(user_id, paper_id, idx)
+        paper = self._paper(user_id, paper_id, idx)
         _, version = load_prompt(PROMPT_NAME)
         key = cache_key(paper.paper_key, idx, self.llm.model, version, level)
         async with self._locks[key]:
             record = None if force else self.repo.get_cached_analysis(key)
             cached = record is not None
             if record is None:
-                record = await self._run(user_id, paper, idx, section, level, key)
+                # 본문은 모델을 부를 때만 필요하다(저장된 해설이면 다시 받지 않는다).
+                sections = (await self.load_body(paper)).sections or []
+                if idx >= len(sections):
+                    raise NotFoundError("섹션을 찾을 수 없어요.")
+                record = await self._run(user_id, paper, idx, sections[idx], level, key)
         return self._out(user_id, paper.id, idx, record, key, cached)
 
     def cached_section(
         self, user_id: str, paper_id: str, idx: int, level: Level = "normal"
     ) -> SectionAnalysis | None:
         """저장된 해설만 돌려준다. LLM을 부르지 않아서 화면을 열 때 써도 된다."""
-        paper, _ = self._section(user_id, paper_id, idx)
+        paper = self._paper(user_id, paper_id, idx)
         _, version = load_prompt(PROMPT_NAME)
         key = cache_key(paper.paper_key, idx, self.llm.model, version, level)
         record = self.repo.get_cached_analysis(key)
@@ -339,7 +346,7 @@ class Analyzer:
         self, user_id: str, paper_id: str, idx: int, level: Level, term: str, reason: str | None
     ) -> None:
         """'이 설명 틀렸어': 캐시에서 빼고 평가 세트 후보로 남긴다."""
-        paper, section = self._section(user_id, paper_id, idx)
+        paper = self._paper(user_id, paper_id, idx)
         _, version = load_prompt(PROMPT_NAME)
         key = cache_key(paper.paper_key, idx, self.llm.model, version, level)
         record = self.repo.get_cached_analysis(key)
@@ -353,7 +360,7 @@ class Analyzer:
         line = {
             "reported_at": now_iso(),
             "paper_key": paper.paper_key,
-            "heading": section.heading,
+            "heading": paper.heading(idx),
             "model": self.llm.model,
             "prompt_version": version,
             "reason": reason,

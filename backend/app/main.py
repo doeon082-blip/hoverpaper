@@ -141,16 +141,22 @@ def create_app(
     app.state.llm = llm or build_llm(settings)
     app.state.clock = Clock("server")
     app.state.papers = PaperService(app.state.repo, arxiv or ArxivClient(), settings)
+    load_body = app.state.papers.with_body
     app.state.analyzer = Analyzer(
         app.state.repo,
         app.state.llm,
         settings.daily_llm_limit,
         report_log or BACKEND_DIR / "eval" / "reported.jsonl",
         app.state.clock,
+        load_body,
     )
-    app.state.readiness = ReadinessService(app.state.repo, app.state.llm, settings.daily_llm_limit)
+    app.state.readiness = ReadinessService(
+        app.state.repo, app.state.llm, settings.daily_llm_limit, load_body
+    )
     app.state.references = ReferenceService(app.state.repo)
-    app.state.explain = ExplainService(app.state.repo, app.state.llm, settings.daily_llm_limit)
+    app.state.explain = ExplainService(
+        app.state.repo, app.state.llm, settings.daily_llm_limit, load_body
+    )
 
     # 나중에 더한 것이 바깥에서 먼저 돈다. CORS가 바깥이어야 거절 응답에도 헤더가 붙고,
     # 화면 파일도 NetworkGuard를 거쳐야 '다른 기기 연결'이 꺼졌을 때 밖에서 못 본다.

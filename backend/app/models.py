@@ -47,6 +47,14 @@ class Paper(BaseModel):
     owner_id: str | None = None
     created_at: str
 
+    @property
+    def section_count(self) -> int:
+        # 저장하지 않은 본문(sections=None)도 제목 목록으로 섹션 수를 안다.
+        return len(self.section_headings if self.sections is None else self.sections)
+
+    def heading(self, idx: int) -> str:
+        return self.section_headings[idx] if self.sections is None else self.sections[idx].heading
+
 
 class SectionOut(BaseModel):
     idx: int

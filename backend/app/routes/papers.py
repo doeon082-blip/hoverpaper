@@ -62,14 +62,15 @@ def list_papers(
 
 
 @router.get("/{paper_id}")
-def get_paper(
+async def get_paper(
     paper_id: str,
     user_id: str = Depends(get_user_id),
     papers: PaperService = Depends(get_papers),
 ) -> PaperOut:
     paper = papers.get(user_id, paper_id)
     papers.repo.touch_paper(user_id, paper_id)
-    return papers.to_out(paper)
+    # 클라우드에 저장하지 않은 본문은 여기서 arXiv에서 다시 받는다.
+    return papers.to_out(await papers.with_body(paper))
 
 
 @router.delete("/{paper_id}", status_code=204)

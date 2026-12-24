@@ -229,10 +229,19 @@ def _references(root: LexborNode) -> list[str]:
 
 
 def _license(root: LexborNode) -> str | None:
-    link = root.css_first(
+    """논문 자체의 CC 표시. 본문 섹션·그림·표 안의 링크는 남의 자료 출처일 수 있어 뺀다.
+
+    클라우드 모드는 이 값으로 본문을 저장할지 정하므로 넓게 잡으면 안 된다.
+    """
+    for link in root.css(
         'a[href*="creativecommons.org/licenses"], a[href*="creativecommons.org/publicdomain"]'
-    )
-    return link.attributes.get("href") if link is not None else None
+    ):
+        parent = link.parent
+        while parent is not None and parent.tag not in ("section", "figure", "table"):
+            parent = parent.parent
+        if parent is None:
+            return link.attributes.get("href")
+    return None
 
 
 def parse_arxiv_html(html: bytes) -> ParsedDocument:
