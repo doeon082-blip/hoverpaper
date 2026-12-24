@@ -151,7 +151,8 @@
 
 /* 터치 영역 최소 44x44 (손가락으로 누르는 기기에서만 키운다). */
 @media (pointer: coarse) {
-    :is(button, [role="button"], [role="tab"], select, input:not([type="checkbox"]):not([type="radio"])) {
+    /* 단추 모양의 링크(위 메뉴·'읽기' 등)와 앱 이름도 누르는 곳이다. */
+    :is(button, [role="button"], [role="tab"], [data-slot="button"], header h1 a, select, input:not([type="checkbox"]):not([type="radio"])) {
         min-height: 44px;
         min-width: 44px;
     }

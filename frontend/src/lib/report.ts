@@ -183,12 +183,15 @@ export function reportText(report: Report): string {
   return lines.join('\n')
 }
 
+export const isMailAddress = (text: string): boolean =>
+  /^[^\s@?&#]+@[^\s@?&#]+\.[^\s@?&#]+$/.test(text.trim())
+
 /**
  * 메일 앱을 여는 주소. 비밀번호나 서버 없이 내 메일 앱에서 보낸다.
  * 주소 모양이 아니면 받는 사람을 비워 둔다(주소 칸으로 다른 머리말이 끼어들지 않게).
  */
 export function mailLink(address: string, report: Report): string {
-  const to = /^[^\s@?&#]+@[^\s@?&#]+\.[^\s@?&#]+$/.test(address.trim()) ? address.trim() : ''
+  const to = isMailAddress(address) ? address.trim() : ''
   const note = "(길어서 줄였어요. 전체는 '복사'로 붙여 넣어 주세요)"
   const encode = (text: string) => encodeURIComponent(text.replace(/\n/g, '\r\n'))
   const lines = reportText(report).split('\n')

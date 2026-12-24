@@ -34,7 +34,7 @@ export default function TodayPanel({ papers }: { papers: PaperSummary[] }) {
               공부 리포트
             </Link>
           </Button>
-          {stats.data && (
+          {stats.data && (stats.data.streak > 0 || stats.data.sections_today > 0) && (
             <p className="flex items-center gap-1 rounded-md bg-brand px-2 py-1 text-sm font-bold text-brand-foreground">
               <Flame aria-hidden className="size-4" />
               {stats.data.streak}일 연속 · 오늘 {stats.data.sections_today}섹션

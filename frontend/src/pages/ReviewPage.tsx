@@ -412,7 +412,9 @@ export default function ReviewPage() {
   const refresh = () => void stats.refetch()
   return (
     <main className="mx-auto max-w-2xl space-y-4 p-4">
-      <h2 className="text-xl font-semibold">복습</h2>
+      <h2 className="hp-title text-2xl font-bold">
+        <span className="hp-marker">복습</span>
+      </h2>
       {stats.data && <Stats stats={stats.data} />}
       <Tabs defaultValue="cards">
         <TabsList>

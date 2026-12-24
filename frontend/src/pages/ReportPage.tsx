@@ -14,7 +14,15 @@ import { copyText } from '@/lib/clipboard'
 import { STATE_LABEL } from '@/lib/labels'
 import { loadLibrary } from '@/lib/library'
 import { canPrint, openMail } from '@/lib/platform'
-import { buildReport, mailLink, reportText, reportTitle, type Report, type ReportRange } from '@/lib/report'
+import {
+  buildReport,
+  isMailAddress,
+  mailLink,
+  reportText,
+  reportTitle,
+  type Report,
+  type ReportRange,
+} from '@/lib/report'
 import { updateSettings, useSettings } from '@/lib/settings'
 import type { Annotation } from '@/lib/types'
 import { useLive } from '@/lib/useLive'
@@ -96,9 +104,9 @@ export default function ReportPage() {
 
   return (
     <main className="mx-auto w-full max-w-3xl space-y-4 p-4">
-      <h1 className="hp-title text-2xl font-bold">
+      <h2 className="hp-title text-2xl font-bold">
         <span className="hp-marker">공부 리포트</span>
-      </h1>
+      </h2>
       <p className="text-sm text-muted-foreground">{reportTitle(report)}</p>
       <div role="group" aria-label="기간" className="hp-screen flex gap-2">
         {RANGES.map(([value, label]) => (
@@ -123,7 +131,7 @@ export default function ReportPage() {
         <>
           {report.hard.length > 0 && (
             <section aria-label="아직 헷갈리는 낱말" className="hp-sheet space-y-2 rounded-lg border bg-card p-4">
-              <h2 className="font-semibold">아직 헷갈리는 낱말</h2>
+              <h3 className="font-semibold">아직 헷갈리는 낱말</h3>
               <ul className="space-y-1 text-sm">
                 {report.hard.map((word) => (
                   <li key={word.term} className="flex flex-wrap items-baseline gap-x-2">
@@ -142,9 +150,9 @@ export default function ReportPage() {
               aria-label={paper.title}
               className="hp-sheet space-y-2 rounded-lg border bg-card p-4"
             >
-              <h2 className="hp-title text-lg font-bold">
+              <h3 className="hp-title text-lg font-bold">
                 <Link to={`/papers/${paper.id}`}>{paper.title}</Link>
-              </h2>
+              </h3>
               <p className="text-sm text-muted-foreground">
                 읽은 섹션 {paper.sections}개 · 표시 {paper.marks.length}개
               </p>
@@ -174,7 +182,9 @@ export default function ReportPage() {
                 onChange={(event) => updateSettings({ mailTo: event.target.value })}
               />
               <span className="block text-muted-foreground">
-                이 기기에만 저장해요. 내 메일 앱이 열리고, 거기서 보내기를 눌러야 나가요.
+                {settings.mailTo && !isMailAddress(settings.mailTo)
+                  ? '주소 모양이 아니라서 받는 사람은 비운 채 열려요.'
+                  : "이 기기에만 저장해요. 내 메일 앱이 열리고, 거기서 보내기를 눌러야 나가요. 안 열리면 '복사'해서 붙여 넣으세요."}
               </span>
             </label>
             <div className="flex flex-wrap gap-2">
