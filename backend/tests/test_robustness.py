@@ -230,12 +230,19 @@ def test_junk_sync_rows(client: TestClient, table: str) -> None:
 
 
 @pytest.mark.parametrize(
-    "broken", [{"sections": [{"heading": "h"}]}, {"source_kind": "word"}, {"section_headings": 1}]
+    "broken",
+    [
+        {"sections": [{"heading": "h"}]},
+        {"source_kind": "word"},
+        {"section_headings": 1},
+        {"id": "p1"},
+        {"created_at": "yesterday"},
+    ],
 )
 def test_broken_paper_in_import(client: TestClient, broken: dict[str, Any]) -> None:
     """손댄 JSON이 '성공'으로 저장되면 그 뒤로 라이브러리가 열리지 않는다."""
     paper = {
-        "id": "p1",
+        "id": "11111111-1111-4111-8111-111111111111",
         "paper_key": "pdf:x",
         "source_kind": "pdf",
         "source_ref": "a.pdf",
@@ -253,7 +260,8 @@ def test_broken_paper_in_import(client: TestClient, broken: dict[str, Any]) -> N
     assert client.get("/papers").status_code == 200
     # 멀쩡한 것은 그대로 들어간다.
     assert client.post("/import", json={**body, "papers": [paper]}).json()["papers"] == 1
-    assert client.get("/papers/p1").json()["sections"][0]["markdown"] == "m"
+    saved = client.get(f"/papers/{paper['id']}").json()
+    assert saved["sections"][0]["markdown"] == "m"
 
 
 def _valid_rows(paper_id: str) -> dict[str, dict[str, Any]]:
@@ -292,6 +300,30 @@ def test_one_junk_field_in_a_good_row(client: TestClient) -> None:
         _calm(client.get(path))
     for path in ["/export?format=json", "/export?format=md", "/search?q=in", "/papers"]:
         _calm(client.get(path))
+
+
+@pytest.mark.parametrize(
+    ("table", "field", "value"),
+    [
+        ("reading_progress", "read_at", "어제"),
+        ("user_term_states", "next_review_at", "soon"),
+        ("annotations", "page", 10**12),
+        ("reading_position", "section_idx", -1),
+    ],
+)
+def test_values_a_database_cannot_hold_are_rejected(
+    client: TestClient, table: str, field: str, value: Any
+) -> None:
+    paper = client.post("/papers/upload", files={"file": ("a.pdf", paper_pdf())}).json()
+    rows = _valid_rows(paper["id"])
+    changes = [
+        {"table": table, "row": {**rows[table], field: value}},
+        {"table": "phrases", "row": rows["phrases"]},
+    ]
+    result = client.post("/sync/push", json={"device_id": "d", "changes": changes}).json()
+    # 잘못된 한 줄만 거절하고 나머지는 들어간다. 전부 500이면 기기가 같은 묶음을 영원히 다시 보낸다.
+    assert result["applied"] == 1
+    assert [r["reason"] for r in result["rejected"]] == ["INVALID_ROW"]
 
 
 @pytest.mark.parametrize(

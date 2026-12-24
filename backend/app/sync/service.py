@@ -6,6 +6,8 @@ from pydantic import BaseModel, Field, ValidationError
 
 from app.models import (
     Grade,
+    Index,
+    IsoTime,
     KnowState,
     ReviewKind,
     StateSource,
@@ -34,7 +36,7 @@ class _Row(BaseModel):
 
 class _Annotation(_Row):
     paper_id: str
-    page: int = Field(ge=0)
+    page: Index
     kind: Literal["highlight", "ink", "note"]
     color: str | None = Field(default=None, max_length=32)
     quote: str | None = Field(default=None, max_length=5000)
@@ -47,21 +49,21 @@ class _TermStateRow(_Row):
     kind: TermKind
     state: KnowState
     source: StateSource = "button"
-    next_review_at: str | None = None
-    review_count: int = 0
+    next_review_at: IsoTime | None = None
+    review_count: Index = 0
 
 
 class _Progress(_Row):
     paper_id: str
-    section_idx: int = Field(ge=0)
-    read_at: str
+    section_idx: Index
+    read_at: IsoTime
 
 
 class _Position(_Row):
     paper_id: str
-    page: int | None = None
-    section_idx: int | None = None
-    scroll: float | None = None
+    page: Index | None = None
+    section_idx: Index | None = None
+    scroll: float | None = Field(default=None, allow_inf_nan=False)
 
 
 class _Review(_Row):
@@ -90,7 +92,8 @@ ROW_MODELS: dict[str, type[_Row]] = {
 
 
 def normalize_term(repo: Repository, term: str) -> str:
-    return repo.canonical_term(" ".join(term.split()).lower())
+    # NUL은 어느 저장소에나 남기지 않는다. 저장한 뒤 같은 이름으로 다시 찾아야 한다.
+    return repo.canonical_term(" ".join(term.replace("\x00", "").split()).lower())
 
 
 def _wins(table: str, incoming: dict[str, Any], existing: dict[str, Any] | None) -> bool:

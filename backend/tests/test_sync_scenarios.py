@@ -189,7 +189,7 @@ def test_rejections(a: Device, repo: SqliteRepository, paper_id: str) -> None:
         "someone-else",
         "annotations",
         {
-            **_highlight("x", "theirs"),
+            **_highlight("11111111-1111-4111-8111-111111111111", "theirs"),
             "updated_at": "1800000000000-0000-z",
             "device_id": "z",
             "deleted_at": None,
@@ -211,7 +211,8 @@ def test_rejections(a: Device, repo: SqliteRepository, paper_id: str) -> None:
 
 def test_reading_tables_and_pull_cursor(a: Device, b: Device, paper_id: str) -> None:
     a.write(
-        "reading_progress", {"id": "p1", "paper_id": paper_id, "section_idx": 0, "read_at": "t"}
+        "reading_progress",
+        {"id": "p1", "paper_id": paper_id, "section_idx": 0, "read_at": "2026-12-24T00:00:00Z"},
     )
     a.write("reading_position", {"id": "q1", "paper_id": paper_id, "page": 3, "scroll": 0.5})
     a.write("phrases", {"id": "f1", "phrase": "we argue that", "meaning": "주장한다"})

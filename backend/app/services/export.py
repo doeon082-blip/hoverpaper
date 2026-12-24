@@ -5,11 +5,13 @@ import html
 import io
 from typing import Any
 
-from pydantic import BaseModel, ValidationError
+from pydantic import BaseModel, Field, ValidationError
 
 from app.models import (
     AnalysisRecord,
     AppError,
+    Index,
+    IsoTime,
     NotFoundError,
     Paper,
     Section,
@@ -22,6 +24,8 @@ from app.sync.service import apply_change
 
 EXPORT_VERSION = 1
 _EXTRA_TABLES = ("term_occurrences", "explain_attempts")
+# 논문 ID는 우리가 uuid4로 만든다. Postgres의 uuid 열에는 다른 모양이 들어가지 않는다.
+_PAPER_ID = r"^[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$"
 
 
 class BadImportError(AppError):
@@ -31,7 +35,7 @@ class BadImportError(AppError):
 
 class _PaperRow(BaseModel):
     # 가져온 값이 그대로 저장되니, 읽을 때 깨지지 않을 모양인지 여기서 확인한다.
-    id: str
+    id: str = Field(pattern=_PAPER_ID)
     paper_key: str
     source_kind: SourceKind
     source_ref: str
@@ -42,30 +46,30 @@ class _PaperRow(BaseModel):
     section_headings: list[str]
     reference_items: list[str] = []
     owner_id: str | None = None
-    created_at: str
-    added_at: str
-    last_read_at: str | None = None
+    created_at: IsoTime
+    added_at: IsoTime
+    last_read_at: IsoTime | None = None
 
 
 class _AnalysisRow(AnalysisRecord):
     cache_key: str
-    created_at: str
-    reported_at: str | None = None
+    created_at: IsoTime
+    reported_at: IsoTime | None = None
 
 
 class _Occurrence(BaseModel):
     term: str
     paper_id: str
-    section_idx: int
+    section_idx: Index
 
 
 class _Attempt(BaseModel):
     id: str
     paper_id: str
-    section_idx: int
+    section_idx: Index
     answer: str
     feedback: str
-    created_at: str
+    created_at: IsoTime
 
 
 class ExportData(BaseModel):

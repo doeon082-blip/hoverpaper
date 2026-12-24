@@ -1,8 +1,9 @@
 """API와 서비스가 함께 쓰는 Pydantic 데이터 모델. 필드 이름은 docs/spec/23-api.md 그대로."""
 
-from typing import Any, Literal
+from datetime import datetime
+from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import AfterValidator, BaseModel, Field
 
 TermKind = Literal["term", "english"]
 KnowState = Literal["known", "fuzzy", "unknown"]
@@ -11,6 +12,16 @@ Grade = Literal["again", "hard", "good"]
 SourceKind = Literal["arxiv", "pdf"]
 StateSource = Literal["button", "pen"]
 ReviewKind = Literal["term", "english", "phrase", "question"]
+
+
+def _iso_time(value: str) -> str:
+    datetime.fromisoformat(value)
+    return value
+
+
+# 밖에서 들어오는 시각과 순번. Postgres의 timestamptz·int 열은 엉뚱한 값을 거절하므로 먼저 거른다.
+IsoTime = Annotated[str, AfterValidator(_iso_time)]
+Index = Annotated[int, Field(ge=0, le=100_000)]
 
 
 class Section(BaseModel):
@@ -141,7 +152,7 @@ class AnalysisRecord(BaseModel):
     """공유 캐시에 저장하는 분석 결과."""
 
     paper_id: str
-    section_idx: int
+    section_idx: Index
     model: str
     prompt_version: str
     level: Level
