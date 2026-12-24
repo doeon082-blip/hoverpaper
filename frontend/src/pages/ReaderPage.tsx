@@ -533,8 +533,11 @@ function Reader({ paper }: { paper: Paper }) {
     },
   }
 
+  const saving = useRef<NoteDraft | null>(null)
   const saveNote = async (remove = false) => {
-    if (!note) return
+    // 저장이 끝나기 전에 또 누르면 같은 메모가 두 개 겹쳐 생긴다.
+    if (!note || saving.current === note) return
+    saving.current = note
     const geometry = { x: note.x, y: note.y, text: head(note.text, 2000) }
     const change = note.row
       ? await write('annotations', { ...note.row, geometry }, { deleted: remove })

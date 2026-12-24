@@ -104,3 +104,36 @@ test('원본 PDF 형광펜: 겹치면 하나가 되고, 누르면 지워진다',
   await page.getByRole('button', { name: '지우기', exact: true }).click()
   await expect(marks).toHaveCount(0)
 })
+
+test('원본 PDF 메모: 겹쳐 쌓이지 않고, 지우개로도 지워진다', async ({ page }) => {
+  await openSample(page)
+  await page.getByRole('tab', { name: '원본 PDF' }).click()
+  await expect(page.locator('[data-page="1"] .textLayer span').first()).toBeVisible()
+  await page.getByRole('button', { name: '메모', exact: true }).click()
+  const marks = page.getByRole('button', { name: /^메모: / })
+  const sheet = page.getByRole('dialog', { name: '메모' })
+
+  const box = (await page.locator('[data-page="1"]').boundingBox())!
+  await page.mouse.click(box.x + box.width / 2, box.y + 120)
+  await sheet.getByLabel('메모 내용').fill('다시 볼 곳')
+  // 저장이 끝나기 전에 두 번 눌러도 하나만 생긴다.
+  await sheet.getByRole('button', { name: '저장' }).evaluate((button: HTMLElement) => {
+    button.click()
+    button.click()
+  })
+  await expect(sheet).toBeHidden()
+  await expect(marks).toHaveCount(1)
+
+  // 같은 자리를 다시 누르면 새 메모가 아니라 그 메모가 열린다.
+  const mark = (await marks.boundingBox())!
+  await page.mouse.click(mark.x + mark.width / 2 + 6, mark.y + mark.height / 2)
+  await expect(sheet.getByLabel('메모 내용')).toHaveValue('다시 볼 곳')
+  await page.keyboard.press('Escape')
+  await expect(marks).toHaveCount(1)
+
+  await page.getByRole('button', { name: '지우개', exact: true }).click()
+  const now = (await marks.boundingBox())!
+  await page.mouse.click(now.x + now.width / 2, now.y + now.height / 2)
+  await expect(marks).toHaveCount(0)
+})
+

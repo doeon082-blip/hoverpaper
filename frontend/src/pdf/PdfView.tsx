@@ -223,6 +223,7 @@ function PdfPage({
         onStroke={stroke}
         onErase={props.actions.onErase}
         onNote={(x, y) => props.actions.onNote(page, x, y)}
+        onOpenNote={props.actions.onOpenNote}
       />
     </div>
   )

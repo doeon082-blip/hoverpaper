@@ -28,10 +28,17 @@ beforeEach(() => {
   )
 })
 
-function draw(tool: Tool, pointerType: string) {
-  const handlers = { onStroke: vi.fn(), onErase: vi.fn(), onNote: vi.fn() }
+const note: Annotation = {
+  ...stroke,
+  id: 'n1',
+  kind: 'note',
+  geometry: { x: 0.12, y: 0.5, text: '여기' },
+}
+
+function draw(tool: Tool, pointerType: string, annotations = [stroke]) {
+  const handlers = { onStroke: vi.fn(), onErase: vi.fn(), onNote: vi.fn(), onOpenNote: vi.fn() }
   render(
-    <InkLayer width={100} height={200} tool={tool} color="blue" annotations={[stroke]} {...handlers} />,
+    <InkLayer width={100} height={200} tool={tool} color="blue" annotations={annotations} {...handlers} />,
   )
   const layer = screen.getByTestId('ink-layer')
   const at = (x: number, y: number) => ({
@@ -77,5 +84,17 @@ describe('InkLayer', () => {
 
   it('읽기 모드에서는 입력을 가로채지 않는다', () => {
     expect(draw('read', 'mouse').layer.style.pointerEvents).toBe('none')
+  })
+})
+
+describe('메모 자리 겹침', () => {
+  it('있는 메모를 누르면 새로 만들지 않고 연다', () => {
+    const { onNote, onOpenNote } = draw('note', 'mouse', [note])
+    expect(onOpenNote).toHaveBeenCalledWith(note)
+    expect(onNote).not.toHaveBeenCalled()
+  })
+
+  it('지우개로 메모도 지운다', () => {
+    expect(draw('eraser', 'pen', [note]).onErase).toHaveBeenCalledWith(note)
   })
 })

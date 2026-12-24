@@ -67,6 +67,16 @@ function segmentDistance(px: number, py: number, a: readonly number[], b: readon
   return Math.hypot(px - (a[0] + t * dx), py - (a[1] + t * dy))
 }
 
+/** 메모 표시(지름 44px)를 눌렀는가. 좌표는 페이지 비율, 거리는 화면 픽셀. */
+export function hitsNote(
+  point: readonly [number, number],
+  note: { x: number; y: number },
+  width: number,
+  height: number,
+): boolean {
+  return Math.hypot((point[0] - note.x) * width, (point[1] - note.y) * height) <= 22
+}
+
 /** 지우개: 점이 획에서 radius 안에 있는가. aspect = 페이지 높이/너비(가로세로 거리를 같게). */
 export function hitsStroke(
   point: readonly [number, number],

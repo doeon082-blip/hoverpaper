@@ -3,9 +3,9 @@
 import { useRef, useState, type PointerEvent } from 'react'
 
 import { COLOR_VALUE, type HighlightColor } from '@/lib/labels'
-import type { Annotation, StrokePoint } from '@/lib/types'
+import type { Annotation, NoteGeometry, StrokePoint } from '@/lib/types'
 
-import { hitsRect, hitsStroke, toPagePoint, toStrokePoint } from './coords'
+import { hitsNote, hitsRect, hitsStroke, toPagePoint, toStrokePoint } from './coords'
 import { strokePath } from './path'
 import type { Tool } from './tools'
 
@@ -18,19 +18,27 @@ interface Props {
   onStroke: (points: StrokePoint[]) => void
   onErase: (annotation: Annotation) => void
   onNote: (x: number, y: number) => void
+  onOpenNote: (annotation: Annotation) => void
 }
 
 export function InkLayer(props: Props) {
-  const { width, height, tool, color, annotations, onStroke, onErase, onNote } = props
+  const { width, height, tool, color, annotations, onStroke, onErase, onNote, onOpenNote } = props
   const [draft, setDraft] = useState<StrokePoint[]>([])
   const points = useRef<StrokePoint[]>([])
   const drawing = useRef<number | null>(null)
   const panning = useRef<{ id: number; y: number } | null>(null)
   const active = tool === 'pen' || tool === 'eraser' || tool === 'note'
 
+  const noteAt = (point: [number, number]) =>
+    annotations.find(
+      (a) => a.kind === 'note' && hitsNote(point, a.geometry as NoteGeometry, width, height),
+    )
+
   const erase = (event: PointerEvent<SVGSVGElement>) => {
     const box = event.currentTarget.getBoundingClientRect()
     const point = toPagePoint(event.clientX, event.clientY, box)
+    const note = noteAt(point)
+    if (note) onErase(note)
     for (const item of annotations) {
       const hit =
         item.kind === 'ink'
@@ -52,7 +60,11 @@ export function InkLayer(props: Props) {
     drawing.current = event.pointerId
     const box = event.currentTarget.getBoundingClientRect()
     if (tool === 'note') {
-      onNote(...toPagePoint(event.clientX, event.clientY, box))
+      // 있는 메모를 누르면 그 위에 또 만들지 않고 연다.
+      const point = toPagePoint(event.clientX, event.clientY, box)
+      const note = noteAt(point)
+      if (note) onOpenNote(note)
+      else onNote(...point)
       drawing.current = null
     } else if (tool === 'eraser') {
       erase(event)
