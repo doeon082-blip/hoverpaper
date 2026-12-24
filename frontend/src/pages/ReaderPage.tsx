@@ -178,7 +178,7 @@ function Reader({ paper }: { paper: Paper }) {
     [paper.sections, go],
   )
   const state = useAnalysis(paper.id, idx, settings.level, section?.analyzed ?? false, announce)
-  const { states, hidden, setState } = useTermStates()
+  const { states, cleared, hidden, setState, clearState } = useTermStates()
   const history = useUndoStack()
   // 맥에 못 올린 PDF는 본문이 없으니 원본부터.
   const [view, setView] = useState<'text' | 'pdf'>(isLocalId(paper.id) ? 'pdf' : 'text')
@@ -351,7 +351,8 @@ function Reader({ paper }: { paper: Paper }) {
   const actions = useMemo<TermActions>(
     () => ({
       onState: (term, value) => {
-        void setState(stateKey(term), term.kind, value, term.term)
+        const change = states.get(stateKey(term)) === value ? clearState : setState
+        void change(stateKey(term), term.kind, value, term.term)
         setSheet(null)
       },
       onReport: (term) =>
@@ -380,7 +381,18 @@ function Reader({ paper }: { paper: Paper }) {
         showQuote(here || other < 0 ? idx : other, quote)
       },
     }),
-    [setState, paper.id, paper.has_file, paper.sections, section, idx, settings.level, showQuote],
+    [
+      states,
+      setState,
+      clearState,
+      paper.id,
+      paper.has_file,
+      paper.sections,
+      section,
+      idx,
+      settings.level,
+      showQuote,
+    ],
   )
 
   const select = useCallback(
@@ -687,7 +699,7 @@ function Reader({ paper }: { paper: Paper }) {
                     <Legend />
                   </div>
                 )}
-                <RecallNotes notes={analysis?.recall ?? []} states={states} />
+                <RecallNotes notes={analysis?.recall ?? []} states={states} cleared={cleared} />
                 <div className="mb-3">
                   <Translation key={`${paper.id}-${idx}`} text={speakable(section.markdown)} />
                 </div>

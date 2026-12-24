@@ -261,7 +261,7 @@ export default function SettingsSheet({
   const client = useQueryClient()
   // 연결 전의 폰도 주소가 localhost라, 주소만 보면 맥으로 착각한다.
   const thisComputer = canHostDevices() && isLoopbackUrl(serverUrl())
-  const { states, setState } = useTermStates()
+  const { states, kinds, setState } = useTermStates()
   const health = useQuery({ queryKey: ['health'], queryFn: api.health, retry: false })
   const cloud = health.data?.mode === 'supabase'
   const known = [...states].filter(([, state]) => state === 'known').map(([term]) => term)
@@ -427,7 +427,7 @@ export default function SettingsSheet({
                   <Button
                     size="sm"
                     variant="ghost"
-                    onClick={() => void setState(term, 'term', 'fuzzy')}
+                    onClick={() => void setState(term, kinds.get(term) ?? 'term', 'fuzzy')}
                   >
                     다시 헷갈려
                   </Button>

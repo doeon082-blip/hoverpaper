@@ -7,12 +7,39 @@ import { termKey } from '@/lib/highlight'
 import { STATE_LABEL } from '@/lib/labels'
 import type { KnowState, SyncRow, TermKind } from '@/lib/types'
 import { useLive } from '@/lib/useLive'
-import { liveRows, undo, write } from '@/sync/outbox'
+import { db } from '@/sync/db'
+import { undo, write } from '@/sync/outbox'
+
+/** 알림은 낱말마다 하나만. 여러 번 눌러도 겹겹이 쌓이지 않는다. */
+function notify(term: string, text: string, back: () => Promise<unknown>): void {
+  toast(text, {
+    id: `state:${termKey(term)}`,
+    duration: 5000,
+    action: { label: '되돌리기', onClick: () => void back() },
+  })
+}
 
 export function useTermStates() {
-  const rows = useLive(() => liveRows('user_term_states'), [], [] as SyncRow[])
+  const rows = useLive(
+    async () =>
+      (await db.rows.where('table').equals('user_term_states').toArray()).map((r) => r.row),
+    [],
+    [] as SyncRow[],
+  )
   const states = useMemo(
-    () => new Map(rows.map((r) => [String(r.term), r.state as KnowState])),
+    () =>
+      new Map(
+        rows.filter((r) => !r.deleted_at).map((r) => [String(r.term), r.state as KnowState]),
+      ),
+    [rows],
+  )
+  const kinds = useMemo(
+    () => new Map(rows.map((r) => [String(r.term), r.kind as TermKind])),
+    [rows],
+  )
+  // 표시를 푼 낱말. 서버 목록에 예전 상태가 남아 있어도 안 보여 준다.
+  const cleared = useMemo(
+    () => new Set(rows.filter((r) => r.deleted_at).map((r) => String(r.term))),
     [rows],
   )
   const hidden = useMemo(
@@ -27,11 +54,19 @@ export function useTermStates() {
       state,
       source: 'button',
     })
-    toast(`'${shown}' → ${STATE_LABEL[state]}`, {
-      duration: 5000,
-      action: { label: '되돌리기', onClick: () => void undo(change) },
-    })
+    notify(term, `'${shown}' → ${STATE_LABEL[state]}`, () => undo(change))
     return change
   }, [])
-  return { states, hidden, setState }
+  /** 눌려 있는 상태를 다시 누르면 표시를 푼다(복습에서도 빠진다). */
+  const clearState = useCallback(
+    async (term: string, kind: TermKind, state: KnowState, shown = term) => {
+      const row = { term: termKey(term), kind, state, source: 'button' }
+      const change = await write('user_term_states', row, { deleted: true })
+      if (change.after) {
+        notify(term, `'${shown}' 표시를 지웠어요`, () => write('user_term_states', row))
+      }
+    },
+    [],
+  )
+  return { states, kinds, cleared, hidden, setState, clearState }
 }

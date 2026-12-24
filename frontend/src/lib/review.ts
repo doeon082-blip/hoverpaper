@@ -2,7 +2,7 @@
 
 import { head } from '@/lib/text'
 import { db } from '@/sync/db'
-import { write } from '@/sync/outbox'
+import { write, type Change } from '@/sync/outbox'
 
 import type { Grade, ReviewKind, StudyCard } from './types'
 
@@ -11,14 +11,19 @@ export async function recordReview(
   kind: ReviewKind,
   grade: Grade,
   answer?: string,
-): Promise<void> {
-  await write('review_log', {
+  holdMs?: number,
+): Promise<Change> {
+  return write(
+    'review_log',
+    {
     term,
     kind,
     grade,
     answer: head(answer?.trim() ?? '', 5000) || null,
     reviewed_at: new Date().toISOString(),
-  })
+    },
+    { holdMs },
+  )
 }
 
 /** 아직 맥에 안 간 복습이 있는 카드는 서버 목록에 남아 있어도 다시 내지 않는다. */

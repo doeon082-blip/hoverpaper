@@ -16,6 +16,8 @@ export interface OutboxEntry {
   table: SyncTable
   key: string
   row: SyncRow
+  /** 이 시각 전에는 보내지 않는다(그동안은 되돌릴 수 있다). */
+  notBefore?: number
 }
 
 export interface PendingAnalysis {

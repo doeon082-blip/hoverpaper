@@ -387,4 +387,35 @@ describe('리더', () => {
       delete (Range.prototype as Partial<Range>).getClientRects
     }
   })
+
+  it('눌린 상태를 다시 누르면 표시가 풀리고, 되돌리면 살아난다', async () => {
+    fakeServer(analyzeRoute)
+    open()
+    fireEvent.click(await analyzeButton())
+    fireEvent.click(await underline())
+    const unknown = () =>
+      within(screen.getAllByRole('group', { name: '이해 상태' })[0]).getByRole('button', {
+        name: '몰라',
+      })
+    fireEvent.click(unknown())
+    await waitFor(async () => expect(await states()).toEqual([['adapter', 'unknown']]))
+    await waitFor(() => expect(unknown()).toHaveAttribute('aria-pressed', 'true'))
+    fireEvent.click(unknown())
+    await waitFor(async () => expect(await states()).toEqual([]))
+    const notice = (await screen.findByText("'adapter' 표시를 지웠어요")).closest('li')!
+    fireEvent.click(within(notice).getByRole('button', { name: '되돌리기' }))
+    await waitFor(async () => expect(await states()).toEqual([['adapter', 'unknown']]))
+  })
+
+  it('신고 버튼은 여러 번 눌러도 한 번만 보낸다', async () => {
+    const server = fakeServer({ ...analyzeRoute, 'POST /reports': () => ({ ok: true }) })
+    open()
+    fireEvent.click(await analyzeButton())
+    fireEvent.click(await underline())
+    const report = (await screen.findAllByRole('button', { name: '이 설명 틀렸어' }))[0]
+    fireEvent.click(report)
+    fireEvent.click(report)
+    expect((await screen.findAllByRole('button', { name: '신고했어요' }))[0]).toBeDisabled()
+    expect(server.calls.filter((c) => c.path === '/reports')).toHaveLength(1)
+  })
 })

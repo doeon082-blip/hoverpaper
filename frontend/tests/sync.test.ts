@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 
 import { analysisKey, db } from '@/sync/db'
 import { flushAnalyses, syncNow } from '@/sync/engine'
-import { liveRows, undo, wins, write } from '@/sync/outbox'
+import { liveRows, retract, undo, wins, write } from '@/sync/outbox'
 import { getStatus } from '@/sync/status'
 import type { SyncRow } from '@/lib/types'
 
@@ -118,5 +118,31 @@ describe('동기화', () => {
     expect(await db.pending.count()).toBe(0)
     expect((await db.analyses.get(analysisKey('p1', 0, 'normal')))?.analysis.model).toBe('fake-1')
     expect(getStatus().pendingAnalyses).toBe(0)
+  })
+})
+
+describe('방금 남긴 복습 거두기', () => {
+  const graded = { term: 'adapter', kind: 'term', grade: 'good' }
+
+  it('보낼 때가 안 된 것은 안 보내고, 거두면 없던 일이 된다', async () => {
+    const server = fakeServer()
+    const change = await write('review_log', graded, { holdMs: 60_000 })
+    await syncNow()
+    expect(server.calls.filter((c) => c.path === '/sync/push')).toHaveLength(0)
+    expect(await liveRows('review_log')).toHaveLength(1)
+
+    expect(await retract(change)).toBe(true)
+    expect(await liveRows('review_log')).toHaveLength(0)
+    expect(await db.outbox.count()).toBe(0)
+  })
+
+  it('때가 지난 것은 보내고, 거둘 수 없다', async () => {
+    const server = fakeServer()
+    const change = await write('review_log', graded, { holdMs: 1 })
+    await new Promise((resolve) => setTimeout(resolve, 5))
+    expect(await retract(change)).toBe(false)
+    await syncNow()
+    expect(server.calls.filter((c) => c.path === '/sync/push')).toHaveLength(1)
+    expect(await liveRows('review_log')).toHaveLength(1)
   })
 })

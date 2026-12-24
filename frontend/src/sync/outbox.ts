@@ -7,6 +7,9 @@ import type { SyncRow, SyncTable } from '@/lib/types'
 import { Clock } from './clock'
 import { db, rowKey } from './db'
 
+/** 되돌릴 수 있게 맥에 보내지 않고 두는 시간. */
+export const UNDO_MS = 5000
+
 let clock: Clock | null = null
 const writeListeners = new Set<() => void>()
 
@@ -46,7 +49,7 @@ export interface Change {
 export async function write(
   table: SyncTable,
   values: Record<string, unknown>,
-  options: { deleted?: boolean } = {},
+  options: { deleted?: boolean; holdMs?: number } = {},
 ): Promise<Change> {
   const result = await db.transaction('rw', db.rows, db.outbox, db.meta, async () => {
     const seen = await db.meta.get('clock')
@@ -70,12 +73,31 @@ export async function write(
     await db.rows.put({ table, key: storedKey, paper_id: String(row.paper_id ?? ''), row })
     // 같은 행의 아직 안 보낸 변경은 최신 것 하나만 남긴다. review_log는 행마다 id가 달라 안전.
     await db.outbox.where('[table+key]').equals([table, storedKey]).delete()
-    await db.outbox.add({ table, key: storedKey, row })
+    const notBefore = options.holdMs ? Date.now() + options.holdMs : undefined
+    await db.outbox.add({ table, key: storedKey, row, notBefore })
     await db.meta.put({ key: 'clock', value: stamp })
     return { table, before, after: row }
   })
   writeListeners.forEach((listener) => listener())
   return result
+}
+
+/**
+ * 아직 안 보낸 새 행을 없던 것으로 한다. 복습 기록은 추가만 해서 보낸 뒤에는 못 지운다.
+ * 이미 보낼 때가 지났으면 아무것도 안 하고 false.
+ */
+export async function retract({ table, after }: Change): Promise<boolean> {
+  if (!after) return false
+  const done = await db.transaction('rw', db.rows, db.outbox, async () => {
+    const key = rowKey(table, after)
+    const held = await db.outbox.where('[table+key]').equals([table, key]).first()
+    if (!held?.notBefore || held.notBefore <= Date.now()) return false
+    await db.outbox.delete(held.seq as number)
+    await db.rows.delete([table, key])
+    return true
+  })
+  if (done) writeListeners.forEach((listener) => listener())
+  return done
 }
 
 /** write 결과를 되돌린다. 되돌리기는 사용자가 직접 고른 것이라 'button'으로 쓴다. */

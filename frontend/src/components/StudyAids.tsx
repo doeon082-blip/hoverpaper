@@ -53,14 +53,16 @@ export function ReadinessBox({ paperId }: { paperId: string }) {
 export function RecallNotes({
   notes,
   states,
+  cleared,
 }: {
   notes: RecallNote[]
   states: ReadonlyMap<string, KnowState>
+  cleared: ReadonlySet<string>
 }) {
   // 해설을 받은 뒤에 바꾼 상태를 따른다. '알아'가 되면 더 알릴 것이 없다.
   const open = notes
     .map((note) => ({ ...note, state: states.get(termKey(note.term)) ?? note.state }))
-    .filter((note) => note.state !== 'known')
+    .filter((note) => note.state !== 'known' && !cleared.has(termKey(note.term)))
   if (open.length === 0) return null
   return (
     <ul aria-label="다른 논문에서 본 낱말" className="mb-3 space-y-1 rounded-lg border p-3 text-sm">

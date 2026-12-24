@@ -115,11 +115,12 @@ export default function VocabPage() {
   const [filter, setFilter] = useState<Filter>('all')
   const [query, setQuery] = useState('')
   const [hidden, setHidden] = useState(false)
-  const { states, setState } = useTermStates()
+  const { states, cleared, setState, clearState } = useTermStates()
   const vocab = useQuery({ queryKey: ['vocab'], queryFn: api.vocab, retry: false })
 
   const nameOf = (entry: VocabEntry) => entry.key || termKey(entry.term)
-  const stateOf = (entry: VocabEntry) => states.get(nameOf(entry)) ?? entry.state
+  const stateOf = (entry: VocabEntry) =>
+    states.get(nameOf(entry)) ?? (cleared.has(nameOf(entry)) ? null : entry.state)
   const ofKind = (vocab.data ?? []).filter((entry) => entry.kind === kind)
   const needle = query.trim().toLowerCase()
   const rows = ofKind.filter(
@@ -168,7 +169,7 @@ export default function VocabPage() {
         </div>
       </div>
       <p className="text-sm text-muted-foreground">
-        낱말을 누르면 소리 내어 읽고 뜻과 예문을 보여 줘요.
+        낱말을 누르면 소리 내어 읽고 뜻과 예문을 보여 줘요. 눌린 상태를 다시 누르면 표시가 풀려요.
       </p>
       <Input
         aria-label="낱말 찾기"
@@ -223,7 +224,10 @@ export default function VocabPage() {
             key={`${entry.term}-${entry.kind}`}
             entry={entry}
             state={stateOf(entry)}
-            onState={(value) => void setState(nameOf(entry), entry.kind, value, entry.term)}
+            onState={(value) => {
+              const change = stateOf(entry) === value ? clearState : setState
+              void change(nameOf(entry), entry.kind, value, entry.term)
+            }}
           />
         ))}
       </ul>

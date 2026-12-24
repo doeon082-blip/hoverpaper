@@ -17,8 +17,11 @@ import { errorMessage } from '@/lib/messages'
 import { canUsePhoneModel } from '@/lib/platform'
 import { recordReview, withoutUnsent } from '@/lib/review'
 import { useSettings } from '@/lib/settings'
-import type { Grade, QuizItem, StudyCard, StudyStats } from '@/lib/types'
+import type { Grade, PhraseEntry, QuizItem, StudyCard, StudyStats, SyncRow } from '@/lib/types'
+import { useLive } from '@/lib/useLive'
+import { db } from '@/sync/db'
 import { syncNow } from '@/sync/engine'
+import { retract, UNDO_MS, write } from '@/sync/outbox'
 
 /** 방금 남긴 기록이 맥에 간 뒤에 읽는다. 끊겨 있으면 syncNow가 바로 돌아온다. */
 const afterSync =
@@ -79,7 +82,15 @@ function Retry({ error, onRetry }: { error: unknown; onRetry: () => void }) {
   )
 }
 
-function Flashcard({ card, onDone }: { card: StudyCard; onDone: () => void }) {
+function Flashcard({
+  card,
+  onDone,
+  onGrade,
+}: {
+  card: StudyCard
+  onDone: () => void
+  onGrade: (value: Grade, label: string, card: StudyCard, answer: string) => Promise<void>
+}) {
   const [shown, setShown] = useState(false)
   const [answer, setAnswer] = useState('')
   const { setState } = useTermStates()
@@ -90,7 +101,10 @@ function Flashcard({ card, onDone }: { card: StudyCard; onDone: () => void }) {
     setSent(true)
     void save().then(onDone, () => setSent(false))
   }
-  const grade = (value: Grade) => send(() => recordReview(card.term, card.kind, value, answer))
+  const grade = (value: Grade, label: string) => {
+    setSent(true)
+    void onGrade(value, label, card, answer).catch(() => setSent(false))
+  }
 
   return (
     <Card className="space-y-3 p-4">
@@ -141,7 +155,12 @@ function Flashcard({ card, onDone }: { card: StudyCard; onDone: () => void }) {
           </p>
           <div className="flex flex-wrap gap-1.5" role="group" aria-label="얼마나 기억났나요">
             {GRADES.map(([value, label]) => (
-              <Button key={value} variant="outline" disabled={sent} onClick={() => grade(value)}>
+              <Button
+                key={value}
+                variant="outline"
+                disabled={sent}
+                onClick={() => grade(value, label)}
+              >
                 {label}
               </Button>
             ))}
@@ -200,6 +219,26 @@ function Cards({ onReviewed }: { onReviewed: () => void }) {
     gcTime: 0,
   })
   const [at, setAt] = useState(0)
+  // 방금 고른 점수는 바로 적되 5초 동안은 맥에 안 보낸다. 그동안 되돌릴 수 있다.
+  const grade = async (value: Grade, label: string, card: StudyCard, answer: string) => {
+    const from = at
+    const change = await recordReview(card.term, card.kind, value, answer, UNDO_MS)
+    setAt(from + 1)
+    // 보낼 때가 되면 보내고 요약 숫자를 다시 읽는다.
+    window.setTimeout(() => void syncNow().then(onReviewed), UNDO_MS + 100)
+    toast(`'${label}'(으)로 남겼어요`, {
+      id: 'review',
+      duration: UNDO_MS,
+      action: {
+        label: '되돌리기',
+        onClick: () =>
+          void retract(change).then((done) => {
+            if (done) setAt(from) // 그 카드를 다시 낸다.
+            else toast('이미 저장돼서 되돌릴 수 없어요.')
+          }),
+      },
+    })
+  }
   if (due.isError) return <Retry error={due.error} onRetry={() => void due.refetch()} />
   if (!due.data) return <p role="status">카드를 모으는 중…</p>
   const card = due.data[at]
@@ -218,6 +257,7 @@ function Cards({ onReviewed }: { onReviewed: () => void }) {
       <Flashcard
         key={`${card.kind}:${card.term}`}
         card={card}
+        onGrade={grade}
         onDone={() => {
           setAt(at + 1)
           onReviewed()
@@ -306,12 +346,28 @@ function Quiz({ onReviewed }: { onReviewed: () => void }) {
 
 function Phrases() {
   const phrases = useQuery({ queryKey: ['phrases'], queryFn: api.phrases, retry: false })
+  // 지운 것은 맥에 보내기 전이라도 바로 감춘다.
+  const local = useLive(
+    async () => (await db.rows.where('table').equals('phrases').toArray()).map((r) => r.row),
+    [],
+    [] as SyncRow[],
+  )
+  const gone = new Set(local.filter((r) => r.deleted_at).map((r) => r.id))
+  const remove = async ({ id, phrase, meaning, example, paper_id }: PhraseEntry) => {
+    const row = { id, phrase, meaning, example, ...(paper_id && { paper_id }) }
+    await write('phrases', row, { deleted: true })
+    toast(`'${phrase}' 표현을 지웠어요`, {
+      duration: 5000,
+      action: { label: '되돌리기', onClick: () => void write('phrases', row) },
+    })
+  }
   if (phrases.isError) return <Retry error={phrases.error} onRetry={() => void phrases.refetch()} />
   if (!phrases.data) return <p role="status">불러오는 중…</p>
-  if (phrases.data.length === 0) return <p>섹션을 분석하면 논문에 자주 쓰는 표현이 모여요.</p>
+  const shown = phrases.data.filter((entry) => !gone.has(entry.id))
+  if (shown.length === 0) return <p>섹션을 분석하면 논문에 자주 쓰는 표현이 모여요.</p>
   return (
     <ul className="space-y-2">
-      {phrases.data.map((entry) => (
+      {shown.map((entry) => (
         <li key={entry.id} className="rounded-lg border p-3">
           <p className="font-medium">
             {entry.phrase}
@@ -329,6 +385,15 @@ function Phrases() {
               {entry.paper_title}
             </Link>
           )}
+          <Button
+            variant="ghost"
+            size="sm"
+            className="float-right text-muted-foreground"
+            aria-label={`'${entry.phrase}' 지우기`}
+            onClick={() => void remove(entry)}
+          >
+            지우기
+          </Button>
         </li>
       ))}
     </ul>

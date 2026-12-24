@@ -1,11 +1,13 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
+import { Toaster } from 'sonner'
 import { describe, expect, it, vi } from 'vitest'
 
 import { ExplainPractice } from '@/components/ExplainPractice'
 import { ImportMarks } from '@/components/ImportMarks'
+import { ComprehensionCheck } from '@/components/StudyAids'
 import { api } from '@/lib/api'
 import { isPlainRemote, withScheme } from '@/lib/network'
 import { rehypeRefs } from '@/lib/rehypeRefs'
@@ -166,5 +168,78 @@ describe('평문 연결 경고', () => {
     ]
     expect(plain.map(isPlainRemote)).toEqual(plain.map(() => true))
     expect(safe.map(isPlainRemote)).toEqual(safe.map(() => false))
+  })
+})
+
+const stats = {
+  question_accuracy: null,
+  days_to_known: null,
+  retention: null,
+  streak: 0,
+  sections_today: 0,
+}
+
+function review() {
+  return render(
+    <QueryClientProvider client={new QueryClient()}>
+      <MemoryRouter>
+        <ReviewPage />
+        <Toaster />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  )
+}
+
+const undoIn = async (text: string) =>
+  within((await screen.findByText(text)).closest('li')!).getByRole('button', { name: '되돌리기' })
+
+describe('잘못 누른 것 되돌리기', () => {
+  it('복습 점수를 되돌리면 그 카드가 다시 나오고 기록이 남지 않는다', async () => {
+    await resetLocal()
+    fakeServer({
+      'GET /study/due': () => [card('adapter'), card('other')],
+      'GET /study/stats': () => stats,
+    })
+    review()
+    fireEvent.click(await screen.findByRole('button', { name: '떠올렸어 · 답 보기' }))
+    fireEvent.click(screen.getByRole('button', { name: '알맞음' }))
+    await screen.findByText('2 / 2') // 적고 다음 카드로 넘어간 뒤에 되돌린다.
+    fireEvent.click(await undoIn("'알맞음'(으)로 남겼어요"))
+    expect(await screen.findByText('1 / 2')).toBeInTheDocument()
+    expect(await db.rows.where('table').equals('review_log').count()).toBe(0)
+    expect(await db.outbox.count()).toBe(0)
+  })
+
+  it('학술 표현을 지우고 되돌린다', async () => {
+    await resetLocal()
+    const phrase = {
+      id: 'ph1',
+      phrase: 'to this end',
+      meaning: '이를 위해',
+      example: null,
+      paper_id: null,
+      paper_title: '',
+    }
+    fakeServer({ 'GET /study/due': () => [], 'GET /study/phrases': () => [phrase] })
+    review()
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('tab', { name: '학술 표현' }))
+    await user.click(await screen.findByRole('button', { name: "'to this end' 지우기" }))
+    await waitFor(() => expect(screen.queryByText('이를 위해')).toBeNull())
+    const gone = await db.rows.get(['phrases', 'ph1'])
+    expect(gone?.row.deleted_at).toBeTruthy()
+    fireEvent.click(await undoIn("'to this end' 표현을 지웠어요"))
+    expect(await screen.findByText('이를 위해')).toBeInTheDocument()
+  })
+
+  it('이해 확인 점수는 두 번 눌러도 한 번만 남는다', async () => {
+    await resetLocal()
+    render(<ComprehensionCheck id="q:p1:0" question="왜 얼리는 걸까?" />)
+    fireEvent.click(screen.getByRole('button', { name: /이해 확인 질문 풀기/ }))
+    const good = screen.getByRole('button', { name: '설명할 수 있었어' })
+    fireEvent.click(good)
+    fireEvent.click(good)
+    await screen.findByText('기록했어요.')
+    expect(await db.rows.where('table').equals('review_log').count()).toBe(1)
   })
 })

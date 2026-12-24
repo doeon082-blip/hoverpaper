@@ -42,7 +42,8 @@ async function push(): Promise<void> {
     // 아직 못 올린 논문의 변경은 서버가 모르는 번호라 남겨 둔다(보내면 거절되고 사라진다).
     const batch = await db.outbox
       .orderBy('seq')
-      .filter((e) => !isLocalId(e.row.paper_id))
+      // 방금 남겨 아직 되돌릴 수 있는 것도 남겨 둔다.
+      .filter((e) => !isLocalId(e.row.paper_id) && (e.notBefore ?? 0) <= Date.now())
       .limit(BATCH)
       .toArray()
     if (batch.length === 0) return
