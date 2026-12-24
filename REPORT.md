@@ -16,8 +16,7 @@
 | M13 | 아이패드·다른 기기(6자리 코드, QR), 원격 안내 |
 | M14 | Supabase 저장소·로그인·RLS SQL·라이선스 규칙 (가짜 클라이언트로만 확인) |
 | M15 | 점검 스크립트, 이 보고서 |
-
-M16(폰 안 모델)은 아직이다.
+| M16 | 안드로이드 폰 안 모델(Gemma 4): 맥이 없을 때 낱말 뜻·쉬운 설명. 실제 모델과 폰은 안 돌려 봄 |
 
 ## 테스트 (2026-12-24에 돌린 결과)
 
@@ -27,10 +26,11 @@ M16(폰 안 모델)은 아직이다.
 | 백엔드 커버리지 | 93% (`uv run pytest -q --cov=app`, 기준 80%) |
 | ruff · mypy(app) · tsc | 통과 |
 | oxlint | 경고 4개 (shadcn 컴포넌트 파일의 Fast refresh 안내), 오류 0 |
-| 화면 Vitest | 123개 통과 |
+| 화면 Vitest | 151개 통과 (그중 폰 모델 28개는 플러그인 목) |
 | 서류 훑기 엔진(Rust) | 6개 통과 |
 | Playwright | 13개 + 맥 IP 접속 2개 + 체험판 5개 통과, axe 위반 0 |
-| 번들(gzip) | 첫 화면 117.0/120KB, 리더 190.2/200KB, PDF 보기 135.3/160KB |
+| 번들(gzip) | 첫 화면 117.1/120KB, 리더 191.7/200KB, PDF 보기 135.3/160KB |
+| 안드로이드 `assembleDebug` | 성공, 56MB (모델 파일 미포함). 에뮬레이터에서 실행 확인 |
 | `bash scripts/smoke.sh` | 통과 (가짜 모델·임시 폴더로 서버 켜기 → PDF 올리기 → 해설 → 내보내기 → 화면) |
 
 ## 평가
@@ -68,6 +68,7 @@ M16(폰 안 모델)은 아직이다.
 - 퀴즈·설명 연습·설정은 별도 화면 대신 복습 화면, 리더, 설정 Sheet 안에.
 - 다음 복습일은 저장하지 않고 복습 기록에서 다시 계산.
 - uv 0.11(명세 0.14), pypdf 7.2(명세 7.4, mineru 의존성).
+- 폰 모델 파일은 최신판이 아니라 litertlm 0.10.0(플러그인이 쓰는 판)과 짝인 버전. 메모리 기준은 E2B 8GB(명세에는 E4B 12GB만 있음).
 
 ## 파일 구조에 없는 파일
 
@@ -83,6 +84,7 @@ M16(폰 안 모델)은 아직이다.
 | `app/services/backup.py`·`import_marks.py`·`readiness.py`·`references.py`·`search.py`·`translate.py`·`updates.py` | 백업, 주석 가져오기, 준비도, 참고문헌, 검색, 번역·정리, 앱 업데이트 |
 | `app/ingest/image.py`·`markdown_sections.py`·`pdfium_lock.py` | 이미지→PDF, 파서 공용 섹션 나누기, pdfium 동시 호출 잠금 |
 | `prompts/tidy.v2.md`, `translate.v1.md` | 번역·정리 프롬프트 |
+| `android/.../DeviceMemoryPlugin.java`, `src/lib/native/llm.ts`, `src/lib/phone/`, `PhoneModelSettings.tsx` | 폰 안 모델: 메모리 확인, 플러그인 호출, 규칙·프롬프트·받기, 설정 화면 |
 | `tests/fake_supabase.py` | 실제 Supabase 없이 저장소를 검사하는 가짜 클라이언트 |
 | `frontend/scan-core/`, `src/lib/scan/` | 서류 훑기 Rust 엔진과 결과물(wasm) |
 | `src/components/`의 ExplainPractice·ImportMarks·Legend·MyMarks·NativeBridge·ReferenceDialog·SearchBox·SelectionBar·SettingsSheet·SpeakButton·SpeakSelection·StudyAids·TermCard·TermMark·Tidy·TodayPanel·Translation·WholePaper | 기능별 화면 조각 (TermPopover 대신 TermCard·TermMark) |
@@ -95,6 +97,7 @@ M16(폰 안 모델)은 아직이다.
 
 - [ ] 윈도우 PC에서 `scripts\build-windows.ps1` 빌드·실행
 - [ ] 안드로이드 폰·태블릿에 APK 설치, PDF 공유 받기
+- [ ] 폰 안 모델: 받기 → 점검 → 맥 없이 '뜻 보기'
 - [ ] 펜 필압·손바닥 무시 (아이패드·태블릿)
 - [ ] 아이패드 + Tailscale 접속
 - [ ] 실제 기기에서 읽어 주기 소리
