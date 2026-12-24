@@ -21,7 +21,8 @@ async function open(item: Incoming, go: (path: string) => void): Promise<void> {
   } catch (error) {
     // 우리가 만든 안내 문장은 그대로, 서버 오류는 문구표를 따른다.
     const message = error instanceof Error && error.name === 'Error' ? error.message : null
-    toast.error(message ?? errorMessage(error), { id: waiting })
+    // 같은 알림을 바꿔 쓰므로 설명을 비우지 않으면 '1분쯤 걸려요'가 오류 밑에 남는다.
+    toast.error(message ?? errorMessage(error), { id: waiting, description: undefined })
   }
 }
 
