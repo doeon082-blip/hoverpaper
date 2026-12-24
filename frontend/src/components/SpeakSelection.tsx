@@ -27,7 +27,8 @@ export function SpeakSelection() {
       type="button"
       variant="secondary"
       // 좁은 화면에서는 읽기 화면의 아래 메뉴(분석·용어·다음)를 가리지 않게 그 위에 띄운다.
-      className="fixed right-4 bottom-20 z-50 min-h-11 border shadow-md lg:bottom-4"
+      // 넓은 화면에서는 왼쪽 아래에 둔다. 오른쪽 아래는 용어 카드의 단추를 가린다.
+      className="fixed right-4 bottom-20 z-50 min-h-11 border-sheet-line shadow-md lg:right-auto lg:bottom-4 lg:left-4"
       // 누르는 순간 선택이 풀리지 않게 기본 동작을 막는다.
       onPointerDown={(event) => event.preventDefault()}
       onMouseDown={(event) => event.preventDefault()}

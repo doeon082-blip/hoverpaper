@@ -7,7 +7,7 @@ import { Progress } from '@/components/ui/progress'
 import { DEMO } from '@/lib/platform'
 import type { PaperSummary } from '@/lib/types'
 
-const SPINES = ['border-l-emerald-700', 'border-l-amber-600', 'border-l-rose-700', 'border-l-sky-700']
+const FLAGS = ['bg-pink-400', 'bg-blue-400', 'bg-orange-400', 'bg-emerald-400', 'bg-violet-400']
 
 export function PaperCard({
   paper,
@@ -22,15 +22,13 @@ export function PaperCard({
   const read = paper.last_read_at
     ? `${new Date(paper.last_read_at).toLocaleDateString('ko-KR')} 읽음`
     : '아직 안 읽음'
-  // 책등 색은 논문마다 늘 같게(제목으로 고른다). 색은 꾸밈일 뿐 뜻은 없다.
-  const spine = SPINES[[...paper.title].reduce((sum, c) => sum + c.charCodeAt(0), 0) % SPINES.length]
+  // 견출지 색은 논문마다 늘 같게(제목으로 고른다). 색은 꾸밈일 뿐 뜻은 없다.
+  const flag = [...paper.title].reduce((sum, c) => sum + c.charCodeAt(0), 0) % FLAGS.length
   // 버튼은 링크 안에 넣을 수 없어 카드 위에 겹쳐 둔다.
   return (
-    <div className="relative">
+    <div className="relative transition-transform hover:-translate-y-0.5">
       <Link to={`/papers/${paper.id}`} className="block h-full rounded-xl focus-visible:ring-3">
-        <Card
-          className={`hp-sheet h-full gap-3 border-l-8 p-4 pb-14 transition-transform hover:-translate-y-0.5 ${spine}`}
-        >
+        <Card className="hp-sheet h-full gap-3 p-4 pb-14">
           <h3 className="hp-title line-clamp-3 text-lg leading-snug font-semibold">{paper.title}</h3>
           {paper.authors[0] && (
             <p className="text-sm text-muted-foreground">{paper.authors[0]}</p>
@@ -47,6 +45,8 @@ export function PaperCard({
           )}
         </Card>
       </Link>
+      <span aria-hidden className={`hp-flag top-4 ${FLAGS[flag]}`} />
+      <span aria-hidden className={`hp-flag top-12 ${FLAGS[(flag + 2) % FLAGS.length]}`} />
       {!DEMO && (
         <Button
           variant="ghost"

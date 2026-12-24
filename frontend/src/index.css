@@ -14,6 +14,9 @@
     --font-serif: 'Source Serif 4 Variable', 'Pretendard Variable', serif;
     --font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
     --color-ring: var(--ring);
+    --color-brand: var(--brand);
+    --color-brand-foreground: var(--brand-foreground);
+    --color-sheet-line: var(--sheet-line);
     --color-input: var(--input);
     --color-border: var(--border);
     --color-destructive: var(--destructive);
@@ -40,7 +43,62 @@
     --radius-4xl: calc(var(--radius) * 2.6);
 }
 
+/* 형광펜 책상: 잉크색 글씨, 형광 연두 강조, 또렷한 선. 그림자 대신 테두리. */
 :root {
+    --background: #eceef2;
+    --foreground: #12151c;
+    --card: #ffffff;
+    --card-foreground: #12151c;
+    --popover: #ffffff;
+    --popover-foreground: #12151c;
+    --primary: #12151c;
+    --primary-foreground: #d4ff3f;
+    --secondary: #e0e3ea;
+    --secondary-foreground: #12151c;
+    --muted: #e0e3ea;
+    --muted-foreground: #4b5262;
+    --accent: #eef7cc;
+    --accent-foreground: #12151c;
+    --destructive: oklch(0.577 0.245 27.325);
+    --border: #c5cbd5;
+    --input: #858e9e;
+    --ring: #2563eb;
+    --radius: 0.375rem;
+    --brand: #d4ff3f;
+    --brand-foreground: #12151c;
+    --sheet-line: var(--foreground);
+    --term-line: var(--foreground);
+    --english-line: #2563eb;
+    --fuzzy-bg: #ffe2c4;
+}
+
+.dark {
+    --background: #0f1115;
+    --foreground: #eceef2;
+    --card: #181b22;
+    --card-foreground: #eceef2;
+    --popover: #1d212a;
+    --popover-foreground: #eceef2;
+    --primary: #d4ff3f;
+    --primary-foreground: #12151c;
+    --secondary: #252a34;
+    --secondary-foreground: #eceef2;
+    --muted: #232833;
+    --muted-foreground: #a8b0be;
+    --accent: #2c3320;
+    --accent-foreground: #eceef2;
+    --destructive: oklch(0.704 0.191 22.216);
+    --border: #313844;
+    --input: #596172;
+    --ring: #d4ff3f;
+    --sheet-line: #454e5e;
+    --term-line: #d4ff3f;
+    --english-line: #82abff;
+    --fuzzy-bg: #5c3b14;
+}
+
+/* 예전 모양: 크림색 종이와 명조 제목 */
+.cream {
     --background: oklch(0.972 0.012 85);
     --foreground: oklch(0.25 0.02 60);
     --card: oklch(0.995 0.005 85);
@@ -50,37 +108,18 @@
     --primary: oklch(0.45 0.09 165);
     --primary-foreground: oklch(0.985 0.01 90);
     --secondary: oklch(0.935 0.018 85);
-    --secondary-foreground: oklch(0.205 0 0);
     --muted: oklch(0.94 0.016 85);
     --muted-foreground: oklch(0.47 0.022 65);
     --accent: oklch(0.93 0.022 85);
-    --accent-foreground: oklch(0.205 0 0);
-    --destructive: oklch(0.577 0.245 27.325);
     --border: oklch(0.875 0.022 80);
     --input: oklch(0.84 0.028 80);
     --ring: oklch(0.55 0.1 165);
-    --radius: 0.5rem;
-}
-
-.dark {
-    --background: oklch(0.19 0.01 70);
-    --foreground: oklch(0.93 0.015 85);
-    --card: oklch(0.235 0.012 70);
-    --card-foreground: oklch(0.93 0.015 85);
-    --popover: oklch(0.235 0.012 70);
-    --popover-foreground: oklch(0.93 0.015 85);
-    --primary: oklch(0.8 0.1 165);
-    --primary-foreground: oklch(0.2 0.03 165);
-    --secondary: oklch(0.29 0.015 70);
-    --secondary-foreground: oklch(0.985 0 0);
-    --muted: oklch(0.28 0.014 70);
-    --muted-foreground: oklch(0.74 0.02 80);
-    --accent: oklch(0.3 0.018 70);
-    --accent-foreground: oklch(0.985 0 0);
-    --destructive: oklch(0.704 0.191 22.216);
-    --border: oklch(1 0 0 / 10%);
-    --input: oklch(1 0 0 / 15%);
-    --ring: oklch(0.8 0.1 165);
+    --radius: 0.75rem;
+    --brand: #fde68a;
+    --sheet-line: var(--border);
+    --term-line: #d97706;
+    --english-line: #0ea5e9;
+    --fuzzy-bg: #fef3c7;
 }
 
 @layer base {
@@ -162,19 +201,18 @@ body {
 }
 
 /* ---- 밑줄: 색만이 아니라 모양도 다르게 ---- */
-.hp-technical { text-decoration: underline solid #fbbf24; text-decoration-thickness: 2px; text-underline-offset: 3px; }
-.hp-english { text-decoration: underline dotted #0ea5e9; text-decoration-thickness: 2px; text-underline-offset: 3px; }
-.hp-fuzzy { background: #fef3c7; }
-.dark .hp-fuzzy { background: #78350f; }
+.hp-technical { text-decoration: underline solid var(--term-line); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.hp-english { text-decoration: underline dotted var(--english-line); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.hp-fuzzy { background: var(--fuzzy-bg); }
 /* 반복해서 나온 곳: 마우스를 올릴 때만 밑줄 */
 /* 투명색으로 감추면 형광펜·글 선택이 밑줄을 다시 칠해 보이므로 아예 없앤다. */
 .hp-term.hp-repeat { text-decoration: none; background: transparent; }
 .hp-term.hp-repeat:hover { text-decoration-line: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
-.hp-term.hp-repeat.hp-technical:hover { text-decoration-color: #fbbf24; }
-.hp-term.hp-repeat.hp-english:hover { text-decoration-style: dotted; text-decoration-color: #0ea5e9; }
-.hp-spot { border: 0; background: transparent; border-bottom: 2px solid #fbbf24; }
-.hp-spot.hp-english { text-decoration: none; border-bottom: 2px dotted #0ea5e9; }
-.hp-spot-fuzzy { background: rgb(254 243 199 / 0.5); }
+.hp-term.hp-repeat.hp-technical:hover { text-decoration-color: var(--term-line); }
+.hp-term.hp-repeat.hp-english:hover { text-decoration-style: dotted; text-decoration-color: var(--english-line); }
+.hp-spot { border: 0; background: transparent; border-bottom: 2px solid var(--term-line); }
+.hp-spot.hp-english { text-decoration: none; border-bottom: 2px dotted var(--english-line); }
+.hp-spot-fuzzy { background: color-mix(in srgb, var(--fuzzy-bg) 60%, transparent); }
 .hp-spot.hp-spot-repeat { border-bottom-color: transparent; }
 .hp-spot.hp-spot-repeat:hover { border-bottom-color: currentColor; }
 
@@ -223,10 +261,19 @@ body {
 }
 .textLayer .markedContent { display: contents; }
 
-/* ---- 종이 책상: 제목은 세리프, 강조는 형광펜 한 줄 ---- */
-.hp-title { font-family: var(--font-serif); letter-spacing: -0.01em; }
-.hp-marker { background: linear-gradient(transparent 58%, rgb(251 191 36 / 0.55) 58%); padding-inline: 0.1em; }
-.hp-sheet { box-shadow: 0 1px 0 var(--border), 0 8px 18px -14px rgb(60 40 20 / 0.45); }
+/* ---- 형광펜 책상: 굵은 고딕 제목, 형광펜 한 줄, 선으로 나눈 카드 ---- */
+.hp-title { font-family: var(--font-sans); font-weight: 800; letter-spacing: -0.03em; }
+.hp-marker { background: linear-gradient(transparent 56%, var(--brand) 56%); padding-inline: 0.1em; }
+.dark .hp-marker { background: linear-gradient(transparent 82%, var(--brand) 82%); }
+.hp-sheet { border-width: 1.5px; border-style: solid; border-color: var(--sheet-line); box-shadow: none; }
+/* 가장 먼저 할 일 하나에만 */
+.hp-lift { box-shadow: 4px 4px 0 var(--sheet-line); }
+/* 논문 카드 옆의 견출지 */
+.hp-flag { position: absolute; right: -9px; width: 14px; height: 24px; border: 1.5px solid var(--sheet-line); border-left: 0; border-radius: 0 3px 3px 0; }
+::selection { background: color-mix(in srgb, var(--brand) 70%, transparent); color: var(--brand-foreground); }
+.cream .hp-title { font-family: var(--font-serif); font-weight: 700; letter-spacing: -0.01em; }
+.cream .hp-marker { background: linear-gradient(transparent 58%, rgb(251 191 36 / 0.55) 58%); }
+.cream .hp-sheet { border-width: 1px; box-shadow: 0 1px 0 var(--border), 0 8px 18px -14px rgb(60 40 20 / 0.45); }
 
 /* ---- 인쇄: 단어장 표만 남긴다 ---- */
 .hp-print { display: none; }
@@ -238,6 +285,11 @@ html.mono { filter: grayscale(1); }
     --popover-foreground: #111; --primary: #111; --primary-foreground: #fff; --muted: #f1f1f1;
     --secondary: #ececec; --accent: #ececec; --muted-foreground: #4a4a4a; --border: #cfcfcf; --input: #b5b5b5;
 }
+.theme-sepia { --brand: #ffe08a; }
+.sea { --brand: #a9dcff; }
+.blossom { --brand: #ffc9da; }
+.mono { --brand: #dcdcdc; }
+.contrast { --brand: #ffe600; }
 .sea {
     --background: oklch(0.97 0.015 230); --card: oklch(0.995 0.005 230); --popover: oklch(0.995 0.005 230);
     --foreground: oklch(0.25 0.04 250); --card-foreground: oklch(0.25 0.04 250); --popover-foreground: oklch(0.25 0.04 250);

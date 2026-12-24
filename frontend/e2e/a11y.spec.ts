@@ -14,7 +14,7 @@ async function violations(page: Page): Promise<string[]> {
   )
 }
 
-for (const mode of ['light', 'sepia', 'dark', 'mono', 'mono-dark', 'sea', 'blossom', 'contrast']) {
+for (const mode of ['light', 'cream', 'sepia', 'dark', 'mono', 'mono-dark', 'sea', 'blossom', 'contrast']) {
   test(`주요 화면 4개 접근성 위반 0 (${mode})`, async ({ page, request }) => {
     // 색이 바뀌는 중간을 재지 않도록 움직임을 끈다(앱이 이 설정을 따른다).
     await page.emulateMedia({ reducedMotion: 'reduce' })

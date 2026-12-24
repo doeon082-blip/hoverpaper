@@ -68,10 +68,11 @@ function Shell() {
     <Router>
       <NativeBridge />
       <SpeakSelection />
-      <header className="flex flex-wrap items-center gap-2 border-b px-4 py-2">
-        <h1 className="hp-title mr-auto text-xl font-bold">
-          <Link to="/">
-            Hover<span className="hp-marker">Paper</span>
+      <header className="flex flex-wrap items-center gap-2 border-b-[1.5px] border-sheet-line bg-card px-4 py-2">
+        <h1 className="mr-auto text-xl font-extrabold tracking-tight">
+          <Link to="/" className="flex items-center gap-1.5">
+            <Logo />
+            <span className="lowercase">HoverPaper</span>
           </Link>
         </h1>
         {!cloud && <RemoteBadge />}
@@ -92,7 +93,7 @@ function Shell() {
                 asChild
                 variant="ghost"
                 size="sm"
-                className="aria-[current=page]:bg-primary aria-[current=page]:text-primary-foreground"
+                className="aria-[current=page]:bg-brand aria-[current=page]:font-bold aria-[current=page]:text-brand-foreground aria-[current=page]:hover:bg-brand aria-[current=page]:hover:text-brand-foreground"
               >
                 <NavLink to={to}>
                   <Icon aria-hidden />
@@ -144,6 +145,18 @@ function Shell() {
         <Toaster theme={theme} position="top-center" />
       </Suspense>
     </Router>
+  )
+}
+
+/** 잉크색 책에 형광 견출지. 파비콘과 같은 모양. */
+function Logo() {
+  return (
+    <svg aria-hidden viewBox="0 0 28 32" className="h-7 w-6">
+      <rect x="1" y="1" width="21" height="30" rx="4" className="fill-foreground" />
+      <rect x="19" y="7" width="8" height="6" rx="1" fill="var(--brand)" />
+      <rect x="5" y="15" width="13" height="5" fill="var(--brand)" />
+      <rect x="5" y="23" width="9" height="2.5" rx="1" className="fill-card" />
+    </svg>
   )
 }
 

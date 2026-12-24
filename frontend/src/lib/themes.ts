@@ -1,7 +1,8 @@
 /** 화면 테마 목록. classes는 <html>에 붙는 이름이고, 색은 index.css에 있다. */
 
 export const THEMES = {
-  light: { label: '종이', classes: [] },
+  light: { label: '형광펜', classes: [] },
+  cream: { label: '종이', classes: ['cream'] },
   sepia: { label: '세피아', classes: ['theme-sepia'] },
   dark: { label: '어둡게', classes: ['dark'] },
   mono: { label: '흑백', classes: ['mono'] },

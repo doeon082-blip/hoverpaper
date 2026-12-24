@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button'
 import { api } from '@/lib/api'
 import type { PaperSummary } from '@/lib/types'
 
-const TILE = 'hp-sheet flex min-w-0 flex-col items-start gap-2 rounded-lg border bg-card p-4'
+const TILE = 'hp-sheet flex min-w-0 flex-col items-start gap-2 rounded-lg border p-4'
 
 export default function TodayPanel({ papers }: { papers: PaperSummary[] }) {
   // 맥이 꺼져 있으면 복습·기록 줄만 빠진다.
@@ -28,15 +28,15 @@ export default function TodayPanel({ papers }: { papers: PaperSummary[] }) {
           오늘은 <span className="hp-marker">한 섹션만</span> 읽어 볼까요?
         </h2>
         {stats.data && (
-          <p className="flex items-center gap-1 text-sm text-muted-foreground">
+          <p className="flex items-center gap-1 rounded-md bg-brand px-2 py-1 text-sm font-bold text-brand-foreground">
             <Flame aria-hidden className="size-4" />
             {stats.data.streak}일 연속 · 오늘 {stats.data.sections_today}섹션
           </p>
         )}
       </div>
       <div className="grid gap-3 sm:grid-cols-3">
-        <div className={TILE}>
-          <BookOpen aria-hidden className="text-primary" />
+        <div className={`${TILE} hp-lift bg-card`}>
+          <BookOpen aria-hidden />
           <div className="w-full min-w-0 flex-1">
             <p className="font-semibold">{recent.last_read_at ? '이어 읽기' : '읽기 시작'}</p>
             <p className="line-clamp-2 text-sm text-muted-foreground">{recent.title}</p>
@@ -46,10 +46,10 @@ export default function TodayPanel({ papers }: { papers: PaperSummary[] }) {
           </Button>
         </div>
         {count !== undefined && (
-          <div className={TILE}>
-            <RotateCcw aria-hidden className="text-primary" />
+          <div className={`${TILE} bg-card`}>
+            <RotateCcw aria-hidden />
             <div className="flex-1">
-              <p className="font-semibold">
+              <p className="text-lg font-extrabold">
                 {count > 0 ? `복습할 카드 ${count}장` : '오늘 복습은 끝'}
               </p>
               <p className="text-sm text-muted-foreground">
@@ -63,11 +63,11 @@ export default function TodayPanel({ papers }: { papers: PaperSummary[] }) {
             )}
           </div>
         )}
-        <div className={TILE}>
-          <Gamepad2 aria-hidden className="text-primary" />
+        <div className={`${TILE} bg-brand text-brand-foreground`}>
+          <Gamepad2 aria-hidden />
           <div className="flex-1">
             <p className="font-semibold">1분 낱말 놀이</p>
-            <p className="text-sm text-muted-foreground">낱말과 뜻의 짝을 맞춰요.</p>
+            <p className="text-sm">짝 맞추기·받아쓰기·빈칸 채우기</p>
           </div>
           <Button asChild variant="outline">
             <Link to="/play">놀아 보기</Link>
