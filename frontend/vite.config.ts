@@ -1,9 +1,9 @@
 /// <reference types="vitest/config" />
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
-import { cpSync } from 'node:fs'
+import { cpSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { defineConfig } from 'vite'
+import { defineConfig, type Plugin } from 'vite'
 
 // 무엇: 화면 빌드와 단위 테스트 설정. 왜: 한 파일로 두면 테스트도 같은 경로 별칭을 쓴다.
 const at = (path: string) => fileURLToPath(new URL(path, import.meta.url))
@@ -20,13 +20,27 @@ const pdfAssets = {
   },
 }
 
+// 글꼴(OFL)과 복사해 온 화면 부품(shadcn, MIT)의 고지. licenses.txt에 안 잡혀 따로 낸다.
+const extraLicenses: Plugin = {
+  name: 'extra-licenses',
+  generateBundle() {
+    const parts = [
+      ['Source Serif 4', '@fontsource-variable/source-serif-4/LICENSE'],
+      ['JetBrains Mono', '@fontsource-variable/jetbrains-mono/LICENSE'],
+      ['shadcn/ui', 'shadcn/LICENSE.md'],
+    ].map(([name, file]) => `## ${name}\n\n${readFileSync(at(`./node_modules/${file}`), 'utf-8')}`)
+    this.emitFile({ type: 'asset', fileName: 'licenses-extra.txt', source: parts.join('\n\n') })
+  },
+}
+
 export default defineConfig({
-  plugins: [react(), tailwindcss(), pdfAssets],
+  plugins: [react(), tailwindcss(), pdfAssets, extraLicenses],
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },
   // 번들 크기 검사(scripts/check-bundle.mjs)가 조각 관계를 읽는다.
-  build: { manifest: true },
+  // 배포물에 라이브러리의 저작권 고지를 같이 넣는다(MIT·Apache 조건). .txt라 브라우저에서 바로 읽힌다.
+  build: { manifest: true, license: { fileName: 'licenses.txt' } },
   test: {
     environment: 'jsdom',
     include: ['tests/**/*.test.{ts,tsx}'],
