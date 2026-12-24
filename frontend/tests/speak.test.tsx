@@ -55,6 +55,10 @@ describe('읽을 글 다듬기', () => {
     )
   })
 
+  it("표의 첫 칸이 '#'으로 시작해도 제목처럼 남기지 않는다", () => {
+    expect(speakable('|  | # of Parameters | 18M |')).toBe('of Parameters 18M')
+  })
+
   it('문장마다 나누고 아주 긴 문장은 낱말에서 끊는다', () => {
     expect(chunks('One. 둘이에요. Three?')).toEqual(['One.', '둘이에요.', 'Three?'])
     const long = chunks('word '.repeat(100))

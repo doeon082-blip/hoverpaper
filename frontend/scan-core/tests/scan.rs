@@ -68,3 +68,11 @@ fn 안내만_하는_문장은_할일로_세지_않는다() {
         ["신청 기간은 2월 26일까지입니다.", "서류를 내야 합니다.", "방문해 주세요.", "납부 기한: 3월 10일"]
     );
 }
+
+#[test]
+fn 표의_숫자_줄은_차례가_아니고_et_al은_자주_나오는_말이_아니다() {
+    let text = "5 RESULTS\nGPT-2 M (FT) 354.92M 68.2 8.62 2.47\n1 1.23 68.72 8.7215 0.4565\n0.39 0.46\nS A U MET↑ S A U S A\nD.1 RoBERTa\nHu et al. show it. Li et al. agree. Wu et al. too.\n";
+    let r = scan(text);
+    assert_eq!(r.outline, ["5 RESULTS", "D.1 RoBERTa"]);
+    assert!(r.keywords.iter().all(|(word, _)| word != "et" && word != "al"));
+}

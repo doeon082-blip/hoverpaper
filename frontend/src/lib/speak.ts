@@ -44,8 +44,9 @@ export function speakable(markdown: string): string {
     .replace(/\s*\[\d{1,3}(?:\s*[,–-]\s*\d{1,3})*\]/g, '')
     .replace(/<\/?[a-z][^>]*>/gi, ' ')
     .replace(/^\s*\|?[\s:|-]{3,}\|?\s*$/gm, ' ')
-    .replace(/^\s*(?:#{1,6}|>)\s*/gm, '')
+    // 표 선을 먼저 지운다. 첫 칸이 '#'인 줄이 제목으로 남지 않게.
     .replace(/\|/g, ' ')
+    .replace(/^\s*(?:#{1,6}|>)\s*/gm, '')
     .replace(/[*_`]+/g, '')
     .replace(/[ \t]+/g, ' ')
     .trim()
