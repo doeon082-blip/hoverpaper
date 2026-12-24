@@ -121,6 +121,7 @@ beforeEach(async () => {
   })
   device.files.clear()
   device.texts.clear()
+  device.files.set(PHONE_MODELS.e2b.file, PHONE_MODELS.e2b.bytes) // 받아 둔 상태
   device.clock.now = 0
   vi.clearAllMocks()
   vi.spyOn(Date, 'now').mockImplementation(() => 1_800_000_000_000 + device.clock.now)
@@ -242,6 +243,14 @@ describe('전환 규칙', () => {
     expect(device.llm.setModel).toHaveBeenCalledTimes(1)
     await retryPhoneModel()
     expect(await unusableReason()).toBeNull()
+  })
+
+  it('받았다고 남았지만 파일이 없으면 열지 않고, 다시 받을 수 있게 한다', async () => {
+    device.files.clear()
+    expect(await defineWord(question)).toEqual({ reason: expect.stringContaining('다시 받아') })
+    expect(device.llm.setModel).not.toHaveBeenCalled()
+    render(<PhoneModelSettings />)
+    expect(await screen.findByRole('button', { name: '폰 모델 켜기' })).toBeEnabled()
   })
 
   it('꺼 두었거나 아직 안 받았으면 쓰지 않는다', async () => {

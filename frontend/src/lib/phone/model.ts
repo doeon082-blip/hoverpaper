@@ -74,6 +74,11 @@ const CRASHED =
   "지난번에 폰 모델을 여는 중 앱이 꺼졌어요. 다시 해 보려면 설정에서 '폰 모델 쓰기'를 껐다 켜 주세요."
 
 async function load(path: string): Promise<void> {
+  // 없거나 덜 받은 파일을 열면 앱이 꺼질 수 있어 크기부터 본다.
+  const { file, bytes } = PHONE_MODELS[getSettings().phoneChoice]
+  if ((await native.fileSize(file)) !== bytes) {
+    throw new PhoneError('폰 모델 파일이 없어요. 설정에서 다시 받아 주세요.')
+  }
   await native.setLoadingMark(path)
   try {
     await native.load(path)

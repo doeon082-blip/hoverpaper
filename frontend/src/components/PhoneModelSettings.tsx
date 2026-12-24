@@ -43,8 +43,8 @@ export default function PhoneModelSettings() {
   const [confirming, setConfirming] = useState(false)
   const [checked, setChecked] = useState<number | null>(null)
   const [result, setResult] = useState('')
-  const downloaded = Boolean(settings.phonePath)
-  const stored = downloaded ? settings.phoneChoice : choice
+  const recorded = Boolean(settings.phonePath)
+  const stored = recorded ? settings.phoneChoice : choice
   const busy = download.state === 'downloading' || checked !== null
 
   useEffect(() => {
@@ -58,6 +58,9 @@ export default function PhoneModelSettings() {
   }, [stored, download.state, settings.phonePath])
 
   const memory = storage?.memory ?? null
+  // 설정에는 받았다고 남았는데 파일이 없으면, 다시 받을 수 있게 안 받은 것으로 본다.
+  const downloaded =
+    recorded && (storage === null || storage.size === PHONE_MODELS[settings.phoneChoice].bytes)
   const supported = enoughMemory('e2b', memory)
   const model = PHONE_MODELS[choice]
 
