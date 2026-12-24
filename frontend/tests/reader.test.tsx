@@ -373,6 +373,14 @@ describe('리더', () => {
       const paragraph = await inProse()
       const bar = () => screen.queryByRole('toolbar', { name: '고른 글 칠하기' })
 
+      // 저장한 것이 화면 목록에 들어오기까지 틈이 있어, 뜰 때까지 눌러 본다.
+      await waitFor(() => {
+        fireEvent.click(paragraph, { clientX: 50, clientY: 20 })
+        expect(bar()).toBeInTheDocument()
+      })
+      fireEvent.pointerDown(document.body)
+      expect(bar()).not.toBeInTheDocument()
+
       fireEvent.click(paragraph, { clientX: 200, clientY: 200 })
       expect(bar()).not.toBeInTheDocument()
       fireEvent.click(paragraph, { clientX: 50, clientY: 20 })
