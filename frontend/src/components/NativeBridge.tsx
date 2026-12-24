@@ -28,14 +28,17 @@ async function open(item: Incoming, go: (path: string) => void): Promise<void> {
 export function NativeBridge() {
   const navigate = useNavigate()
   const location = useLocation()
-  // 구독은 한 번만 하고, 이벤트 때의 주소는 ref로 본다.
+  // 구독은 한 번만 하고, 이벤트 때의 주소와 이동 함수는 ref로 본다. navigate는 주소가 바뀔 때마다
+  // 새로 만들어져서, 의존값에 넣으면 다시 연결되며 '다음으로 열기'로 연 파일을 또 열었다.
   const path = useRef(location.pathname)
+  const router = useRef(navigate)
   useEffect(() => {
     path.current = location.pathname
-  }, [location.pathname])
+    router.current = navigate
+  }, [location.pathname, navigate])
 
   useEffect(() => {
-    const go = (to: string) => void navigate(to)
+    const go = (to: string) => void router.current(to)
     let cancelled = false
     let stop = () => {}
     void connectNative((item) => void open(item, go)).then((disconnect) => {
@@ -56,7 +59,7 @@ export function NativeBridge() {
     // 올리기가 끝나면 보고 있던 임시 주소를 서버 번호로 바꾼다.
     const uploaded = (event: Event) => {
       const { from, to } = (event as CustomEvent<{ from: string; to: string }>).detail
-      if (path.current === `/papers/${from}`) void navigate(`/papers/${to}`, { replace: true })
+      if (path.current === `/papers/${from}`) void router.current(`/papers/${to}`, { replace: true })
     }
     const failed = (event: Event) => {
       const message = (event as CustomEvent<string>).detail
@@ -76,7 +79,7 @@ export function NativeBridge() {
       window.removeEventListener(UPLOADED, uploaded)
       window.removeEventListener(UPLOAD_FAILED, failed)
     }
-  }, [navigate])
+  }, [])
 
   return null
 }
