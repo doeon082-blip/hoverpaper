@@ -46,6 +46,17 @@ test('체험판: 분석 → 몰라 → 브라우저를 껐다 켜도 남고 → 
   const meanings = game.getByRole('list', { name: '뜻' }).getByRole('button')
   for (let i = 0; i < 5 && (await word.isEnabled()); i += 1) await meanings.nth(i).click()
   await expect(word).toBeDisabled()
+  // 받아쓰기: 틀리게 쓰면 정답을 알려 준다.
+  await page.getByRole('tab', { name: '받아쓰기' }).click()
+  await page.getByRole('textbox', { name: '들은 낱말' }).fill('zzz')
+  await page.getByRole('button', { name: '확인' }).click()
+  await expect(page.getByRole('status').filter({ hasText: '정답은' })).toBeVisible()
+  // 빈칸 채우기: 보기를 누르면 맞았는지 알려 준다.
+  await page.getByRole('tab', { name: '빈칸 채우기' }).click()
+  const cloze = page.getByRole('region', { name: '빈칸 채우기' })
+  await expect(cloze).toContainText('_____')
+  await cloze.getByRole('list', { name: '보기' }).getByRole('button').first().click()
+  await expect(cloze.getByRole('status')).toBeVisible()
   await page.getByRole('link', { name: '단어장' }).click()
   await page.reload() // 정적 호스팅에서 새로고침해도 같은 화면.
   await expect(page.getByRole('heading', { name: '단어장' })).toBeVisible()

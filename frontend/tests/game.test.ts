@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { PAIRS, pickRound } from '@/lib/game'
+import { clozeQuestions, PAIRS, pickDictation, pickRound, sameSpelling } from '@/lib/game'
 import { gloss } from '@/lib/text'
 import type { VocabEntry } from '@/lib/types'
 
@@ -58,3 +58,51 @@ describe('테마', () => {
     expect(resolveTheme('없는값' as never, true)).toBe('light')
   })
 })
+
+describe('받아쓰기', () => {
+  it('철자를 쓸 만한 영어 낱말만, 헷갈리는 것부터 고른다', () => {
+    const vocab = [
+      entry('fine-tuning', '미세 조정'),
+      entry('LoRA', '저계수 적응'),
+      entry('W = BA', '식'),
+      entry('ox', '소'),
+      entry('known', '앎', 'known'),
+      entry('empty', ''),
+      entry('rank', '계수', 'unknown'),
+    ]
+    const terms = pickDictation(vocab, () => 0.5).map((v) => v.term)
+    expect(terms[0]).toBe('rank')
+    expect([...terms].sort()).toEqual(['LoRA', 'fine-tuning', 'rank'])
+  })
+
+  it('대소문자·붙임표·띄어쓰기는 틀린 것으로 치지 않는다', () => {
+    expect(sameSpelling(' Fine Tuning', 'fine-tuning')).toBe(true)
+    expect(sameSpelling('finetunning', 'fine-tuning')).toBe(false)
+    expect(sameSpelling('  ', 'fine-tuning')).toBe(false)
+  })
+})
+
+describe('빈칸 채우기', () => {
+  const vocab = [
+    { ...entry('adapter', '덧붙이는 층'), evidence: 'We train small adapters. An adapter is cheap.' },
+    { ...entry('weights', '가중치'), evidence: 'The weights stay frozen.' },
+    { ...entry('rank', '계수'), evidence: 'A low rank update.' },
+    { ...entry('freeze', '얼리기'), evidence: 'Nothing here.' },
+    entry('latency', '지연'),
+  ]
+
+  it('논문 문장에서 낱말 자리를 모두 비우고 보기 넷을 만든다', () => {
+    const questions = clozeQuestions(vocab, () => 0.5)
+    expect(questions.map((q) => q.term).sort()).toEqual(['adapter', 'rank', 'weights'])
+    const adapter = questions.find((q) => q.term === 'adapter')!
+    expect(adapter.sentence).toBe('We train small _____. An _____ is cheap.')
+    expect(new Set(adapter.choices).size).toBe(4)
+    expect(adapter.choices).toContain('adapter')
+    expect(adapter.meaning).toBe('덧붙이는 층')
+  })
+
+  it('보기 넷을 만들 수 없으면 문제를 내지 않는다', () => {
+    expect(clozeQuestions(vocab.slice(0, 3), () => 0.5)).toEqual([])
+  })
+})
+

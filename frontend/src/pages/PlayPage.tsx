@@ -1,4 +1,4 @@
-/** 놀이: 낱말과 뜻 짝 맞추기, 그리고 귀로 듣기. 공부 기록은 바꾸지 않아 편하게 눌러 볼 수 있다. */
+/** 놀이: 짝 맞추기·받아쓰기·빈칸 채우기, 그리고 귀로 듣기. 공부 기록은 바꾸지 않아 편하게 눌러 볼 수 있다. */
 
 import { useQuery } from '@tanstack/react-query'
 import { Check } from 'lucide-react'
@@ -7,6 +7,8 @@ import { Link } from 'react-router-dom'
 
 import { SpeakButton } from '@/components/SpeakButton'
 import { Button } from '@/components/ui/button'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { Cloze, Dictation } from '@/components/WordGames'
 import { api } from '@/lib/api'
 import { pickRound, shuffle } from '@/lib/game'
 import { errorMessage } from '@/lib/messages'
@@ -113,7 +115,24 @@ export default function PlayPage() {
           </Button>
         </div>
       )}
-      {round.length >= 2 && <Match key={turn} round={round} onNext={() => setTurn(turn + 1)} />}
+      {vocab.data && round.length >= 2 && (
+        <Tabs defaultValue="match" className="gap-3">
+          <TabsList>
+            <TabsTrigger value="match">짝 맞추기</TabsTrigger>
+            <TabsTrigger value="dictation">받아쓰기</TabsTrigger>
+            <TabsTrigger value="cloze">빈칸 채우기</TabsTrigger>
+          </TabsList>
+          <TabsContent value="match">
+            <Match key={turn} round={round} onNext={() => setTurn(turn + 1)} />
+          </TabsContent>
+          <TabsContent value="dictation">
+            <Dictation key={turn} vocab={vocab.data} onNext={() => setTurn(turn + 1)} />
+          </TabsContent>
+          <TabsContent value="cloze">
+            <Cloze key={turn} vocab={vocab.data} onNext={() => setTurn(turn + 1)} />
+          </TabsContent>
+        </Tabs>
+      )}
       {script && (
         <section className="hp-sheet space-y-1 rounded-lg border bg-card p-4">
           <h3 className="font-semibold">귀로 듣기</h3>
