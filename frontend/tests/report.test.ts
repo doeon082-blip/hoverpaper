@@ -87,6 +87,12 @@ describe('공부 리포트 모으기', () => {
     ])
   })
 
+  it('같은 낱말이 용어와 영어 단어로 둘 다 있어도 한 번만', () => {
+    const data = source()
+    data.states.push(row({ term: 'Rank', kind: 'english', state: 'fuzzy', updated_at: stamp(20) }))
+    expect(buildReport(data, 7, NOW).hard.map((w) => w.term)).toEqual(['Adapter', 'rank'])
+  })
+
   it('연속 일수는 서버와 같게: 읽기·복습한 날이 이어진 만큼', () => {
     // 24·23·22일에 했고 21일은 없다.
     expect(buildReport(source(), 7, NOW).streak).toBe(3)
@@ -105,6 +111,14 @@ describe('공부 리포트 보내기', () => {
     expect(text).toContain('- Adapter (몰라): 덧붙이는 작은 층')
     expect(text).toContain('[Widgets] 섹션 2개')
     expect(text).toContain('- 분홍 형광펜: We freeze the weights.')
+  })
+
+  it('수식 글자(두 칸짜리)가 자르는 자리에 걸려도 깨지지 않는다', () => {
+    const data = source()
+    data.marks = [mark({ quote: `${'a'.repeat(199)}𝑥𝑦` })]
+    const report = buildReport(data, 7, NOW)
+    expect(() => mailLink('', report)).not.toThrow()
+    expect(reportText(report)).toContain(`${'a'.repeat(199)}𝑥…`)
   })
 
   it('메일 링크는 받는 주소를 그대로 두고 줄바꿈을 CRLF로 적는다', () => {

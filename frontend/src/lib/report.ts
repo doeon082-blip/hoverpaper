@@ -111,9 +111,17 @@ export function buildReport(source: ReportSource, range: ReportRange, now: Date 
     states.filter((r) => r.state === state && within(stampMs(r))).length
 
   const words = new Map(source.vocab.map((v) => [termKey(v.term), v]))
+  // 같은 낱말이 용어·영어 단어 둘 다면 앞의 것(몰라, 최근) 하나만.
+  const listed = new Set<string>()
   const hard = states
     .filter((r) => r.state === 'unknown' || r.state === 'fuzzy')
     .sort((a, b) => (a.state === b.state ? stampMs(b) - stampMs(a) : a.state === 'unknown' ? -1 : 1))
+    .filter((r) => {
+      const key = termKey(String(r.term))
+      if (listed.has(key)) return false
+      listed.add(key)
+      return true
+    })
     .slice(0, HARD_LIMIT)
     .map((r) => {
       const word = words.get(termKey(String(r.term)))
@@ -147,6 +155,12 @@ export function buildReport(source: ReportSource, range: ReportRange, now: Date 
 
 const date = (d: Date) => `${d.getMonth() + 1}월 ${d.getDate()}일`
 
+/** 글자 단위로 자른다. 수식 글자처럼 두 칸짜리를 반으로 자르면 메일 주소를 못 만든다. */
+function clip(text: string): string {
+  const chars = Array.from(text)
+  return chars.length > MARK_CHARS ? `${chars.slice(0, MARK_CHARS).join('')}…` : text
+}
+
 export function reportTitle(report: Report): string {
   const period = report.from ? `${date(report.from)}~${date(report.to)}` : `처음부터 ${date(report.to)}까지`
   return `HoverPaper 공부 리포트 (${period})`
@@ -176,8 +190,7 @@ export function reportText(report: Report): string {
   for (const paper of report.papers) {
     lines.push(`[${paper.title}] 섹션 ${paper.sections}개`)
     for (const mark of paper.marks) {
-      const text = mark.text.length > MARK_CHARS ? `${mark.text.slice(0, MARK_CHARS)}…` : mark.text
-      lines.push(`- ${mark.label}: ${text}`)
+      lines.push(`- ${mark.label}: ${clip(mark.text)}`)
     }
   }
   return lines.join('\n')
@@ -193,7 +206,9 @@ export const isMailAddress = (text: string): boolean =>
 export function mailLink(address: string, report: Report): string {
   const to = isMailAddress(address) ? address.trim() : ''
   const note = "(길어서 줄였어요. 전체는 '복사'로 붙여 넣어 주세요)"
-  const encode = (text: string) => encodeURIComponent(text.replace(/\n/g, '\r\n'))
+  // PDF에서 뽑은 글에 짝 없는 반쪽 글자가 섞일 수 있어 뺀다(있으면 인코딩이 실패한다).
+  const encode = (text: string) =>
+    encodeURIComponent(text.replace(/\p{Cs}/gu, '').replace(/\n/g, '\r\n'))
   const lines = reportText(report).split('\n')
   let body = encode(lines.join('\n'))
   if (body.length > MAIL_LIMIT) {
