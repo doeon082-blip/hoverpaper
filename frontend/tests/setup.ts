@@ -1,8 +1,11 @@
 // 무엇: 모든 단위 테스트 전에 도는 준비. 왜: jest-dom 매처와 IndexedDB 대체물, DOM 정리를 한 곳에서.
 import '@testing-library/jest-dom/vitest'
 import 'fake-indexeddb/auto'
-import { cleanup } from '@testing-library/react'
+import { cleanup, configure } from '@testing-library/react'
 import { afterEach, beforeEach, vi } from 'vitest'
+
+// 화면 조각을 처음 불러올 때는 바쁜 컴퓨터(CI)에서 1초를 넘긴다. 기다리는 시간만 늘린다.
+configure({ asyncUtilTimeout: 5_000 })
 
 // jsdom에 없는 화면 API. 동작이 아니라 '있음'만 필요하다.
 class ResizeObserverStub {

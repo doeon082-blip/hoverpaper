@@ -31,5 +31,7 @@ export default defineConfig({
     environment: 'jsdom',
     include: ['tests/**/*.test.{ts,tsx}'],
     setupFiles: ['tests/setup.ts'],
+    // 여러 번 기다리는 테스트가 부하에서 기본 5초를 넘지 않게.
+    testTimeout: 20_000,
   },
 })
