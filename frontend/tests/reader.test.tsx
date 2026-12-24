@@ -266,6 +266,46 @@ describe('리더', () => {
     )
   })
 
+  it('색 막대는 여덟 색을 보여 주고 고른 색으로 저장한다', async () => {
+    fakeServer(analyzeRoute)
+    open()
+    const paragraph = await screen.findByText(/We freeze the weights/)
+    const range = document.createRange()
+    range.selectNodeContents(paragraph)
+    window.getSelection()!.removeAllRanges()
+    window.getSelection()!.addRange(range)
+    fireEvent(document, new Event('selectionchange'))
+    const bar = await screen.findByRole('toolbar', { name: '고른 글 칠하기' })
+    expect(within(bar).getAllByRole('button', { name: / 형광펜$/ })).toHaveLength(8)
+    fireEvent.click(within(bar).getByRole('button', { name: '주황 형광펜' }))
+    await waitFor(async () =>
+      expect(await liveRows('annotations', 'p1')).toMatchObject([{ color: 'orange' }]),
+    )
+  })
+
+  it('표시가 여러 색이면 색을 눌러 골라 본다', async () => {
+    fakeServer(analyzeRoute)
+    for (const [color, quote] of [['orange', 'low-rank adapter'], ['purple', 'freeze the weights']]) {
+      await write('annotations', {
+        paper_id: 'p1',
+        page: 0,
+        kind: 'highlight',
+        color,
+        quote,
+        geometry: { view: 'text', section: 0 },
+        source: 'app',
+      })
+    }
+    open()
+    fireEvent.click(await screen.findByText('내 표시 2개'))
+    const filter = screen.getByRole('group', { name: '색으로 골라 보기' })
+    fireEvent.click(within(filter).getByRole('button', { name: '보라 1' }))
+    expect(screen.getByRole('button', { name: /freeze the weights.*으로 가기/ })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /low-rank adapter.*으로 가기/ })).toBeNull()
+    fireEvent.click(within(filter).getByRole('button', { name: '전체 2' }))
+    expect(screen.getAllByRole('button', { name: /으로 가기/ })).toHaveLength(2)
+  })
+
   it('미리 분석을 켜면 다음 섹션도 뒤에서 분석한다', async () => {
     updateSettings({ prefetch: true })
     const server = fakeServer({

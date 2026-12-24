@@ -3,12 +3,13 @@
 import io
 
 import pypdfium2 as pdfium
+import pytest
 from fastapi.testclient import TestClient
 from pypdf import PdfReader, PdfWriter
 from pypdf.annotations import Highlight
 from pypdf.generic import ArrayObject, DictionaryObject, FloatObject, NameObject
 
-from app.ingest.pdf_annots import read_marks
+from app.ingest.pdf_annots import _color, read_marks
 from tests.pdf_factory import paper_pdf
 
 PHRASE = "original weights"
@@ -63,7 +64,7 @@ def test_reads_highlight_text_color_and_ink() -> None:
     left, _, _, top = _phrase_box(paper_pdf())
     assert abs(highlight.geometry[0][0] - left / width) < 0.001
     assert abs(highlight.geometry[0][1] - (1 - top / height)) < 0.001
-    assert (ink.kind, ink.color, ink.quote) == ("ink", "pink", None)
+    assert (ink.kind, ink.color, ink.quote) == ("ink", "red", None)
     assert ink.geometry[0] == [round(50 / width, 5), round(1 - 50 / height, 5), 0.5]
     assert len(ink.geometry) == 3
 
@@ -112,3 +113,20 @@ def test_import_rejects_wrong_files(client: TestClient) -> None:
     assert _import(client, paper, b"hello").status_code == 415
     assert _import(client, paper, b"%PDF-1.7 broken").status_code == 422
     assert _import(client, "no-such-paper", paper_pdf()).status_code == 404
+
+
+@pytest.mark.parametrize(
+    ("rgb", "name"),
+    [
+        ((1, 0.6, 0), "orange"),
+        ((1, 0, 0), "red"),
+        ((0.7, 0.4, 1), "purple"),
+        ((1, 0.4, 0.7), "pink"),
+        ((1, 1, 0), "yellow"),
+        ((0.6, 0.6, 0.6), "gray"),
+        ((0, 0, 0), "yellow"),  # 검정은 기본색
+    ],
+)
+def test_pdf_colors_become_the_nearest_app_color(rgb: tuple[float, ...], name: str) -> None:
+    assert _color(list(rgb), "yellow") == name
+

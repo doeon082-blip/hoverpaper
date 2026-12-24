@@ -74,8 +74,8 @@ export function ReaderToolbar(props: ToolbarProps) {
           </Toggle>
         ))}
       {props.pdf && (props.tool === 'highlight' || props.tool === 'pen') && (
-        // 색 네 개는 줄이 바뀌어도 함께 다닌다.
-        <div className="flex" role="group" aria-label="색">
+        // 색 단추는 줄이 바뀌어도 함께 다닌다.
+        <div className="flex flex-wrap" role="group" aria-label="색">
           {HIGHLIGHT_COLORS.map((color) => (
             <button
               key={color}

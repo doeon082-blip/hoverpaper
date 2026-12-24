@@ -20,7 +20,15 @@ from app.ingest.types import BadPdfError
 
 MAX_MARKS = 2000
 MAX_POINTS = 2000  # 획 하나의 점. 넘으면 고르게 솎는다.
-_HUES = {"yellow": 48, "green": 142, "blue": 213, "pink": 330}
+_HUES = {
+    "yellow": 48,
+    "orange": 30,
+    "red": 0,
+    "pink": 330,
+    "purple": 265,
+    "blue": 213,
+    "green": 142,
+}
 _Place = Callable[[float, float], tuple[float, float]]
 
 
@@ -43,7 +51,7 @@ def page_count(path: Path) -> int:
 
 
 def _color(value: Any, default: str) -> str:
-    """PDF 색을 앱의 4색 중 색상이 가장 가까운 것으로. 회색·검정은 기본색."""
+    """PDF 색을 앱의 색 중 색상이 가장 가까운 것으로. 검정·흰색은 기본색."""
     try:
         parts = [float(x) for x in value]
     except TypeError, ValueError:
@@ -53,7 +61,9 @@ def _color(value: Any, default: str) -> str:
     if len(parts) != 3:
         return default
     hue, lightness, saturation = colorsys.rgb_to_hls(*parts)
-    if saturation < 0.25 or lightness < 0.08:
+    if saturation < 0.25:  # 무채색: 중간 밝기만 회색으로 본다.
+        return "gray" if 0.35 <= lightness <= 0.85 else default
+    if lightness < 0.08:
         return default
     degrees = hue * 360
     return min(

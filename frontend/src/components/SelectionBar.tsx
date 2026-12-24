@@ -27,11 +27,13 @@ function placeAt(
   rect: { top: number; bottom: number; left: number; width: number },
   touch: boolean,
 ): { top: number; left: number } {
-  const top = touch ? rect.bottom + 12 : rect.top - 52
+  // 색이 두 줄이라 높이가 있다. 위에 자리가 없으면 아래에 둔다.
+  const height = 100
+  const top = touch || rect.top < height + 8 ? rect.bottom + 12 : rect.top - height
   // 버튼이 다 있을 때의 반 너비. 화면 밖으로 나가지 않게.
   const half = 160
   return {
-    top: Math.max(8, Math.min(top, window.innerHeight - 56)),
+    top: Math.max(8, Math.min(top, window.innerHeight - height)),
     left: Math.max(half, Math.min(rect.left + rect.width / 2, window.innerWidth - half)),
   }
 }
@@ -114,27 +116,29 @@ export function SelectionBar({ root, touch, onPick, marks, onRecolor, onErase, o
       role="toolbar"
       aria-label="고른 글 칠하기"
       data-selection-bar
-      className="fixed z-40 flex -translate-x-1/2 items-center rounded-full border bg-popover px-1 shadow-md"
+      className="fixed z-40 flex -translate-x-1/2 items-center rounded-2xl border bg-popover px-1 shadow-md"
       style={at}
       // 누르는 순간 선택이 풀리지 않게 기본 동작을 막는다.
       onPointerDown={(event) => event.preventDefault()}
       onMouseDown={(event) => event.preventDefault()}
     >
-      {HIGHLIGHT_COLORS.map((color) => (
-        <button
-          key={color}
-          type="button"
-          aria-label={`${COLOR_LABEL[color]} 형광펜`}
-          className="flex size-11 items-center justify-center"
-          onClick={() => {
-            if (tapped.current) onRecolor?.(ids, color)
-            else onPick(color)
-            done()
-          }}
-        >
-          <span className="size-6 rounded-full" style={{ backgroundColor: COLOR_VALUE[color] }} />
-        </button>
-      ))}
+      <div className="grid grid-cols-4">
+        {HIGHLIGHT_COLORS.map((color) => (
+          <button
+            key={color}
+            type="button"
+            aria-label={`${COLOR_LABEL[color]} 형광펜`}
+            className="flex size-11 items-center justify-center"
+            onClick={() => {
+              if (tapped.current) onRecolor?.(ids, color)
+              else onPick(color)
+              done()
+            }}
+          >
+            <span className="size-6 rounded-full" style={{ backgroundColor: COLOR_VALUE[color] }} />
+          </button>
+        ))}
+      </div>
       {onErase && ids.length > 0 && (
         <button
           type="button"
