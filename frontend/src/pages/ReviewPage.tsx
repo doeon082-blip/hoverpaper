@@ -3,8 +3,10 @@
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { toast } from 'sonner'
 
 import { SpeakButton } from '@/components/SpeakButton'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -12,7 +14,9 @@ import { Textarea } from '@/components/ui/textarea'
 import { useTermStates } from '@/hooks/useTermStates'
 import { api } from '@/lib/api'
 import { errorMessage } from '@/lib/messages'
+import { canUsePhoneModel } from '@/lib/platform'
 import { recordReview, withoutUnsent } from '@/lib/review'
+import { useSettings } from '@/lib/settings'
 import type { Grade, QuizItem, StudyCard, StudyStats } from '@/lib/types'
 import { syncNow } from '@/sync/engine'
 
@@ -120,6 +124,7 @@ function Flashcard({ card, onDone }: { card: StudyCard; onDone: () => void }) {
             <SpeakButton text={card.back} label="답 듣기" />
           </p>
           {card.detail && <p className="text-sm text-muted-foreground">{card.detail}</p>}
+          {word && card.back && <Easier term={card.front} meaning={card.back} />}
           {card.wrong_answer && (
             <p className="text-sm">처음에는 이렇게 답했어요: “{card.wrong_answer}”</p>
           )}
@@ -155,6 +160,34 @@ function Flashcard({ card, onDone }: { card: StudyCard; onDone: () => void }) {
         </div>
       )}
     </Card>
+  )
+}
+
+/** 폰 모델을 켠 안드로이드에서: 뜻이 어려우면 쉬운 말로 다시. */
+function Easier({ term, meaning }: { term: string; meaning: string }) {
+  const { phoneModel, phonePath } = useSettings()
+  const [easy, setEasy] = useState<{ text: string; phone: boolean } | null>(null)
+  const [busy, setBusy] = useState(false)
+  if (!canUsePhoneModel() || !phoneModel || !phonePath) return null
+  const explain = async () => {
+    setBusy(true)
+    try {
+      const { explainEasier } = await import('@/lib/phone/define')
+      setEasy(await explainEasier(term, meaning))
+    } catch (error) {
+      toast(errorMessage(error))
+    } finally {
+      setBusy(false)
+    }
+  }
+  return easy ? (
+    <p className="rounded-md bg-muted p-2 text-sm" role="status">
+      {easy.phone && <Badge variant="outline">폰 모델</Badge>} {easy.text}
+    </p>
+  ) : (
+    <Button size="sm" variant="outline" disabled={busy} onClick={() => void explain()}>
+      {busy ? '쉽게 바꾸는 중…' : '쉽게 다시 설명'}
+    </Button>
   )
 }
 

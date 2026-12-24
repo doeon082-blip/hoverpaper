@@ -2,7 +2,7 @@
 
 import Dexie, { type EntityTable } from 'dexie'
 
-import type { Level, Paper, PaperSummary, SectionAnalysis, SyncRow, SyncTable } from '@/lib/types'
+import type { Level, Paper, PaperSummary, SectionAnalysis, SyncRow, SyncTable, Term } from '@/lib/types'
 
 export interface LocalRow {
   table: SyncTable
@@ -30,6 +30,13 @@ export interface CachedAnalysis {
   analysis: SectionAnalysis
 }
 
+/** 폰 모델이 만든 낱말 뜻. 서버에 보내지 않는다(맥의 해설이 오면 그것을 먼저 쓴다). */
+export interface PhoneNote {
+  key: string
+  paper_id: string
+  term: Term
+}
+
 export interface Meta {
   key: string
   value: unknown
@@ -45,6 +52,7 @@ type Database = Dexie & {
   meta: EntityTable<Meta, 'key'>
   /** 맥에 아직 못 올린 PDF. */
   uploads: EntityTable<{ id: string; name: string; data: ArrayBuffer }, 'id'>
+  phone: EntityTable<PhoneNote, 'key'>
 }
 
 export const db = new Dexie('hoverpaper') as Database
@@ -58,6 +66,7 @@ db.version(1).stores({
   meta: 'key',
 })
 db.version(2).stores({ uploads: 'id' })
+db.version(3).stores({ phone: 'key, paper_id' })
 
 /** 서버의 자연 키(repo/base.py SYNC_TABLES)와 같은 규칙. */
 export function rowKey(table: SyncTable, row: Record<string, unknown>): string {
@@ -76,6 +85,7 @@ export async function forgetPaper(id: string): Promise<void> {
   await db.papers.delete(id)
   await db.files.delete(id)
   await db.uploads.delete(id)
+  await db.phone.where('paper_id').equals(id).delete()
 }
 
 /** 아직 맥에 못 올린 PDF를 라이브러리 카드 모양으로. */

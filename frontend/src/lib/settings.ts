@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from 'react'
 
+import type { PhoneChoice } from './phone/rules'
 import { MODE_OPTIONS, type ReadingMode } from './themes'
 import type { Level } from './types'
 
@@ -25,6 +26,11 @@ export interface LocalSettings {
   /** 짝 맞추기 한 판의 낱말 수. */
   pairs: 3 | 5 | 7
   reduceMotion: boolean
+  /** 맥이 없을 때 폰 모델로 낱말 뜻 보기(안드로이드). 받기 전에는 꺼져 있다. */
+  phoneModel: boolean
+  phoneChoice: PhoneChoice
+  /** 받은 모델 파일 경로. 비었으면 안 받았다. */
+  phonePath: string
 }
 
 const KEY = 'hp.settings'
@@ -44,6 +50,9 @@ const DEFAULTS: LocalSettings = {
   speechRate: 1,
   pairs: 5,
   reduceMotion: false,
+  phoneModel: false,
+  phoneChoice: 'e2b',
+  phonePath: '',
 }
 
 /** 고를 수 있는 값. 저장된 값이 여기 없으면 기본값으로 돌린다. */
@@ -56,6 +65,7 @@ const ALLOWED: { [K in keyof LocalSettings]?: readonly LocalSettings[K][] } = {
   bodyWidth: ['narrow', 'normal', 'wide'],
   speechRate: [0.75, 1, 1.25],
   pairs: [3, 5, 7],
+  phoneChoice: ['e2b', 'e4b'],
 }
 
 /** 손으로 고쳤거나 옛 버전이 남긴 이상한 값에도 앱이 켜지게 종류와 범위를 확인한다. */
@@ -99,10 +109,10 @@ export function updateSettings(patch: Partial<LocalSettings>): void {
   listeners.forEach((listener) => listener())
 }
 
-/** 화면·읽기 설정만 처음으로. 서버 연결과 토큰은 그대로 둔다. */
+/** 화면·읽기 설정만 처음으로. 서버 연결·토큰·받은 폰 모델은 그대로 둔다. */
 export function resetLookSettings(): void {
-  const { serverUrl, token, onboarded } = getSettings()
-  updateSettings({ ...DEFAULTS, serverUrl, token, onboarded })
+  const { serverUrl, token, onboarded, phoneModel, phoneChoice, phonePath } = getSettings()
+  updateSettings({ ...DEFAULTS, serverUrl, token, onboarded, phoneModel, phoneChoice, phonePath })
 }
 
 /** 테스트에서 저장된 값을 다시 읽게 한다. */

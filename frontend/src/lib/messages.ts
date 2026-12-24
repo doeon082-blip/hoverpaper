@@ -18,10 +18,13 @@ export const MESSAGES: Record<string, string> = {
   UNKNOWN: '문제가 생겼어요. 잠시 뒤 다시 시도해 주세요.',
 }
 
+/** 문구를 화면에 그대로 보여 줄 수 있는 오류(서버가 아니라 기기 쪽 이유). */
+export class UserError extends Error {}
+
 export function errorMessage(error: unknown): string {
   if (error instanceof ApiError) {
     // 서버가 준 문구가 더 구체적이면 그것을 쓴다.
     return error.message || MESSAGES[error.code] || MESSAGES.UNKNOWN
   }
-  return MESSAGES.UNKNOWN
+  return error instanceof UserError ? error.message : MESSAGES.UNKNOWN
 }

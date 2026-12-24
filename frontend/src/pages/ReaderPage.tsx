@@ -38,7 +38,7 @@ import { isLocalId } from '@/lib/id'
 import { STATE_LABEL, type HighlightColor } from '@/lib/labels'
 import { listMarks, plainPart, type Mark } from '@/lib/marks'
 import { errorMessage } from '@/lib/messages'
-import { DEMO, isTouchFirst } from '@/lib/platform'
+import { canUsePhoneModel, DEMO, isTouchFirst } from '@/lib/platform'
 import { updateSettings, useSettings } from '@/lib/settings'
 import { speakable, stopSpeaking } from '@/lib/speak'
 import { head } from '@/lib/text'
@@ -50,6 +50,7 @@ import type { Tool } from '@/pdf/tools'
 import { termsFromWords } from '@/pdf/words'
 import { db } from '@/sync/db'
 import { liveRows, undo, write, type Change } from '@/sync/outbox'
+import { useSyncStatus } from '@/sync/status'
 
 const PdfView = lazy(() => import('@/pdf/PdfView'))
 
@@ -182,6 +183,7 @@ function Reader({ paper }: { paper: Paper }) {
   const [tool, setTool] = useState<Tool>('read')
   const [color, setColor] = useState<HighlightColor>('yellow')
   const [selected, setSelected] = useState<Term | null>(null)
+  const [fromPhone, setFromPhone] = useState(false)
   const [sheet, setSheet] = useState<'card' | 'toc' | 'terms' | null>(null)
   const [note, setNote] = useState<NoteDraft | null>(null)
   const [find, setFind] = useState<PdfTarget | null>(null)
@@ -358,12 +360,39 @@ function Reader({ paper }: { paper: Paper }) {
   )
 
   const select = useCallback(
-    (term: Term) => {
+    (term: Term, phone = false) => {
       setSelected(term)
+      setFromPhone(phone)
       if (touch) setSheet('card')
     },
     [touch],
   )
+
+  const offline = useSyncStatus().state === 'offline'
+  const definable = offline && canUsePhoneModel() && settings.phoneModel && settings.phonePath !== ''
+
+  const define = async (word: string, paragraph: string) => {
+    window.getSelection()?.removeAllRanges()
+    const busy = toast.loading(`'${word}' 뜻을 찾는 중…`)
+    try {
+      const { defineWord } = await import('@/lib/phone/define')
+      const found = await defineWord({
+        paperId: paper.id,
+        idx,
+        level: settings.level,
+        word,
+        paragraph,
+        terms: [...sectionTerms, ...allTerms],
+        analyzed: Boolean(analysis),
+      })
+      if ('term' in found) select(found.term, found.phone)
+      else toast(`${found.reason} 맥에 연결되면 이 섹션을 분석해요.`)
+    } catch (error) {
+      toast(errorMessage(error))
+    } finally {
+      toast.dismiss(busy)
+    }
+  }
 
   const add = async (values: Record<string, unknown>): Promise<Change> =>
     write('annotations', { paper_id: paper.id, source: 'app', ...values })
@@ -425,6 +454,7 @@ function Reader({ paper }: { paper: Paper }) {
     onErase: erase,
     onSpot: (term) => {
       setSelected(term)
+      setFromPhone(false)
       setSheet('card')
     },
   }
@@ -540,7 +570,12 @@ function Reader({ paper }: { paper: Paper }) {
             </TabsContent>
             <TabsContent value="text">
               <article ref={article} className="mx-auto max-w-(--reader-width,72ch)">
-                <SelectionBar root={article} touch={touch} onPick={(c) => void markSelection(c)} />
+                <SelectionBar
+                  root={article}
+                  touch={touch}
+                  onPick={(c) => void markSelection(c)}
+                  onDefine={definable ? (word, paragraph) => void define(word, paragraph) : undefined}
+                />
                 {analysis?.question && (
                   <details className="hp-screen mb-3 rounded-lg border p-3 text-sm">
                     <summary className="cursor-pointer">읽기 전 질문 (건너뛰어도 돼요)</summary>
@@ -644,7 +679,12 @@ function Reader({ paper }: { paper: Paper }) {
           {!DEMO && !isLocalId(paper.id) && <ImportMarks paperId={paper.id} />}
           {selected && !touch && (
             <div className="rounded-xl border p-3">
-              <TermCard term={selected} state={states.get(stateKey(selected))} actions={actions} />
+              <TermCard
+                term={selected}
+                state={states.get(stateKey(selected))}
+                actions={actions}
+                phone={fromPhone}
+              />
             </div>
           )}
         </aside>
@@ -696,7 +736,12 @@ function Reader({ paper }: { paper: Paper }) {
             </DrawerTitle>
             <DrawerDescription className="sr-only">눌러서 상태를 고를 수 있어요.</DrawerDescription>
             {sheet === 'card' && selected ? (
-              <TermCard term={selected} state={states.get(stateKey(selected))} actions={actions} />
+              <TermCard
+                term={selected}
+                state={states.get(stateKey(selected))}
+                actions={actions}
+                phone={fromPhone}
+              />
             ) : (
               <div className="space-y-3">
                 {sectionTerms.length > 0 ? (

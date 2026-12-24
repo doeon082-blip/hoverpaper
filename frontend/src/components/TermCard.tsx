@@ -29,20 +29,29 @@ export function TermCard({
   state,
   actions,
   onClose,
+  phone = false,
 }: {
   term: Term
   state: KnowState | undefined
   actions: TermActions
   onClose?: () => void
+  /** 폰 모델이 만든 임시 설명. 맥 해설이 오면 그것으로 바뀐다. */
+  phone?: boolean
 }) {
-  const [more, setMore] = useState(false)
+  // 폰 답은 짧아 처음부터 다 편다.
+  const [opened, setOpened] = useState(false)
+  const more = opened || phone
   return (
     <div className="space-y-2 text-sm leading-relaxed">
       <div className="flex flex-wrap items-center gap-2">
         <h3 className="text-base font-semibold">{term.term}</h3>
         <SpeakButton text={term.term} label={`'${term.term}' 발음 듣기`} />
         <Badge variant="secondary">{term.kind === 'english' ? '영어 단어' : '전문 용어'}</Badge>
-        {!term.evidence_ok && <Badge variant="outline">근거 확인 안 됨</Badge>}
+        {phone ? (
+          <Badge variant="outline">폰 모델</Badge>
+        ) : (
+          !term.evidence_ok && <Badge variant="outline">근거 확인 안 됨</Badge>
+        )}
         {onClose && (
           <Button variant="ghost" size="sm" className="ml-auto" onClick={onClose}>
             닫기
@@ -52,7 +61,7 @@ export function TermCard({
       {term.pronunciation && <p className="text-muted-foreground">{term.pronunciation}</p>}
       <p>{term.short_def}</p>
       {!more && (term.analogy || term.in_paper || term.evidence) && (
-        <Button variant="link" size="sm" className="h-auto p-0" onClick={() => setMore(true)}>
+        <Button variant="link" size="sm" className="h-auto p-0" onClick={() => setOpened(true)}>
           더 보기
         </Button>
       )}
@@ -109,14 +118,16 @@ export function TermCard({
           </Button>
         ))}
       </div>
-      <Button
-        variant="ghost"
-        size="sm"
-        className="text-muted-foreground"
-        onClick={() => actions.onReport(term)}
-      >
-        이 설명 틀렸어
-      </Button>
+      {!phone && (
+        <Button
+          variant="ghost"
+          size="sm"
+          className="text-muted-foreground"
+          onClick={() => actions.onReport(term)}
+        >
+          이 설명 틀렸어
+        </Button>
+      )}
     </div>
   )
 }

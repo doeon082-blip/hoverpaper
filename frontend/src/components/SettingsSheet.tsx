@@ -1,7 +1,7 @@
 /** 설정: 읽기 모드, 난이도, 서버 주소와 기기 연결, 아는 용어, 백업. */
 
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
@@ -19,6 +19,7 @@ import {
   canChangeServer,
   canHostDevices,
   canUpdate,
+  canUsePhoneModel,
   checkForUpdate,
   DEMO,
   saveFile,
@@ -27,6 +28,9 @@ import {
 import { resetLookSettings, updateSettings, useSettings } from '@/lib/settings'
 import { MODE_OPTIONS } from '@/lib/themes'
 import type { Level } from '@/lib/types'
+
+// 폰 모델 화면과 플러그인은 안드로이드에서만 불러온다.
+const PhoneModelSettings = lazy(() => import('./PhoneModelSettings'))
 
 function UpdateCheck() {
   const [found, setFound] = useState<AppUpdate | null>(null)
@@ -376,6 +380,15 @@ export default function SettingsSheet({
               화면 설정 처음으로
             </Button>
           </div>
+          {canUsePhoneModel() && (
+            <>
+              <Separator />
+              <Suspense fallback={<p role="status">폰 모델 설정을 불러오는 중…</p>}>
+                <PhoneModelSettings />
+              </Suspense>
+              <Separator />
+            </>
+          )}
           {canUpdate() && <UpdateCheck />}
           <p>
             분석 모델:{' '}

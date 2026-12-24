@@ -1,18 +1,22 @@
-/** 글을 고르면 바로 옆에 뜨는 색 버튼. 위쪽 도구까지 스크롤하지 않아도 칠할 수 있게. */
+/** 글을 고르면 바로 옆에 뜨는 색 버튼(폰 모델을 쓸 때는 '뜻 보기'도). */
 
 import { useEffect, useState, type RefObject } from 'react'
 
 import { COLOR_LABEL, COLOR_VALUE, HIGHLIGHT_COLORS, type HighlightColor } from '@/lib/labels'
+import { selectableWord } from '@/lib/phone/prompt'
 
 interface Props {
   /** 이 안에서 고른 글만 칠한다. */
   root: RefObject<HTMLElement | null>
   touch: boolean
   onPick: (color: HighlightColor) => void
+  /** 맥이 없을 때 고른 낱말의 뜻(폰 모델). paragraph는 낱말이 든 문단. */
+  onDefine?: (word: string, paragraph: string) => void
 }
 
-export function SelectionBar({ root, touch, onPick }: Props) {
+export function SelectionBar({ root, touch, onPick, onDefine }: Props) {
   const [at, setAt] = useState<{ top: number; left: number } | null>(null)
+  const [word, setWord] = useState<{ text: string; paragraph: string } | null>(null)
 
   useEffect(() => {
     const update = () => {
@@ -24,9 +28,12 @@ export function SelectionBar({ root, touch, onPick }: Props) {
       // 터치 기기는 복사 메뉴가 고른 글 위에 뜨므로 아래에 둔다.
       const top = touch ? rect.bottom + 12 : rect.top - 52
       const center = rect.left + rect.width / 2
+      const text = selectableWord(selection.toString())
+      const paragraph = range.startContainer.parentElement?.closest('p, li, td, blockquote')
+      setWord(text ? { text, paragraph: paragraph?.textContent ?? text } : null)
       setAt({
         top: Math.max(8, Math.min(top, window.innerHeight - 56)),
-        left: Math.max(96, Math.min(center, window.innerWidth - 96)),
+        left: Math.max(130, Math.min(center, window.innerWidth - 130)),
       })
     }
     document.addEventListener('selectionchange', update)
@@ -64,6 +71,18 @@ export function SelectionBar({ root, touch, onPick }: Props) {
           <span className="size-6 rounded-full" style={{ backgroundColor: COLOR_VALUE[color] }} />
         </button>
       ))}
+      {onDefine && word && (
+        <button
+          type="button"
+          className="min-h-11 px-3 text-sm font-medium"
+          onClick={() => {
+            onDefine(word.text, word.paragraph)
+            setAt(null)
+          }}
+        >
+          뜻 보기
+        </button>
+      )}
     </div>
   )
 }

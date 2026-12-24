@@ -74,6 +74,9 @@ export const canPrint = (): boolean => getPlatform() !== 'capacitor'
 /** 설치판만 새 버전을 확인한다. 브라우저는 열 때마다 최신이다. */
 export const canUpdate = (): boolean => getPlatform() !== 'web'
 
+/** 폰 안 모델은 안드로이드 앱에서만. 코드는 @/lib/phone/model을 필요할 때 불러온다. */
+export const canUsePhoneModel = (): boolean => getPlatform() === 'capacitor'
+
 /** 안드로이드 앱의 WebView에는 음성 합성이 없어 네이티브 플러그인을 쓴다. 그 밖에는 null(브라우저 음성). */
 export function nativeSpeech(): (() => Promise<typeof import('./native/speech')>) | null {
   return getPlatform() === 'capacitor' ? () => import('./native/speech') : null
