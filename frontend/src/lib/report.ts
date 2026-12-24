@@ -63,8 +63,8 @@ function toReportMark(row: Annotation): ReportMark {
   return { id: row.id, label, text: text.replace(/\s+/g, ' ').trim() }
 }
 
-/** 서버(services/study.py)와 같은 규칙: 읽거나 복습한 날. 오늘 아직이면 어제부터 센다. */
-function streakOf(times: number[], now: Date): number {
+/** 서버(services/study.py)와 같은 규칙: 읽거나 복습한 날. 오늘 아직이면 어제부터 센다. 체험판도 쓴다. */
+export function streakOf(times: number[], now: Date): number {
   const active = new Set(times.filter(Number.isFinite).map(day))
   const cursor = new Date(now)
   if (!active.has(cursor.toDateString())) cursor.setDate(cursor.getDate() - 1)

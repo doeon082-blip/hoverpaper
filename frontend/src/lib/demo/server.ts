@@ -4,6 +4,7 @@
  */
 
 import { termKey } from '@/lib/highlight'
+import { streakOf } from '@/lib/report'
 import { gloss } from '@/lib/text'
 import type {
   Paper,
@@ -135,7 +136,13 @@ async function stats(): Promise<StudyStats> {
     question_accuracy: null,
     days_to_known: null,
     retention: log.length ? log.filter((r) => r.grade !== 'again').length / log.length : null,
-    streak: log.length ? 1 : 0,
+    streak: streakOf(
+      [
+        ...read.map((r) => Date.parse(String(r.read_at))),
+        ...log.map((r) => Date.parse(String(r.reviewed_at))),
+      ],
+      new Date(),
+    ),
     sections_today: read.filter((r) => new Date(String(r.read_at)).toDateString() === today).length,
   }
 }
