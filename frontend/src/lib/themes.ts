@@ -2,7 +2,7 @@
 
 export const THEMES = {
   light: { label: '종이', classes: [] },
-  sepia: { label: '세피아', classes: ['sepia'] },
+  sepia: { label: '세피아', classes: ['theme-sepia'] },
   dark: { label: '어둡게', classes: ['dark'] },
   mono: { label: '흑백', classes: ['mono'] },
   'mono-dark': { label: '흑백 반전', classes: ['dark', 'mono'] },

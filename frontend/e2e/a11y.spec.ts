@@ -27,6 +27,8 @@ for (const mode of ['light', 'sepia', 'dark', 'mono', 'mono-dark', 'sea', 'bloss
     await page.goto('/')
     await expect(page.getByRole('button', { name: '논문 추가' })).toBeVisible()
     await expect(page.locator('a[href^="/papers/"]').first()).toBeVisible()
+    // 화면 전체에 색 거르개를 쓰는 건 흑백 테마뿐이다. 다른 테마에 걸리면 형광펜 색이 모두 바뀌어 보인다.
+    await expect(page.locator('html')).toHaveCSS('filter', mode.startsWith('mono') ? 'grayscale(1)' : 'none')
     expect(await violations(page), '라이브러리').toEqual([])
 
     await openPaper(page, request, 5)

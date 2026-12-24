@@ -95,7 +95,7 @@
     }
 }
 /* 읽기 모드 3개(밝게·세피아·어둡게). 어둡게는 .dark 변수를 그대로 쓴다. */
-.sepia {
+.theme-sepia {
     --background: oklch(0.955 0.025 85);
     --foreground: oklch(0.27 0.035 60);
     --card: oklch(0.935 0.028 85);
