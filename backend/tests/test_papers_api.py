@@ -10,7 +10,13 @@ from fastapi.testclient import TestClient
 from app.auth import local
 from app.config import Settings
 from app.ingest.arxiv_url import ArxivId
-from app.ingest.types import ArxivNotFoundError, ArxivUnavailableError, NoHtmlError
+from app.ingest.types import (
+    ArxivNotFoundError,
+    ArxivUnavailableError,
+    NoHtmlError,
+    ParsedDocument,
+    ParsedSection,
+)
 from app.main import create_app
 from app.repo.base import Repository
 from tests.pdf_factory import paper_pdf, scan_pdf
@@ -189,3 +195,16 @@ def test_same_pdf_again_opens_without_parsing(
     back = _upload(client, paper_pdf()).json()  # type: ignore[attr-defined]
     assert back["id"] == first["id"]
     assert len(client.get("/papers").json()) == 1
+
+
+def test_tables_saved_earlier_as_html_are_served_as_markdown(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """예전에 읽어 둔 논문은 다시 올려도 새로 읽지 않으니, 내보낼 때 바꿔 준다."""
+    saved = ParsedSection("Results", "<table><tr><td>Model</td></tr><tr><td>LoRA</td></tr></table>")
+    monkeypatch.setattr(
+        "app.services.papers.parse_pdf", lambda *args: ParsedDocument("T", [], [saved])
+    )
+    paper_id = _upload(client, paper_pdf()).json()["id"]  # type: ignore[attr-defined]
+    served = client.get(f"/papers/{paper_id}").json()["sections"][0]["markdown"]
+    assert served.strip() == "| Model |\n| --- |\n| LoRA |"

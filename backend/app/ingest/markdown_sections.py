@@ -4,6 +4,8 @@ import re
 from collections import Counter, defaultdict
 from dataclasses import dataclass
 
+from selectolax.lexbor import LexborHTMLParser, LexborNode
+
 from app.ingest.types import ParsedDocument, ParsedSection
 
 WHOLE_BODY_HEADING = "본문 전체"
@@ -41,6 +43,7 @@ _WORD = re.compile(r"[A-Za-z]+(?:['’][A-Za-z]+)*(?:-[A-Za-z0-9]+)*")
 _ROMAN_WORD = re.compile(r"[IVX]{2,}")
 _MATH = re.compile(r"(\$[^$]*\$)")
 _HANGUL = re.compile(r"[가-힣]")
+_TABLE = re.compile(r"<table\b.*?</table>", re.IGNORECASE | re.DOTALL)
 
 
 @dataclass
@@ -84,9 +87,55 @@ def _clean(text: str, forms: dict[str, str] | None = None) -> str:
     return "".join(parts)
 
 
+def _span(cell: LexborNode, name: str) -> int:
+    value = cell.attributes.get(name) or ""
+    return max(1, min(int(value), 50)) if value.isdigit() else 1
+
+
+def _cell_text(cell: LexborNode) -> str:
+    # 칸 안의 '|'는 표의 칸막이로 읽힌다. 수식 안에서는 TeX의 \vert로 바꾼다.
+    parts = _MATH.split(" ".join(cell.text().split()))
+    parts[::2] = [part.replace("|", "\\|") for part in parts[::2]]
+    parts[1::2] = [part.replace("|", "\\vert{}") for part in parts[1::2]]
+    return "".join(parts)
+
+
+def _pipe_table(html: str) -> str:
+    """HTML 표 하나를 GFM 표로. 병합된 칸은 첫 칸에 글을 두고 나머지는 비워 열을 맞춘다."""
+    rows: list[list[str]] = []
+    below: dict[int, int] = {}  # 열 번호 → 위의 병합 칸이 더 차지하는 줄 수
+
+    def skip(row: list[str]) -> None:
+        while below.get(len(row), 0) > 0:
+            below[len(row)] -= 1
+            row.append("")
+
+    for line in LexborHTMLParser(re.sub(r"<br\s*/?>", " ", html)).css("tr"):
+        row: list[str] = []
+        for cell in line.css("td, th"):
+            skip(row)
+            across, down = _span(cell, "colspan"), _span(cell, "rowspan")
+            if down > 1:
+                below.update(dict.fromkeys(range(len(row), len(row) + across), down - 1))
+            row.extend([_cell_text(cell)] + [""] * (across - 1))
+        skip(row)
+        rows.append(row)
+    width = max((len(row) for row in rows), default=0)
+    if not width:
+        return ""
+    lines = ["| " + " | ".join(row + [""] * (width - len(row))) + " |" for row in rows]
+    lines.insert(1, "|" + " --- |" * width)
+    return "\n".join(lines)
+
+
+def tables_to_markdown(markdown: str) -> str:
+    """파서가 HTML로 내놓는 표를 GFM 표로. 리더는 HTML을 그리지 않아 표가 통째로 사라진다."""
+    return _TABLE.sub(lambda match: f"\n\n{_pipe_table(match[0])}\n\n", markdown)
+
+
 def clean_markdown(markdown: str) -> str:
     """그림과 화면에 못 그리는 HTML 태그를 지우고 빈 줄을 정리한다."""
-    text = _HTML_TAG.sub("", _IMAGE.sub("", markdown))
+    text = _HTML_TAG.sub("", tables_to_markdown(_IMAGE.sub("", markdown)))
     return re.sub(r"\n{3,}", "\n\n", text).strip()
 
 

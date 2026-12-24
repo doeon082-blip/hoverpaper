@@ -150,7 +150,8 @@
 .hp-prose :is(ol) { list-style: decimal; padding-left: 1.4em; }
 .hp-prose pre { overflow-x: auto; border-radius: var(--radius); background: var(--muted); padding: 0.75rem; }
 .hp-prose code { font-family: var(--font-mono); font-size: 0.9em; }
-.hp-prose table { display: block; overflow-x: auto; border-collapse: collapse; }
+/* 논문 표는 칸이 많아 본문보다 작게 쓰고 옆으로 넘긴다. */
+.hp-prose table { display: block; overflow-x: auto; border-collapse: collapse; font-size: 0.8em; line-height: 1.5; }
 .hp-prose :is(th, td) { border: 1px solid var(--border); padding: 0.25rem 0.5rem; }
 .hp-prose .katex-display { overflow-x: auto; overflow-y: hidden; }
 

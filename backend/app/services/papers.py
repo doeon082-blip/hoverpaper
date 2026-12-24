@@ -18,6 +18,7 @@ from app.config import Settings
 from app.ingest.arxiv_html import parse_arxiv_html
 from app.ingest.arxiv_url import ArxivId, parse_arxiv_url
 from app.ingest.image import image_to_pdf, is_image
+from app.ingest.markdown_sections import tables_to_markdown
 from app.ingest.pdf import parse_pdf
 from app.ingest.types import IngestError, NoHtmlError, NoSectionsError, ParsedDocument
 from app.models import AppError, NotFoundError, Paper, PaperOut, Section, SectionOut
@@ -251,7 +252,13 @@ class PaperService:
             authors=paper.authors,
             license_url=paper.license_url,
             sections=[
-                SectionOut(idx=i, heading=s.heading, markdown=s.markdown, analyzed=i in analyzed)
+                SectionOut(
+                    idx=i,
+                    heading=s.heading,
+                    # 예전에 읽어 둔 논문에는 HTML 표가 남아 있어 화면에 안 그려진다.
+                    markdown=tables_to_markdown(s.markdown).strip(),
+                    analyzed=i in analyzed,
+                )
                 for i, s in enumerate(paper.sections or [])
             ],
             references=paper.reference_items,

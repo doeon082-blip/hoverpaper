@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 from app.ingest import pdf as pdf_module
-from app.ingest.markdown_sections import split_markdown
+from app.ingest.markdown_sections import clean_markdown, split_markdown
 from app.ingest.pdf import parse_pdf
 from app.ingest.types import BadPdfError, NoTextError
 from tests.pdf_factory import paper_pdf, scan_pdf
@@ -118,3 +118,20 @@ def test_all_caps_headings_use_the_casing_of_the_body() -> None:
         "II. Low-Rank Updates",
         "3 mRNA Levels",
     ]
+
+
+def test_html_tables_become_markdown_tables() -> None:
+    """MinerU가 HTML로 내놓는 표는 리더에서 통째로 사라진다. 병합된 칸이 있어도 열을 맞춘다."""
+    table = (
+        '<table><tr><td rowspan="2">Method</td><td colspan="2">MNLI</td></tr>'
+        "<tr><td>Acc</td><td>$|x|$ &amp; F1</td></tr>"
+        "<tr><td>LoRA<br>r=4</td><td>91.4</td><td>a|b</td></tr></table>"
+    )
+    assert clean_markdown(f"before\n{table}\nafter") == (
+        "before\n\n"
+        "| Method | MNLI |  |\n"
+        "| --- | --- | --- |\n"
+        "|  | Acc | $\\vert{}x\\vert{}$ & F1 |\n"
+        "| LoRA r=4 | 91.4 | a\\|b |\n\n"
+        "after"
+    )
