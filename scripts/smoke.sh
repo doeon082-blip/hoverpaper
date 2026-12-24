@@ -29,7 +29,8 @@ fail() {
 }
 
 cd "$ROOT/backend"
-uv sync --quiet
+# --inexact: 그냥 sync하면 따로 설치해 둔 PDF·OCR 묶음이 지워진다.
+uv sync --quiet --inexact
 PYTHON="$ROOT/backend/.venv/bin/python"
 
 # 이미 그 포트를 쓰는 서버가 있으면 그것을 점검한 것처럼 보일 수 있다.
