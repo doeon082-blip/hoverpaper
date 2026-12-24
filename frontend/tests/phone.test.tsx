@@ -15,7 +15,7 @@ import {
   retryPhoneModel,
   unusableReason,
 } from '@/lib/phone/model'
-import { parseAnswer, selectableWord, sentenceAround } from '@/lib/phone/prompt'
+import { parseAnswer, selectableWord, sentenceAround, wordPrompt } from '@/lib/phone/prompt'
 import { afterAnswer, batteryReason, enoughMemory, PHONE_MODELS } from '@/lib/phone/rules'
 import { getSettings, resetSettingsCache, updateSettings } from '@/lib/settings'
 import type { Term } from '@/lib/types'
@@ -156,6 +156,11 @@ describe('답 형식', () => {
     ['배열', '["튼튼한"]'],
   ])('%s → 버린다', (_, raw) => {
     expect(parseAnswer(raw, 'term')).toBeNull()
+  })
+
+  it('종류 칸에는 앱이 짐작한 값을 미리 넣어, 모델이 고르지 않게 한다', () => {
+    expect(wordPrompt('robust', '')).toContain('"kind": "english"')
+    expect(wordPrompt('layer normalization', '')).toContain('"kind": "term"')
   })
 
   it('낱말·짧은 용어만 뜻을 묻고, 낱말이 든 문장을 고른다', () => {
