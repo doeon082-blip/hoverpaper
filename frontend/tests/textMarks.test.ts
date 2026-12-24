@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 
-import { marksAt, marksIn, planHighlight, type TextMark } from '@/lib/textMarks'
-import { findTextRange } from '@/lib/textRange'
+import { marksAt, marksIn, planHighlight, type TextMark } from '@/lib/reader/textMarks'
+import { findTextRange } from '@/lib/reader/textRange'
 import { joinQuotes, planPdfHighlight, rectsOverlap } from '@/pdf/marks'
 import type { Annotation, Rect } from '@/lib/types'
 

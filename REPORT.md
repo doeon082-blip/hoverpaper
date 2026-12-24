@@ -87,7 +87,7 @@
 | `android/.../DeviceMemoryPlugin.java`, `src/lib/native/llm.ts`, `src/lib/phone/`, `PhoneModelSettings.tsx` | 폰 안 모델: 메모리 확인, 플러그인 호출, 규칙·프롬프트·받기, 설정 화면 |
 | `tests/fake_supabase.py` | 실제 Supabase 없이 저장소를 검사하는 가짜 클라이언트 |
 | `frontend/scan-core/`, `src/lib/scan/` | 서류 훑기 Rust 엔진과 결과물(wasm) |
-| `src/components/`의 ExplainPractice·ImportMarks·Legend·MyMarks·NativeBridge·ReferenceDialog·SearchBox·SelectionBar·SettingsSheet·SpeakButton·SpeakSelection·StudyAids·TermCard·TermMark·Tidy·TodayPanel·Translation·WholePaper | 기능별 화면 조각 (TermPopover 대신 TermCard·TermMark) |
+| `src/components/reader/`(읽기 화면), `components/library/`(홈), `components/`의 나머지(여러 화면·앱 틀), `src/lib/reader/`(본문 글 처리) | 한 화면만 쓰는 조각은 화면 이름 폴더에 모음 (명세의 TermPopover 대신 TermCard·TermMark) |
 | `src/pages/PlayPage`·`ScanPage`·`LoginPage`·`ReportPage`, `src/hooks/`의 추가 훅 | 놀이·서류 훑기·로그인 화면, 상태 로직 분리 |
 | `src/lib/`의 나머지, `src/pdf/words·path·textLayer·tools`, `src/sync/status·uploads·events` | 순수 함수와 상태를 파일별 책임으로 나눔 |
 

@@ -3,7 +3,7 @@
  * 수식과 코드는 rehype-katex 전에는 <code>라서, code·pre를 건너뛰면 둘 다 보호된다.
  */
 
-import { findRanges, termKey, type Matcher } from './highlight'
+import { findRanges, termKey, type Matcher } from '@/lib/highlight'
 
 interface HastNode {
   type: string

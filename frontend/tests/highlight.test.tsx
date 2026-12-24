@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { compileTerms, findHighlights } from '@/lib/highlight'
-import { rehypeTerms } from '@/lib/rehypeTerms'
+import { rehypeTerms } from '@/lib/reader/rehypeTerms'
 import type { Term } from '@/lib/types'
 import { termsFromWords } from '@/pdf/words'
 

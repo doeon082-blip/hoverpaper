@@ -4,8 +4,8 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { lazy, Suspense, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 
-import { PaperCard } from '@/components/PaperCard'
-import { SearchBox } from '@/components/SearchBox'
+import { PaperCard } from '@/components/library/PaperCard'
+import { SearchBox } from '@/components/library/SearchBox'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -17,8 +17,8 @@ import { DEMO } from '@/lib/platform'
 import { errorMessage } from '@/lib/messages'
 import type { PaperSummary } from '@/lib/types'
 
-const AddPaperDialog = lazy(() => import('@/components/AddPaperDialog'))
-const TodayPanel = lazy(() => import('@/components/TodayPanel'))
+const AddPaperDialog = lazy(() => import('@/components/library/AddPaperDialog'))
+const TodayPanel = lazy(() => import('@/components/library/TodayPanel'))
 
 export default function LibraryPage() {
   const navigate = useNavigate()

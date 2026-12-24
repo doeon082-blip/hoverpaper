@@ -1,6 +1,6 @@
 /** 내가 남긴 표시(형광펜·펜 밑줄·메모)를 읽는 순서로 모은다. 화면과 복사가 같이 쓴다. */
 
-import type { Annotation, NoteGeometry, Rect, Section, StrokePoint } from './types'
+import type { Annotation, NoteGeometry, Rect, Section, StrokePoint } from '@/lib/types'
 
 type MarkPlace =
   | { view: 'text'; section: number; start?: number }

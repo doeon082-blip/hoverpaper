@@ -1,6 +1,6 @@
 /** 본문 형광펜의 자리 계산. 왜: 겹쳐 칠하면 색이 쌓이고, 지울 것을 알 수 없었다. */
 
-import { head } from './text'
+import { head } from '@/lib/text'
 import { findSpan, flatten, spanRange, type Flat, type Span } from './textRange'
 
 export interface TextMark {

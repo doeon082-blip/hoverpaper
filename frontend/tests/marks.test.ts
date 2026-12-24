@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
-import { listMarks, marksToMarkdown, plainPart } from '@/lib/marks'
-import { findTextRange } from '@/lib/textRange'
+import { listMarks, marksToMarkdown, plainPart } from '@/lib/reader/marks'
+import { findTextRange } from '@/lib/reader/textRange'
 import type { Annotation, Section } from '@/lib/types'
 
 const sections = [

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type RefObject } from 'react'
 
 import { COLOR_LABEL, COLOR_VALUE, HIGHLIGHT_COLORS, type HighlightColor } from '@/lib/labels'
 import { selectableWord } from '@/lib/phone/prompt'
-import { flatten } from '@/lib/textRange'
+import { flatten } from '@/lib/reader/textRange'
 
 interface Props {
   /** 이 안에서 고른 글만 칠한다. */

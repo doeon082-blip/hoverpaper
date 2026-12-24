@@ -55,7 +55,7 @@ const background = new Set(
 // 리더에는 수식(KaTeX)도 넣어서 잰다.
 const reader = new Set(
   without(
-    new Set([...closure(find('pages/ReaderPage.tsx')), ...closure(find('lib/math.ts'))]),
+    new Set([...closure(find('pages/ReaderPage.tsx')), ...closure(find('lib/reader/math.ts'))]),
     first,
     background,
   ),

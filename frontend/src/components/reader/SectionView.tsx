@@ -10,10 +10,10 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { typicalSeconds } from '@/hooks/useAnalysis'
 import { compileTerms, stateKey, termKey } from '@/lib/highlight'
 import { HIGHLIGHT_COLORS } from '@/lib/labels'
-import { rehypeRefs } from '@/lib/rehypeRefs'
-import { rehypeTerms } from '@/lib/rehypeTerms'
-import type { TextMark } from '@/lib/textMarks'
-import { findTextRange, paintRanges } from '@/lib/textRange'
+import { rehypeRefs } from '@/lib/reader/rehypeRefs'
+import { rehypeTerms } from '@/lib/reader/rehypeTerms'
+import type { TextMark } from '@/lib/reader/textMarks'
+import { findTextRange, paintRanges } from '@/lib/reader/textRange'
 import type { KnowState, Term } from '@/lib/types'
 
 import type { TermActions } from './TermCard'
@@ -68,7 +68,7 @@ export const SectionView = memo(function SectionView(props: Props) {
 
   useEffect(() => {
     if (!hasMath || katex) return
-    void import('@/lib/math').then((m) => setKatex(() => m.rehypeKatex))
+    void import('@/lib/reader/math').then((m) => setKatex(() => m.rehypeKatex))
   }, [hasMath, katex])
 
   const matchers = useMemo(() => compileTerms(terms, hidden), [terms, hidden])

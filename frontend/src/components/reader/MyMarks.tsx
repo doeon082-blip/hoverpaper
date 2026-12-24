@@ -6,7 +6,7 @@ import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { copyText } from '@/lib/clipboard'
 import { COLOR_LABEL, COLOR_VALUE, HIGHLIGHT_COLORS, type HighlightColor } from '@/lib/labels'
-import { marksToMarkdown, type Mark } from '@/lib/marks'
+import { marksToMarkdown, type Mark } from '@/lib/reader/marks'
 
 interface Props {
   title: string
