@@ -18,12 +18,21 @@ export interface Span {
 }
 
 export function flatten(root: Node): Flat {
-  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
+  // 수식 렌더러(KaTeX)는 보이는 글자 말고도 MathML과 TeX 원문을 숨겨 둔다. 세면 'r'이 'rrr'이 되어
+  // 수식이 늦게 그려진 뒤 칠한 자리를 못 찾고, 표시 목록에도 깨진 글이 남는다.
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, {
+    acceptNode: (node) => {
+      if (node.nodeType === Node.TEXT_NODE) return NodeFilter.FILTER_ACCEPT
+      const hidden = (node as Element).classList.contains('katex-mathml')
+      return hidden ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_SKIP
+    },
+  })
   let text = ''
   const positions: Flat['positions'] = []
   let space = false
   for (let node = walker.nextNode() as Text | null; node; node = walker.nextNode() as Text | null) {
     for (let offset = 0; offset < node.data.length; offset++) {
+      if (node.data[offset] === '\u200b') continue // KaTeX가 첨자 자리에 넣는 폭 없는 글자.
       const isSpace = /\s/.test(node.data[offset])
       if (isSpace && space) continue
       space = isSpace

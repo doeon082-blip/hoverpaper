@@ -27,6 +27,27 @@ function pick(root: HTMLElement, needle: string, nth = 0): Range {
   throw new Error(`${needle} 없음`)
 }
 
+describe('수식이 있는 문단', () => {
+  /** KaTeX가 그린 모양: 숨은 MathML·TeX 원문 + 보이는 글자. */
+  const math = (tex: string) =>
+    `<span class="katex"><span class="katex-mathml"><math><mi>${tex}</mi><annotation>${tex}</annotation></math></span>` +
+    `<span class="katex-html" aria-hidden="true">${tex}\u200b</span></span>`
+
+  it('수식이 늦게 그려져도 같은 글로 읽어, 칠한 자리를 다시 찾는다', () => {
+    const before = document.createElement('div')
+    before.innerHTML = '<p>Later <code class="math-inline">r</code> is small.</p>'
+    const after = document.createElement('div')
+    after.innerHTML = `<p>Later ${math('r')} is small.</p>`
+    document.body.append(before, after)
+    const range = document.createRange()
+    range.selectNodeContents(after)
+    const plan = planHighlight(after, [], range, 'yellow')
+    expect(plan).toMatchObject({ kind: 'paint', quote: 'Later r is small.' })
+    expect(findTextRange(before, 'Later r is small.')).not.toBeNull()
+    expect(findTextRange(after, 'Later r is small.')).not.toBeNull()
+  })
+})
+
 const mark = (id: string, quote: string, start?: number, color = 'yellow'): TextMark => ({
   id,
   color,

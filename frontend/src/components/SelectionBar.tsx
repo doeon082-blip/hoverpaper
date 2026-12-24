@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type RefObject } from 'react'
 
 import { COLOR_LABEL, COLOR_VALUE, HIGHLIGHT_COLORS, type HighlightColor } from '@/lib/labels'
 import { selectableWord } from '@/lib/phone/prompt'
+import { flatten } from '@/lib/textRange'
 
 interface Props {
   /** 이 안에서 고른 글만 칠한다. */
@@ -59,7 +60,8 @@ export function SelectionBar({ root, touch, onPick, marks, onRecolor, onErase, o
       const rect = range.getBoundingClientRect?.() ?? { top: 0, bottom: 0, left: 0, width: 0 }
       const text = selectableWord(selection.toString())
       const paragraph = range.startContainer.parentElement?.closest('p, li, td, blockquote')
-      setWord(text ? { text, paragraph: paragraph?.textContent ?? text } : null)
+      // textContent는 숨은 수식 글자까지 이어 붙여 폰 모델이 깨진 문장을 받는다.
+      setWord(text ? { text, paragraph: paragraph ? flatten(paragraph).text : text } : null)
       setIds(marks?.inRange(range) ?? [])
       setAt(placeAt(rect, touch))
     }
