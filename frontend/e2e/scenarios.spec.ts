@@ -76,6 +76,19 @@ test('원본 PDF에 펜으로 밑줄 → 헷갈려에 담긴다', async ({ page,
   await expect(page.getByTestId('stroke')).toHaveCount(0)
 })
 
+test('A4가 아닌 PDF도 아직 안 그린 쪽의 자리를 실제 크기로 잡는다', async ({ page, request }) => {
+  const { id } = (await (await upload(request, 12, 'letter')).json()) as { id: string }
+  await page.goto(`/papers/${id}`)
+  await page.getByRole('tab', { name: '원본 PDF' }).click()
+  const pages = page.locator('[data-page]')
+  await expect(pages).toHaveCount(14)
+  await expect(page.locator('.textLayer span').first()).toBeVisible()
+  // 마지막 쪽은 멀어서 아직 안 그렸다. 그래도 US 규격(11/8.5) 비율이어야 건너뛰어 갔을 때 안 밀린다.
+  await expect(pages.last().locator('.textLayer span')).toHaveCount(0)
+  const box = (await pages.last().boundingBox())!
+  expect(box.height / box.width).toBeCloseTo(11 / 8.5, 2)
+})
+
 test('새 기능이 없는 조금 지난 브라우저에서도 원본 PDF가 보인다', async ({ page, request }) => {
   // 지난 안드로이드 WebView·아이패드처럼 pdf.js 최신 빌드가 쓰는 기능을 앱보다 먼저 지운다.
   await page.addInitScript(() => {

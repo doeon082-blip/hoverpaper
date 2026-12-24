@@ -68,6 +68,7 @@ function PdfPage({
   document: pdf,
   number,
   width,
+  ratio,
   matchers,
   repeats,
   picked,
@@ -77,6 +78,8 @@ function PdfPage({
   document: PDFDocumentProxy
   number: number
   width: number
+  /** 첫 쪽의 높이/너비. 아직 안 그린 쪽의 자리를 잡는 데 쓴다. */
+  ratio: number
   matchers: Matcher[]
   repeats: 'all' | 'faint' | 'none'
   /** 눌러서 고른 형광펜. '지우기' 버튼을 그 위에 띄운다. */
@@ -87,7 +90,7 @@ function PdfPage({
   const canvas = useRef<HTMLCanvasElement>(null)
   const layer = useRef<HTMLDivElement>(null)
   const [visible, setVisible] = useState(number <= 2)
-  const [size, setSize] = useState({ width, height: width * 1.414 })
+  const [size, setSize] = useState({ width, height: width * ratio })
   const [spots, setSpots] = useState<TermSpot[]>([])
   const [rendered, setRendered] = useState(0)
   const page = number - 1
@@ -237,6 +240,7 @@ export default function PdfView({ paperId, terms, hidden, find, ...props }: Prop
   const [attempt, setAttempt] = useState(0)
   const [picked, setPicked] = useState<string[]>([])
   const [width, setWidth] = useState(0)
+  const [ratio, setRatio] = useState(1.414)
   const host = useRef<HTMLDivElement>(null)
   const matchers = useMemo(() => compileTerms(terms, hidden), [terms, hidden])
   const { allUnderlines } = useSettings()
@@ -261,7 +265,11 @@ export default function PdfView({ paperId, terms, hidden, find, ...props }: Prop
       if (cancelled) return
       task = pdfjs.getDocument({ data: new Uint8Array(data.slice(0)), ...pdfAssets() })
       const loaded = await task.promise
-      if (!cancelled) setPdf(loaded)
+      // 자리를 A4로 잡아 두면 US 규격 논문은 그려지며 줄어, 건너뛰어 간 자리가 밀린다.
+      const first = (await loaded.getPage(1)).getViewport({ scale: 1 })
+      if (cancelled) return
+      setRatio(first.height / first.width)
+      setPdf(loaded)
     })().catch((failure: unknown) => {
       if (!cancelled) setError(errorMessage(failure))
     })
@@ -336,6 +344,7 @@ export default function PdfView({ paperId, terms, hidden, find, ...props }: Prop
             document={pdf}
             number={i + 1}
             width={width}
+            ratio={ratio}
             matchers={matchers}
             repeats={repeats}
             picked={picked}

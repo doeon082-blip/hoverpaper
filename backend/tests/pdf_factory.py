@@ -24,9 +24,9 @@ def _body(pdf: FPDF, times: int = 4) -> None:
     pdf.ln(2)
 
 
-def paper_pdf(extra_pages: int = 0) -> bytes:
+def paper_pdf(extra_pages: int = 0, page_format: str = "A4") -> bytes:
     """제목·초록·번호 섹션 3개·참고문헌이 있는 2쪽짜리 글자 PDF."""
-    pdf = FPDF()
+    pdf = FPDF(format=page_format)
     pdf.set_creation_date(_CREATED)
     pdf.add_page()
     pdf.set_font("Helvetica", "B", 20)
