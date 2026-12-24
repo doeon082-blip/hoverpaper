@@ -20,7 +20,32 @@ const pdfAssets = {
   },
 }
 
-// 글꼴(OFL)과 복사해 온 화면 부품(shadcn, MIT)의 고지. licenses.txt에 안 잡혀 따로 낸다.
+// pdf.js 호환 빌드 안에 core-js(MIT)가 묻혀 있다. 따로 받은 꾸러미가 아니라 licenses.txt에 안 잡힌다.
+const CORE_JS = `## core-js (pdf.js 호환 빌드에 포함)
+
+Copyright (c) 2013-2025 Denis Pushkarev (zloirock.ru)
+Copyright (c) 2025-2026 CoreJS Company (core-js.io)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+`
+
+// 글꼴(OFL)과 복사해 온 화면 부품(shadcn, MIT)·core-js의 고지. licenses.txt에 안 잡혀 따로 낸다.
 const extraLicenses: Plugin = {
   name: 'extra-licenses',
   generateBundle() {
@@ -29,7 +54,7 @@ const extraLicenses: Plugin = {
       ['JetBrains Mono', '@fontsource-variable/jetbrains-mono/LICENSE'],
       ['shadcn/ui', 'shadcn/LICENSE.md'],
     ].map(([name, file]) => `## ${name}\n\n${readFileSync(at(`./node_modules/${file}`), 'utf-8')}`)
-    this.emitFile({ type: 'asset', fileName: 'licenses-extra.txt', source: parts.join('\n\n') })
+    this.emitFile({ type: 'asset', fileName: 'licenses-extra.txt', source: [...parts, CORE_JS].join('\n\n') })
   },
 }
 

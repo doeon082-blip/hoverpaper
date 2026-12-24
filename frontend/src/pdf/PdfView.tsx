@@ -1,8 +1,10 @@
 /** 원본 PDF: pdf.js 화면 + 글자 층 + 형광펜·용어 밑줄 + 펜. 보이는 쪽만 그린다. */
 
-import * as pdfjs from 'pdfjs-dist'
+// 호환(legacy) 빌드: 최신 빌드는 조금 지난 안드로이드 WebView·아이패드에 없는 기능(Map.getOrInsertComputed
+// 등)을 써서 원본 PDF가 열리지 않았다. 호환 빌드는 없는 기능만 채워 넣는다.
+import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs'
 import type { PDFDocumentProxy } from 'pdfjs-dist'
-import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
+import workerUrl from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url'
 import { useEffect, useMemo, useRef, useState } from 'react'
 
 import { Button } from '@/components/ui/button'

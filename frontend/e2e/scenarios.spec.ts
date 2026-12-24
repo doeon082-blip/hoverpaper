@@ -76,6 +76,23 @@ test('원본 PDF에 펜으로 밑줄 → 헷갈려에 담긴다', async ({ page,
   await expect(page.getByTestId('stroke')).toHaveCount(0)
 })
 
+test('새 기능이 없는 조금 지난 브라우저에서도 원본 PDF가 보인다', async ({ page, request }) => {
+  // 지난 안드로이드 WebView·아이패드처럼 pdf.js 최신 빌드가 쓰는 기능을 앱보다 먼저 지운다.
+  await page.addInitScript(() => {
+    for (const [target, name] of [
+      [Map.prototype, 'getOrInsertComputed'],
+      [WeakMap.prototype, 'getOrInsertComputed'],
+      [Math, 'sumPrecise'],
+      [Uint8Array.prototype, 'toHex'],
+      [Uint8Array, 'fromBase64'],
+    ] as const)
+      Reflect.deleteProperty(target, name)
+  })
+  await openPaper(page, request, 5)
+  await page.getByRole('tab', { name: '원본 PDF' }).click()
+  await expect(page.locator('.textLayer span', { hasText: 'original weights' }).first()).toBeVisible()
+})
+
 test('끊긴 동안 분석 요청은 대기하고, 다시 연결되면 완료된다', async ({ page, context, request }) => {
   await openPaper(page, request, 3)
   await expect(page.getByRole('button', { name: analyzeButton })).toBeVisible()

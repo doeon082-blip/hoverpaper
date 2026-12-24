@@ -99,8 +99,8 @@ export function xmlText(xml: string): string {
 }
 
 async function pdfText(data: Uint8Array): Promise<string> {
-  const pdfjs = await import('pdfjs-dist')
-  const worker = (await import('pdfjs-dist/build/pdf.worker.min.mjs?url')).default
+  const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs') // PdfView와 같은 이유로 호환 빌드
+  const worker = (await import('pdfjs-dist/legacy/build/pdf.worker.min.mjs?url')).default
   pdfjs.GlobalWorkerOptions.workerSrc = worker
   const task = pdfjs.getDocument({ data, ...pdfAssets() })
   try {
