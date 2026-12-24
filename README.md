@@ -9,9 +9,8 @@
 
 **바로 써 보기: https://doeon082-blip.github.io/hoverpaper/**
 
-<!-- 데모 GIF 자리: 녹화해서 docs/images/demo.gif로 넣고 아래 주석을 푼다.
-![데모](docs/images/demo.gif)
--->
+![체험판의 직접 쓴 예시 글에서 모르는 말을 눌러 뜻을 보고, '몰라'로 고른 말이 단어장과 복습에 나오는 모습](docs/images/demo.gif)
+
 ![리더 화면](docs/images/reader.png)
 
 | 설명 카드 | 단어장 |
