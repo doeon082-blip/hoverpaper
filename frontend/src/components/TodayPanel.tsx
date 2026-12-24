@@ -1,7 +1,7 @@
 /** 홈의 "오늘 할 일": 이어 읽기, 복습, 놀이 세 가지 중 하나를 바로 누르게. */
 
 import { useQuery } from '@tanstack/react-query'
-import { BookOpen, Flame, Gamepad2, RotateCcw } from 'lucide-react'
+import { BookOpen, ClipboardList, Flame, Gamepad2, RotateCcw } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
 import { Button } from '@/components/ui/button'
@@ -27,12 +27,20 @@ export default function TodayPanel({ papers }: { papers: PaperSummary[] }) {
         <h2 className="hp-title text-2xl font-bold">
           오늘은 <span className="hp-marker">한 섹션만</span> 읽어 볼까요?
         </h2>
-        {stats.data && (
-          <p className="flex items-center gap-1 rounded-md bg-brand px-2 py-1 text-sm font-bold text-brand-foreground">
-            <Flame aria-hidden className="size-4" />
-            {stats.data.streak}일 연속 · 오늘 {stats.data.sections_today}섹션
-          </p>
-        )}
+        <div className="flex flex-wrap items-center gap-2">
+          <Button asChild variant="outline" size="sm">
+            <Link to="/report">
+              <ClipboardList aria-hidden />
+              공부 리포트
+            </Link>
+          </Button>
+          {stats.data && (
+            <p className="flex items-center gap-1 rounded-md bg-brand px-2 py-1 text-sm font-bold text-brand-foreground">
+              <Flame aria-hidden className="size-4" />
+              {stats.data.streak}일 연속 · 오늘 {stats.data.sections_today}섹션
+            </p>
+          )}
+        </div>
       </div>
       <div className="grid gap-3 sm:grid-cols-3">
         <div className={`${TILE} hp-lift bg-card`}>

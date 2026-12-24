@@ -65,7 +65,10 @@ function Stats({ stats }: { stats: StudyStats }) {
       </dl>
       )}
       <p className="text-sm text-muted-foreground">
-        연속 {stats.streak}일 · 오늘 읽은 섹션 {stats.sections_today}개
+        연속 {stats.streak}일 · 오늘 읽은 섹션 {stats.sections_today}개 ·{' '}
+        <Link to="/report" className="underline">
+          공부 리포트 보기
+        </Link>
       </p>
     </section>
   )

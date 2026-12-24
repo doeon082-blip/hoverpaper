@@ -21,6 +21,7 @@ import LibraryPage from '@/pages/LibraryPage'
 const ReaderPage = lazy(() => import('@/pages/ReaderPage'))
 const VocabPage = lazy(() => import('@/pages/VocabPage'))
 const ReviewPage = lazy(() => import('@/pages/ReviewPage'))
+const ReportPage = lazy(() => import('@/pages/ReportPage'))
 const PlayPage = lazy(() => import('@/pages/PlayPage'))
 const ScanPage = lazy(() => import('@/pages/ScanPage'))
 const LoginPage = lazy(() => import('@/pages/LoginPage'))
@@ -128,6 +129,7 @@ function Shell() {
             <Route path="/" element={<LibraryPage />} />
             <Route path="/papers/:id" element={<ReaderPage />} />
             <Route path="/vocab" element={<VocabPage />} />
+            <Route path="/report" element={<ReportPage />} />
             <Route path="/review" element={<ReviewPage />} />
             <Route path="/play" element={<PlayPage />} />
             <Route path="/scan" element={<ScanPage />} />

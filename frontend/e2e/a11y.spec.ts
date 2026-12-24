@@ -46,6 +46,11 @@ for (const mode of ['light', 'cream', 'sepia', 'dark', 'mono', 'mono-dark', 'sea
     await expect(page.getByRole('listitem').first()).toBeVisible()
     expect(await violations(page), '단어장').toEqual([])
 
+    await page.goto('/report')
+    await expect(page.getByRole('heading', { name: '공부 리포트' })).toBeVisible()
+    await expect(page.locator('dl[aria-label="한눈에"]')).toBeVisible()
+    expect(await violations(page), '리포트').toEqual([])
+
     await page.getByRole('button', { name: '설정' }).click()
     await expect(page.getByRole('dialog')).toBeVisible()
     // 열리는 움직임이 끝난 뒤에 대비를 잰다.

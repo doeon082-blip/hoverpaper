@@ -57,6 +57,13 @@ test('체험판: 분석 → 몰라 → 브라우저를 껐다 켜도 남고 → 
   await expect(cloze).toContainText('_____')
   await cloze.getByRole('list', { name: '보기' }).getByRole('button').first().click()
   await expect(cloze.getByRole('status')).toBeVisible()
+  // 공부 리포트: 앞에서 읽고 표시한 것이 모인다.
+  await page.goto(`${URL}#/report`)
+  const numbers = page.locator('dl[aria-label="한눈에"]')
+  await expect(numbers).toContainText('읽은 섹션1개')
+  await expect(numbers).toContainText('복습한 카드1장')
+  await expect(page.getByRole('region', { name: '아직 헷갈리는 낱말' })).toContainText('몰라')
+  await expect(page.getByRole('button', { name: '메일로 보내기' })).toBeVisible()
   await page.getByRole('link', { name: '단어장' }).click()
   await page.reload() // 정적 호스팅에서 새로고침해도 같은 화면.
   await expect(page.getByRole('heading', { name: '단어장' })).toBeVisible()

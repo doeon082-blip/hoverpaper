@@ -31,6 +31,8 @@ export interface LocalSettings {
   phoneChoice: PhoneChoice
   /** 받은 모델 파일 경로. 비었으면 안 받았다. */
   phonePath: string
+  /** 공부 리포트를 받을 메일 주소. 이 기기에만 둔다. */
+  mailTo: string
 }
 
 const KEY = 'hp.settings'
@@ -53,6 +55,7 @@ const DEFAULTS: LocalSettings = {
   phoneModel: false,
   phoneChoice: 'e2b',
   phonePath: '',
+  mailTo: '',
 }
 
 /** 고를 수 있는 값. 저장된 값이 여기 없으면 기본값으로 돌린다. */

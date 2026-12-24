@@ -88,7 +88,7 @@
 | `tests/fake_supabase.py` | 실제 Supabase 없이 저장소를 검사하는 가짜 클라이언트 |
 | `frontend/scan-core/`, `src/lib/scan/` | 서류 훑기 Rust 엔진과 결과물(wasm) |
 | `src/components/`의 ExplainPractice·ImportMarks·Legend·MyMarks·NativeBridge·ReferenceDialog·SearchBox·SelectionBar·SettingsSheet·SpeakButton·SpeakSelection·StudyAids·TermCard·TermMark·Tidy·TodayPanel·Translation·WholePaper | 기능별 화면 조각 (TermPopover 대신 TermCard·TermMark) |
-| `src/pages/PlayPage`·`ScanPage`·`LoginPage`, `src/hooks/`의 추가 훅 | 놀이·서류 훑기·로그인 화면, 상태 로직 분리 |
+| `src/pages/PlayPage`·`ScanPage`·`LoginPage`·`ReportPage`, `src/hooks/`의 추가 훅 | 놀이·서류 훑기·로그인 화면, 상태 로직 분리 |
 | `src/lib/`의 나머지, `src/pdf/words·path·textLayer·tools`, `src/sync/status·uploads` | 순수 함수와 상태를 파일별 책임으로 나눔 |
 
 ## 사람 확인 목록

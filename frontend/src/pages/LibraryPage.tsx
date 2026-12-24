@@ -9,33 +9,16 @@ import { SearchBox } from '@/components/SearchBox'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
-import { api, ApiError } from '@/lib/api'
+import { api } from '@/lib/api'
 import { SAMPLES } from '@/lib/arxiv'
 import { isLocalId } from '@/lib/id'
+import { loadLibrary } from '@/lib/library'
 import { DEMO } from '@/lib/platform'
 import { errorMessage } from '@/lib/messages'
 import type { PaperSummary } from '@/lib/types'
 
 const AddPaperDialog = lazy(() => import('@/components/AddPaperDialog'))
 const TodayPanel = lazy(() => import('@/components/TodayPanel'))
-
-/** 맥이 꺼져 있으면 마지막으로 받은 목록을 보여 준다. 아직 못 올린 PDF는 항상 맨 앞에. */
-async function loadLibrary(): Promise<PaperSummary[]> {
-  try {
-    const list = await api.listPapers()
-    const store = await import('@/sync/db')
-    void store.cacheList(list)
-    return [...(await store.localSummaries()), ...list]
-  } catch (error) {
-    if (error instanceof ApiError && error.code === 'OFFLINE') {
-      const store = await import('@/sync/db')
-      const local = await store.localSummaries()
-      const cached = await store.cachedList()
-      if (cached || local.length > 0) return [...local, ...(cached ?? [])]
-    }
-    throw error
-  }
-}
 
 export default function LibraryPage() {
   const navigate = useNavigate()
