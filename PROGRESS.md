@@ -60,14 +60,14 @@ Docling은 재지 않음.
 
 ## 사람 확인 대기
 - M0: `bash scripts/setup-mac.sh` → `cd backend && uv run pre-commit install && uv run pre-commit run --all-files` → `npm run doctor`
-- M8: 맥에서 파인더 PDF 우클릭 → 다음으로 열기 → HoverPaper → 섹션이 보이는지. 윈도우 PC에서 `scripts\build-windows.ps1 -Server http://<맥>:8000` 실행 후 같은 확인(켜진 상태에서 한 번 더). 업데이트를 쓰려면 `npm run tauri signer generate`로 키를 만들고 tauri.conf.json의 pubkey·createUpdaterArtifacts를 켜기. 맥 자동 시작은 `bash scripts/install-mac-service.sh`
+- M8: (2026-12-24, 식별자를 바꾼 시험용 앱으로 PDF를 열어 올라가는 것까지 확인: 꺼진 상태·켜진 상태) 맥에서 파인더 PDF 우클릭 → 다음으로 열기 → HoverPaper → 섹션이 보이는지. 윈도우 PC에서 `scripts\build-windows.ps1 -Server http://<맥>:8000` 실행 후 같은 확인(켜진 상태에서 한 번 더). 업데이트를 쓰려면 `npm run tauri signer generate`로 키를 만들고 tauri.conf.json의 pubkey·createUpdaterArtifacts를 켜기. 맥 자동 시작은 `bash scripts/install-mac-service.sh`
 - M9: APK를 폰·태블릿에 설치 → 파일 앱에서 PDF 탭 → 앱 선택 목록에 HoverPaper, 드라이브에서 공유 → HoverPaper, 크롬에서 arXiv 주소 공유, 스타일러스 필압. 설정의 '맥 서버 연결'에 맥 주소와 6자리 코드 입력
 - M6: 실제 마우스·터치 화면·펜에서 설명 카드, 아래 시트, 필압과 손바닥 무시 확인
 - UX: 터치 기기에서 고른 글 옆 색 버튼이 복사 메뉴와 겹치지 않는지, '내 표시'에서 이동 확인
 - M12: 굿노트에서 하이라이트·펜을 그어 내보낸 PDF를 '다른 앱 필기 가져오기'로 읽어 보기(주석으로 남기는지 합치는지 확인 못 함)
 - M13: 아이패드에 Tailscale 설치 → QR로 연결 → 홈 화면에 추가 → 펜슬로 밑줄(`docs/remote-access.md`). `tailscale serve` HTTPS는 안 돌려 봄.
 - 읽어 주기: 맥·아이패드·안드로이드에서 실제로 소리가 나는지(한국어·영어 목소리), 고른 글 듣기
-- M15: 데모 GIF 녹화 → `docs/images/demo.gif`, README의 주석 풀기. 실제 논문 한 편 읽으며 불편한 점 적기
+- M15: 데모 GIF는 체험판 예시 글로 넣음. 실제 논문 1편(LoRA)은 임시 서버로 읽어 보고 걸리는 점을 고침(2026-12-24). 직접 읽으며 불편한 점이 있으면 알려 주기
 - M14(다른 사람과 쓸 때만): Supabase 프로젝트를 만들고 SQL 편집기에서 `backend/migrations/supabase/0001_init.sql` 실행 → Authentication에서 내 계정 하나를 만들고 회원 가입 끄기 → `backend/.env`에 `APP_MODE=supabase`와 Supabase 값 4개(`.env.example` 참고), `frontend/.env.local`에 `VITE_SUPABASE_URL`·`VITE_SUPABASE_PUBLISHABLE_KEY` → `npm run build` → HTTPS가 되는 곳(Supabase와 같은 지역)에 서버 배포 → 로그인해서 논문 넣기·해설·다른 기기 동기화 확인
 - M16(메모리 8GB 이상 안드로이드 폰): ① 와이파이에서 설정 → 폰 모델 켜기 → 다운로드(2.6GB) ② '폰 모델 점검'을 눌러 평균 시간(목표 10초 이내)과 형식 성공률(95% 이상) 확인 ③ 맥을 끄고 논문에서 낱말을 골라 '뜻 보기' → "폰 모델" 표시 확인. 에뮬레이터(메모리 8GB, CPU)에서는 받기 2.6GB(약 150초)·점검 형식 성공 20/20(평균 3.4초, 앱 메모리 약 2.3GB)·'뜻 보기'까지 확인함. 폰의 속도·발열은 아직. 열다가 앱이 꺼지면 다음부터는 안내 문구가 나옴.
 
