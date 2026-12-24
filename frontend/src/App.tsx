@@ -119,6 +119,10 @@ function Shell() {
           <Route path="/scan" element={<ScanPage />} />
           <Route path="*" element={<LibraryPage />} />
         </Routes>
+      </Suspense>
+      {/* 설정 창은 따로 감싼다: 화면과 같이 감싸면 처음 열 때 뒤 화면이 "불러오는 중"으로
+          바뀌고, 문서 높이가 줄어 읽던 위치를 잃는다. */}
+      <Suspense fallback={null}>
         {settingsOpen && <SettingsSheet open onOpenChange={setSettingsOpen} />}
       </Suspense>
       <Suspense fallback={null}>
