@@ -1,6 +1,7 @@
 """제목(#)이 표시된 마크다운을 논문 섹션 구조로 나눈다. PDF 파서 3종이 함께 쓴다."""
 
 import re
+from collections import Counter, defaultdict
 from dataclasses import dataclass
 
 from app.ingest.types import ParsedDocument, ParsedSection
@@ -8,7 +9,8 @@ from app.ingest.types import ParsedDocument, ParsedSection
 WHOLE_BODY_HEADING = "본문 전체"
 _HEADING = re.compile(r"^(#{1,6})\s+(.*?)\s*#*$")
 # 제목은 대문자·한글·따옴표로 시작해야 한다("7 epochs, ..." 같은 표 속 글자를 거른다).
-_NUMBERED = re.compile(r"^(\d{1,2})\.?\s+([A-Z가-힣`'\"(\[].*)$")
+# 'mRNA', 'pH'처럼 소문자 뒤에 대문자가 오는 말은 제목으로 친다.
+_NUMBERED = re.compile(r"^(\d{1,2})\.?\s+((?:[A-Z가-힣`'\"(\[]|[a-z]{1,3}-?[A-Z]).*)$")
 _SUB_NUMBERED = re.compile(r"^(?:\d{1,2}|[A-H])(?:\.\d{1,2})+\.?\s+\S.*$")
 _ROMAN = re.compile(r"^(I|II|III|IV|V|VI|VII|VIII|IX|X)\.\s+(\S.*)$")
 _APPENDIX = re.compile(r"^(?:Appendix\s+([A-Z])\b.*|([A-H])\.?\s+[A-Z].*)$", re.IGNORECASE)
@@ -35,6 +37,10 @@ _REF_MARK = re.compile(r"(?m)^\s*(?:[-*]\s*)?\[(\d{1,3})\]\s*")
 # PDF 파서가 본문에 끼워 넣는 그림(base64)은 저장·LLM 입력을 부풀려서 뺀다.
 _IMAGE = re.compile(r"!\[[^\]]*\]\([^)]*\)")
 _HTML_TAG = re.compile(r"</?(?:sup|sub|br|span|b|i|u|em|strong|div|p)\b[^>]*>", re.IGNORECASE)
+_WORD = re.compile(r"[A-Za-z]+(?:['’][A-Za-z]+)*(?:-[A-Za-z0-9]+)*")
+_ROMAN_WORD = re.compile(r"[IVX]{2,}")
+_MATH = re.compile(r"(\$[^$]*\$)")
+_HANGUL = re.compile(r"[가-힣]")
 
 
 @dataclass
@@ -44,10 +50,38 @@ class _Heading:
     text: str
 
 
-def _clean(text: str) -> str:
+def _word_forms(lines: list[str]) -> dict[str, str]:
+    """본문에 가장 많이 쓰인 글자 모양(LoRA, GPT-3, language). 대문자 제목을 되살릴 때 본다."""
+    counts: defaultdict[str, Counter[str]] = defaultdict(Counter)
+    for line in lines:
+        if not line.startswith("#"):
+            for word in _WORD.findall(line):
+                counts[word.lower()][word] += 1
+    return {key: seen.most_common(1)[0][0] for key, seen in counts.items()}
+
+
+def _recase(word: str, forms: dict[str, str]) -> str:
+    if len(word) < 2 or _ROMAN_WORD.fullmatch(word):
+        return word
+    key = word.lower()
+    # 'LAN-GUAGE'처럼 줄 끝에서 나뉜 낱말: 붙인 것만 본문에 있으면 붙인다('LOW-RANK'는 그대로).
+    if key not in forms and key.replace("-", "") in forms:
+        key = key.replace("-", "")
+    parts = forms.get(key, key).split("-")
+    # LoRA처럼 안쪽에 대문자가 있으면 그대로, 나머지는 첫 글자만 대문자.
+    return "-".join(p if any(c.isupper() for c in p[1:]) else p.capitalize() for p in parts)
+
+
+def _clean(text: str, forms: dict[str, str] | None = None) -> str:
     text = re.sub(r"\s+", " ", text.replace("**", "").replace("__", "")).strip()
-    # 작은 대문자 글꼴 때문에 전부 대문자로 뽑힌 제목은 읽기 좋게 바꾼다.
-    return text.title() if text.isupper() and len(text) > 4 else text
+    # 작은 대문자 글꼴 때문에 전부 대문자로 뽑힌 제목은 읽기 좋게 바꾼다. 수식($…$)은 그대로.
+    # str.title()은 'Aren’T', 'Lora'처럼 만들어 쓰지 않는다.
+    parts = _MATH.split(text)
+    words = [w for part in parts[::2] for w in _WORD.findall(part) if len(w) > 1]
+    if len(text) <= 4 or _HANGUL.search(text) or not words or not all(w.isupper() for w in words):
+        return text
+    parts[::2] = [_WORD.sub(lambda m: _recase(m[0], forms or {}), part) for part in parts[::2]]
+    return "".join(parts)
 
 
 def clean_markdown(markdown: str) -> str:
@@ -56,7 +90,7 @@ def clean_markdown(markdown: str) -> str:
     return re.sub(r"\n{3,}", "\n\n", text).strip()
 
 
-def _headings(lines: list[str]) -> list[_Heading]:
+def _headings(lines: list[str], forms: dict[str, str] | None = None) -> list[_Heading]:
     found: list[_Heading] = []
     in_code = False
     for number, line in enumerate(lines):
@@ -64,7 +98,7 @@ def _headings(lines: list[str]) -> list[_Heading]:
             in_code = not in_code
         match = None if in_code else _HEADING.match(line)
         if match:
-            found.append(_Heading(number, len(match.group(1)), _clean(match.group(2))))
+            found.append(_Heading(number, len(match.group(1)), _clean(match.group(2), forms)))
     return found
 
 
@@ -141,7 +175,8 @@ def split_markdown(
     """마크다운을 섹션으로 나눈다. 제목이 없는 일반 문서는 5쪽씩 끊는다."""
     markdown = clean_markdown(markdown)
     lines = markdown.splitlines()
-    headings = _headings(lines)
+    forms = _word_forms(lines)
+    headings = _headings(lines, forms)
 
     # 첫 제목이 번호도 표준 이름도 아니면 문서 제목으로 본다.
     title = fallback_title
@@ -181,7 +216,7 @@ def split_markdown(
             body_lines: list[str] = []
             for line in lines[start + 1 : end]:
                 sub = _HEADING.match(line)
-                body_lines.append(f"### {_clean(sub.group(2))}" if sub else line)
+                body_lines.append(f"### {_clean(sub.group(2), forms)}" if sub else line)
             body = "\n".join(body_lines).strip()
             if _REFERENCES.match(heading):
                 references = split_references(body)

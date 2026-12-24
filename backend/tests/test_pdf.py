@@ -87,3 +87,34 @@ def test_repeated_body_lines_are_not_treated_as_headers(tmp_path: Path) -> None:
     doc = parse_pdf(_write(tmp_path, paper_pdf(extra_pages=6)), "pypdfium2")
     abstract = next(s for s in doc.sections if s.heading == "Abstract")
     assert "The widget model keeps its original weights frozen" in abstract.markdown
+
+
+def test_all_caps_headings_use_the_casing_of_the_body() -> None:
+    """작은 대문자 글꼴의 제목: 본문에 쓰인 모양으로 되살리고, 줄 끝에서 나뉜 낱말은 붙인다."""
+    body = "We propose LoRA for large language models. Low-rank updates aren’t new for mRNA."
+    markdown = "\n".join(
+        [
+            "# LORA: LOW-RANK ADAPTATION OF LARGE LAN-GUAGE MODELS",
+            "## ABSTRACT",
+            body,
+            "## 1 AREN’T EXISTING SOLUTIONS GOOD ENOUGH?",
+            body,
+            "## 2 HOW DOES $\\Delta W$ COMPARE TO W?",
+            body,
+            "## II. LOW-RANK UPDATES",
+            body,
+            "## 3 MRNA LEVELS",
+            body,
+            "## REFERENCES",
+            "[1] A. Author. Widgets. 2020.",
+        ]
+    )
+    doc = split_markdown(markdown)
+    assert doc.title == "LoRA: Low-Rank Adaptation Of Large Language Models"
+    assert [s.heading for s in doc.sections] == [
+        "Abstract",
+        "1 Aren’t Existing Solutions Good Enough?",
+        "2 How Does $\\Delta W$ Compare To W?",
+        "II. Low-Rank Updates",
+        "3 mRNA Levels",
+    ]
