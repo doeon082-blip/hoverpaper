@@ -67,7 +67,7 @@ class SqliteRepository(Repository):
 
     @property
     def connection(self) -> sqlite3.Connection:
-        """백업(M4)처럼 SQLite 기능이 직접 필요할 때만 쓴다."""
+        """테스트에서 저장된 내용을 직접 확인할 때만 쓴다."""
         return self._db
 
     @staticmethod

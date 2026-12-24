@@ -50,7 +50,7 @@ export function setUnauthorizedHandler(handler: (() => void) | null): void {
   onUnauthorized = handler
 }
 
-export async function rawRequest(path: string, options: RequestOptions = {}): Promise<Response> {
+async function rawRequest(path: string, options: RequestOptions = {}): Promise<Response> {
   const headers = authHeaders()
   let body: BodyInit | undefined
   if (options.body instanceof FormData) body = options.body

@@ -6,10 +6,7 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import type { Incoming } from '@/lib/incoming'
 import { errorMessage } from '@/lib/messages'
 import { connectNative } from '@/lib/platform'
-
-/** sync/uploads.ts의 이벤트 이름. 첫 화면에 Dexie를 끌어오지 않으려고 글자로 적는다. */
-const UPLOADED = 'hp:uploaded'
-const UPLOAD_FAILED = 'hp:upload-failed'
+import { UPLOADED_EVENT, UPLOAD_FAILED_EVENT } from '@/sync/events'
 
 async function open(item: Incoming, go: (path: string) => void): Promise<void> {
   const { toast } = await import('sonner')
@@ -70,15 +67,15 @@ export function NativeBridge() {
     }
     window.addEventListener('dragover', over)
     window.addEventListener('drop', drop)
-    window.addEventListener(UPLOADED, uploaded)
-    window.addEventListener(UPLOAD_FAILED, failed)
+    window.addEventListener(UPLOADED_EVENT, uploaded)
+    window.addEventListener(UPLOAD_FAILED_EVENT, failed)
     return () => {
       cancelled = true
       stop()
       window.removeEventListener('dragover', over)
       window.removeEventListener('drop', drop)
-      window.removeEventListener(UPLOADED, uploaded)
-      window.removeEventListener(UPLOAD_FAILED, failed)
+      window.removeEventListener(UPLOADED_EVENT, uploaded)
+      window.removeEventListener(UPLOAD_FAILED_EVENT, failed)
     }
   }, [])
 

@@ -66,7 +66,7 @@ export function sameSpelling(typed: string, answer: string): boolean {
   return plain(typed) !== '' && plain(typed) === plain(answer)
 }
 
-export interface ClozeQuestion {
+interface ClozeQuestion {
   term: string
   /** 낱말 자리를 _____로 비운 논문 문장. */
   sentence: string

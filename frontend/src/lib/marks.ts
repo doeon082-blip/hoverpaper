@@ -2,7 +2,7 @@
 
 import type { Annotation, NoteGeometry, Rect, Section, StrokePoint } from './types'
 
-export type MarkPlace =
+type MarkPlace =
   | { view: 'text'; section: number; start?: number }
   | { view: 'pdf'; page: number; top: number }
 

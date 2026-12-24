@@ -4,14 +4,14 @@ import Dexie, { type EntityTable } from 'dexie'
 
 import type { Level, Paper, PaperSummary, SectionAnalysis, SyncRow, SyncTable, Term } from '@/lib/types'
 
-export interface LocalRow {
+interface LocalRow {
   table: SyncTable
   key: string
   paper_id: string
   row: SyncRow
 }
 
-export interface OutboxEntry {
+interface OutboxEntry {
   seq?: number
   table: SyncTable
   key: string
@@ -20,26 +20,26 @@ export interface OutboxEntry {
   notBefore?: number
 }
 
-export interface PendingAnalysis {
+interface PendingAnalysis {
   key: string
   paper_id: string
   idx: number
   level: Level
 }
 
-export interface CachedAnalysis {
+interface CachedAnalysis {
   key: string
   analysis: SectionAnalysis
 }
 
 /** 폰 모델이 만든 낱말 뜻. 서버에 보내지 않는다(맥의 해설이 오면 그것을 먼저 쓴다). */
-export interface PhoneNote {
+interface PhoneNote {
   key: string
   paper_id: string
   term: Term
 }
 
-export interface Meta {
+interface Meta {
   key: string
   value: unknown
 }

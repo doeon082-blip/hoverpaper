@@ -15,7 +15,7 @@ const NEXT_HIGHLIGHT: Record<LocalSettings['highlight'], LocalSettings['highligh
 }
 const HIGHLIGHT_LABEL = { both: '밑줄: 전체', term: '밑줄: 용어', english: '밑줄: 영어', off: '밑줄: 끔' }
 
-export interface ToolbarProps {
+interface ToolbarProps {
   pdf: boolean
   tool: Tool
   onTool: (tool: Tool) => void

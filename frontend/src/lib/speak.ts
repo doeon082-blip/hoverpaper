@@ -5,7 +5,7 @@ import { useSyncExternalStore } from 'react'
 import { nativeSpeech } from '@/lib/platform'
 import { getSettings } from '@/lib/settings'
 
-export type VoiceLang = 'ko-KR' | 'en-US'
+type VoiceLang = 'ko-KR' | 'en-US'
 
 const MAX_CHUNK = 180
 const PREFERRED_VOICES = /Samantha|Yuna|Zira|Heami|Alex\b/

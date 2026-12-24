@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react'
 import type { SessionState } from '@/lib/cloudAuth'
 
 /** 'checking'은 아직 모름: 저장된 토큰으로 화면을 그대로 보여 준다. */
-export type CloudAuth = SessionState | 'off' | 'checking'
+type CloudAuth = SessionState | 'off' | 'checking'
 
 export function useCloudAuth(active: boolean): CloudAuth {
   const client = useQueryClient()

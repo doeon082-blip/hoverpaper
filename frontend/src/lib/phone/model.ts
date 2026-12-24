@@ -20,7 +20,7 @@ import {
 } from './rules'
 
 /** 화면에 그대로 보여 줄 수 있는 이유. */
-export class PhoneError extends UserError {}
+class PhoneError extends UserError {}
 
 const ANSWER_TIMEOUT_MS = 90_000
 /** 대화를 닫는 기능이 없어, 이만큼 쓰면 모델을 다시 올려 메모리를 돌려받는다. */
@@ -33,7 +33,7 @@ let queue: Promise<unknown> = Promise.resolve()
 
 /* 받기 상태. 설정 창을 닫아도 받기는 이어지므로 화면 밖에 둔다. */
 
-export type Download =
+type Download =
   | { state: 'idle' }
   | { state: 'downloading'; percent: number }
   | { state: 'error'; choice: PhoneChoice; message: string }

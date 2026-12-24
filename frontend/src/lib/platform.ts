@@ -3,7 +3,7 @@
 import type { Incoming } from './incoming'
 import { isLoopbackUrl } from './network'
 
-export type Platform = 'tauri' | 'capacitor' | 'web'
+type Platform = 'tauri' | 'capacitor' | 'web'
 
 /** 서버 없이 도는 공개 체험판 빌드(lib/demo). */
 export const DEMO = import.meta.env.VITE_APP_MODE === 'demo'
@@ -16,7 +16,7 @@ interface NativeGlobals {
   Capacitor?: { isNativePlatform?: () => boolean }
 }
 
-export function getPlatform(): Platform {
+function getPlatform(): Platform {
   const scope = globalThis as unknown as NativeGlobals
   if (scope.__TAURI_INTERNALS__) return 'tauri'
   if (scope.Capacitor?.isNativePlatform?.()) return 'capacitor'

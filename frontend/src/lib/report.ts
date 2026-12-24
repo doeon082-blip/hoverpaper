@@ -15,13 +15,13 @@ export interface ReportSource {
   vocab: Pick<VocabEntry, 'term' | 'short_def'>[]
 }
 
-export interface ReportMark {
+interface ReportMark {
   id: string
   label: string
   text: string
 }
 
-export interface ReportPaper {
+interface ReportPaper {
   id: string
   title: string
   sections: number

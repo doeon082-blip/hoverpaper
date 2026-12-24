@@ -7,7 +7,7 @@ import { isLocalId } from '@/lib/id'
 import type { Paper } from '@/lib/types'
 import { db } from '@/sync/db'
 
-export async function loadPaper(id: string): Promise<Paper> {
+async function loadPaper(id: string): Promise<Paper> {
   if (isLocalId(id)) {
     // 아직 못 올린 PDF. 그 사이 올라갔으면 새 번호로.
     const moved = (await db.meta.get(`moved:${id}`))?.value

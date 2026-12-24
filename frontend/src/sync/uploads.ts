@@ -5,9 +5,7 @@ import { uuidv7 } from '@/lib/id'
 import type { Paper } from '@/lib/types'
 
 import { analysisKey, db, failedKey, rowKey } from './db'
-
-export const UPLOADED_EVENT = 'hp:uploaded'
-export const UPLOAD_FAILED_EVENT = 'hp:upload-failed'
+import { UPLOADED_EVENT, UPLOAD_FAILED_EVENT } from './events'
 
 /** 같은 파일을 다시 열면 같은 번호가 되게 내용으로 만든다. http에서는 subtle이 없어 임의 번호. */
 async function localId(data: ArrayBuffer): Promise<string> {

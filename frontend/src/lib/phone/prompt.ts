@@ -2,7 +2,7 @@
 
 import type { TermKind } from '@/lib/types'
 
-export interface PhoneAnswer {
+interface PhoneAnswer {
   kind: TermKind
   short_def: string
   example: string | null

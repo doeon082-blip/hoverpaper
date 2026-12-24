@@ -10,7 +10,7 @@ import { useLive } from '@/lib/useLive'
 import { analysisKey, db } from '@/sync/db'
 import { refreshCounts } from '@/sync/engine'
 
-export const ANALYSIS_TIMEOUT_MS = 120_000
+const ANALYSIS_TIMEOUT_MS = 120_000
 
 const SECONDS_KEY = 'hp.analysisSeconds'
 

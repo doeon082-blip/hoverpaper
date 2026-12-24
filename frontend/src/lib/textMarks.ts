@@ -11,7 +11,7 @@ export interface TextMark {
   start?: number
 }
 
-export type HighlightPlan =
+type HighlightPlan =
   | { kind: 'outside' }
   | { kind: 'same' }
   | { kind: 'paint'; remove: string[]; quote: string; start: number }

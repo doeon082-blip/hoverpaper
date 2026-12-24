@@ -49,7 +49,7 @@ export interface Term {
   key?: string | null
 }
 
-export interface Phrase {
+interface Phrase {
   phrase: string
   meaning: string
   example: string | null

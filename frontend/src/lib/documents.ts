@@ -2,7 +2,7 @@
 
 import { pdfAssets } from '@/lib/pdfAssets'
 
-export const MAX_FILE_BYTES = 30 * 1024 * 1024
+const MAX_FILE_BYTES = 30 * 1024 * 1024
 const MAX_UNZIPPED = 20 * 1024 * 1024
 const MAX_PAGES = 300
 

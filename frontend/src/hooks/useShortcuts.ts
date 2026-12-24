@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from 'react'
 
-export interface Shortcuts {
+interface Shortcuts {
   next?: () => void
   previous?: () => void
   known?: () => void

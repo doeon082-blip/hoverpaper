@@ -2,7 +2,7 @@
 
 export type PhoneChoice = 'e2b' | 'e4b'
 
-export interface PhoneModel {
+interface PhoneModel {
   label: string
   file: string
   /**
@@ -47,7 +47,7 @@ export const gigabytes = (bytes: number): string => `${(bytes / 1e9).toFixed(1)}
 export const enoughMemory = (choice: PhoneChoice, total: number | null): boolean =>
   total === null || total >= PHONE_MODELS[choice].minMemory
 
-export interface Battery {
+interface Battery {
   /** 0~1. 알 수 없으면 undefined. */
   level?: number
   charging?: boolean
@@ -59,7 +59,7 @@ export function batteryReason(battery: Battery): string | null {
 }
 
 export const SLOW_MS = 15_000
-export const REST_MS = 10 * 60_000
+const REST_MS = 10 * 60_000
 
 /** 발열을 직접 잴 수 없어, 느린 답이 두 번 이어지면 쉰다. */
 export interface Pace {

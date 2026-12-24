@@ -4,7 +4,7 @@ import { api } from '@/lib/api'
 import { DEMO } from '@/lib/platform'
 import { head } from '@/lib/text'
 
-export type Target = 'ko' | 'en'
+type Target = 'ko' | 'en'
 
 interface BrowserTranslator {
   availability: (o: { sourceLanguage: string; targetLanguage: string }) => Promise<string>

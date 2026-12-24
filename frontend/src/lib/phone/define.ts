@@ -22,7 +22,7 @@ export interface WordQuestion {
   analyzed: boolean
 }
 
-export type Defined = { term: Term; phone: boolean } | { reason: string }
+type Defined = { term: Term; phone: boolean } | { reason: string }
 
 async function waitForMac({ paperId, idx, level }: WordQuestion): Promise<void> {
   await db.pending.put({ key: analysisKey(paperId, idx, level), paper_id: paperId, idx, level })

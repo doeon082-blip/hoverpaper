@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { db } from '@/sync/db'
 import { write } from '@/sync/outbox'
 
-export const READ_AFTER_MS = 5_000
+const READ_AFTER_MS = 5_000
 
 export function useReadingPlace(paperId: string, count: number) {
   const [idx, setIdx] = useState<number | null>(null)
