@@ -82,23 +82,32 @@ export function analysisKey(paperId: string, idx: number, level: Level): string 
   return `${paperId}:${idx}:${level}`
 }
 
+/** 맥이 올리기를 거절한 PDF의 meta 키. 값은 파일 이름. */
+export const failedKey = (id: string) => `failed:${id}`
+
 /** 목록에서 뺀 논문의 본문·원본 사본을 이 기기에서 치운다. 표시는 남긴다. */
 export async function forgetPaper(id: string): Promise<void> {
   await db.papers.delete(id)
   await db.files.delete(id)
   await db.uploads.delete(id)
+  await db.meta.delete(failedKey(id))
   await db.phone.where('paper_id').equals(id).delete()
 }
 
-/** 아직 맥에 못 올린 PDF를 라이브러리 카드 모양으로. */
+/** 맥에 아직 못 올렸거나 거절당한 PDF를 라이브러리 카드 모양으로. 원본과 필기는 이 기기에만 있다. */
 export async function localSummaries(): Promise<PaperSummary[]> {
-  const waiting = await db.uploads.toArray()
-  return waiting.map((item) => ({
-    id: item.id,
+  const waiting = (await db.uploads.toArray()).map(({ id, name }) => [id, name, '맥에 올리기 대기'])
+  const failed = (await db.meta.where('key').startsWith(failedKey('')).toArray()).map((item) => [
+    item.key.slice(failedKey('').length),
+    String(item.value),
+    '맥에 올리지 못함',
+  ])
+  return [...waiting, ...failed].map(([id, name, note]) => ({
+    id,
     source_kind: 'pdf',
-    source_ref: item.name,
-    title: item.name.replace(/\.pdf$/i, ''),
-    authors: ['맥에 올리기 대기'],
+    source_ref: name,
+    title: name.replace(/\.pdf$/i, ''),
+    authors: [note],
     section_count: 1,
     read_count: 0,
     added_at: new Date().toISOString(),

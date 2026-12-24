@@ -4,7 +4,7 @@ import { api, ApiError } from '@/lib/api'
 import { uuidv7 } from '@/lib/id'
 import type { Paper } from '@/lib/types'
 
-import { analysisKey, db, rowKey } from './db'
+import { analysisKey, db, failedKey, rowKey } from './db'
 
 export const UPLOADED_EVENT = 'hp:uploaded'
 export const UPLOAD_FAILED_EVENT = 'hp:upload-failed'
@@ -37,7 +37,8 @@ export async function queueUpload(name: string, data: ArrayBuffer): Promise<stri
     references: [],
     has_file: true,
   }
-  await db.transaction('rw', db.uploads, db.papers, db.files, async () => {
+  await db.transaction('rw', db.uploads, db.papers, db.files, db.meta, async () => {
+    await db.meta.delete(failedKey(id)) // 거절당했던 파일을 다시 열면 다시 올려 본다.
     await db.uploads.put({ id, name, data })
     await db.papers.put(paper)
     await db.files.put({ id, data })
@@ -81,6 +82,18 @@ function hopeless(error: unknown): error is ApiError {
   return error.status >= 400 && error.status < 500 && ![401, 403, 429].includes(error.status)
 }
 
+/** 올리기만 포기한다. 이 기기의 원본과 필기는 남기고, 라이브러리에도 이유와 함께 계속 보인다. */
+async function giveUp(id: string, name: string, reason: string): Promise<void> {
+  const note = `맥에 올리지 못했어요. ${reason} 원본 PDF에서는 계속 읽고 필기할 수 있어요.`
+  await db.transaction('rw', db.uploads, db.papers, db.meta, async () => {
+    await db.uploads.delete(id)
+    await db.meta.put({ key: failedKey(id), value: name })
+    await db.papers.where('id').equals(id).modify((paper) => {
+      paper.sections = [{ ...paper.sections[0], markdown: note }]
+    })
+  })
+}
+
 async function run(): Promise<boolean> {
   let moved = false
   for (const item of await db.uploads.toArray()) {
@@ -93,8 +106,7 @@ async function run(): Promise<boolean> {
       window.dispatchEvent(new CustomEvent(UPLOADED_EVENT, { detail }))
     } catch (error) {
       if (!hopeless(error)) break
-      // 올리기만 포기한다. 이 기기의 원본과 필기는 그대로 둔다.
-      await db.uploads.delete(item.id)
+      await giveUp(item.id, item.name, error.message)
       window.dispatchEvent(new CustomEvent(UPLOAD_FAILED_EVENT, { detail: error.message }))
     }
   }

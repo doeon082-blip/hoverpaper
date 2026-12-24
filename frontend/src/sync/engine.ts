@@ -78,13 +78,16 @@ async function pull(): Promise<void> {
 }
 
 export async function refreshCounts(): Promise<void> {
-  const entries = await db.outbox.toArray()
+  // 거절당했거나 목록에서 뺀 이 기기 PDF의 기록은 보낼 수 없으니 세지 않는다.
+  const waiting = new Set(await db.uploads.toCollection().primaryKeys())
+  const sendable = (paperId: unknown) => !isLocalId(paperId) || waiting.has(String(paperId))
+  const entries = (await db.outbox.toArray()).filter((e) => sendable(e.row.paper_id))
   const pendingByTable: Partial<Record<SyncTable, number>> = {}
   for (const { table } of entries) pendingByTable[table] = (pendingByTable[table] ?? 0) + 1
   setStatus({
     pendingChanges: entries.length,
     pendingByTable,
-    pendingAnalyses: await db.pending.count(),
+    pendingAnalyses: (await db.pending.toArray()).filter((p) => sendable(p.paper_id)).length,
   })
 }
 

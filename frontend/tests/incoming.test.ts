@@ -1,12 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { openIncoming } from '@/lib/incoming'
-import { db } from '@/sync/db'
-import { flushAnalyses, syncNow } from '@/sync/engine'
+import { db, forgetPaper, localSummaries } from '@/sync/db'
+import { flushAnalyses, refreshCounts, syncNow } from '@/sync/engine'
 import { liveRows, write } from '@/sync/outbox'
+import { getStatus } from '@/sync/status'
 import { flushUploads } from '@/sync/uploads'
 
-import { fakeServer, PAPER, resetLocal } from './fakeServer'
+import { fakeServer, json, PAPER, resetLocal } from './fakeServer'
 
 const bytes = (text: string) => new TextEncoder().encode(text).buffer as ArrayBuffer
 const PDF = bytes('%PDF-1.7 tiny')
@@ -77,5 +78,36 @@ describe('다른 앱에서 들어온 것', () => {
     await syncNow()
     expect(pushedIds()).toEqual(expect.arrayContaining(['p1']))
     window.removeEventListener('hp:uploaded', moved)
+  })
+
+  it('맥이 거절한 PDF는 원본·필기와 함께 목록에 남고, 보낼 것으로 세지 않는다', async () => {
+    const reject = () => json({ detail: { code: 'NO_TEXT', message: '글자를 못 찾았어요.' } }, 422)
+    const server = fakeServer({ 'POST /papers/upload': reject })
+    server.offline = true
+    const local = await openIncoming(file('scan.pdf'))
+    await write('annotations', { paper_id: local, page: 0, kind: 'note', geometry: {} })
+    await db.pending.put({ key: `${local}:0:normal`, paper_id: local, idx: 0, level: 'normal' })
+    await refreshCounts()
+    expect(getStatus()).toMatchObject({ pendingChanges: 1, pendingAnalyses: 1 })
+
+    server.offline = false
+    await flushUploads()
+    await refreshCounts()
+    expect(getStatus()).toMatchObject({ pendingChanges: 0, pendingAnalyses: 0 })
+    expect(await localSummaries()).toMatchObject([
+      { id: local, title: 'scan', authors: ['맥에 올리지 못함'] },
+    ])
+    expect((await db.papers.get(local))?.sections[0].markdown).toContain('글자를 못 찾았어요.')
+    expect(await db.files.get(local)).toBeDefined()
+    expect(await liveRows('annotations', local)).toHaveLength(1)
+
+    // 다시 열면 다시 올려 본다.
+    server.offline = true
+    expect(await openIncoming(file('scan.pdf'))).toBe(local)
+    expect(await localSummaries()).toMatchObject([{ id: local, authors: ['맥에 올리기 대기'] }])
+    await forgetPaper(local)
+    expect(await localSummaries()).toEqual([])
+    await refreshCounts()
+    expect(getStatus().pendingChanges).toBe(0)
   })
 })
