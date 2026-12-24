@@ -10,7 +10,7 @@ from starlette.responses import Response
 from starlette.types import ASGIApp
 
 # 화면 주소(React Router). /papers/{id}는 API와 같은 모양이라 '문서를 달라'는 요청만 화면으로 본다.
-_PAGES = re.compile(r"^/(?:vocab|review|play|scan|papers/[^/]+)?$")
+_PAGES = re.compile(r"^/(?:vocab|review|play|scan|login|papers/[^/]+)?$")
 _TYPES = {".webmanifest": "application/manifest+json"}
 
 
