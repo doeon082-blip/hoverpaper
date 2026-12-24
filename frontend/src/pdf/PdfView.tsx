@@ -48,7 +48,7 @@ interface Props {
   find?: PdfTarget | null
 }
 
-/** '그림 2' 같은 글을 찾거나, 쪽과 높이(비율)를 바로 가리킨다. */
+/** '그림 2'·섹션 제목 같은 글을 찾거나, 쪽과 높이(비율)를 바로 가리킨다. */
 export interface PdfTarget {
   label?: string
   page?: number
@@ -290,33 +290,52 @@ export default function PdfView({ paperId, terms, hidden, find, ...props }: Prop
 
   useEffect(() => {
     if (!pdf || !find) return
-    if (find.page !== undefined) {
-      const sheet = host.current?.querySelector(`[data-page="${find.page + 1}"]`)
+    let stale = false // 섹션을 빠르게 바꿔 누르면 앞서 찾던 결과는 버린다.
+    const show = (number: number, top: number) => {
+      const sheet = host.current?.querySelector(`[data-page="${number}"]`)
       if (!sheet) return
       sheet.scrollIntoView?.()
       // 위에 고정된 도구 막대에 가리지 않게 여유를 둔다.
-      window.scrollBy?.(0, (find.top ?? 0) * sheet.clientHeight - 140)
+      window.scrollBy?.(0, top * sheet.clientHeight - 140)
+    }
+    if (find.page !== undefined) {
+      show(find.page + 1, find.top ?? 0)
       return
     }
     const label = find.label
     if (!label) return
     void (async () => {
-      const wanted = label.replace(/\s+/g, '').toLowerCase()
-      let fallback = 0
+      // 줄이 바뀌며 생긴 빈칸·붙임표와 작은 대문자 글꼴에 상관없이 맞춰 본다.
+      const squash = (text: string) => text.replace(/[\s-]+/g, '').toLowerCase()
+      const wanted = squash(label)
+      let spot: { number: number; top: number } | undefined
       for (let number = 1; number <= pdf.numPages; number++) {
-        const content = await (await pdf.getPage(number)).getTextContent()
-        const items = content.items.map((item) => ('str' in item ? item.str : ''))
-        const text = items.join('').replace(/\s+/g, '').toLowerCase()
-        if (!text.includes(wanted)) continue
-        fallback ||= number
-        // 줄 첫머리에 있으면 언급이 아니라 그 그림·식 자체일 가능성이 높다.
-        if (items.some((s) => s.replace(/\s+/g, '').toLowerCase().startsWith(wanted))) {
-          fallback = number
-          break
+        const page = await pdf.getPage(number)
+        const content = await page.getTextContent()
+        if (stale) return
+        const items = content.items.flatMap((item) => ('str' in item ? [item] : []))
+        const starts: number[] = []
+        let text = ''
+        for (const item of items) {
+          starts.push(text.length)
+          text += squash(item.str)
         }
+        // 줄 첫머리에 있으면 언급이 아니라 그 그림·식·제목 자체일 가능성이 높다.
+        const own = starts.findIndex(
+          (at, i) => (i === 0 || items[i - 1].hasEOL) && text.startsWith(wanted, at),
+        )
+        const at = own >= 0 ? starts[own] : text.indexOf(wanted)
+        if (at < 0 || (spot && own < 0)) continue
+        const y = items[starts.findLastIndex((start) => start <= at)].transform[5] as number
+        spot = { number, top: (page.view[3] - y) / (page.view[3] - page.view[1]) }
+        if (own >= 0) break
       }
-      host.current?.querySelector(`[data-page="${fallback || 1}"]`)?.scrollIntoView()
+      // 못 찾으면 읽던 자리를 그대로 둔다.
+      if (spot) show(spot.number, spot.top)
     })()
+    return () => {
+      stale = true
+    }
   }, [pdf, find])
 
   return (

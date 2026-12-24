@@ -573,9 +573,22 @@ function Reader({ paper }: { paper: Paper }) {
   const mark = (value: KnowState) =>
     selected ? () => void setState(stateKey(selected), selected.kind, value, selected.term) : undefined
 
+  /** 원본 PDF를 그 섹션 제목이 있는 곳으로 옮긴다. 쪽으로 나눈 서류('6–10쪽')는 첫 쪽으로. */
+  const showInPdf = (at: number) => {
+    const heading = paper.sections[at]?.heading
+    if (!heading) return
+    const first = /^(\d+)–\d+쪽$/.exec(heading)?.[1]
+    setFind(first ? { page: Number(first) - 1, at: Date.now() } : { label: heading, at: Date.now() })
+  }
+  /** 섹션 바꾸기. 원본 PDF를 보는 중이면 그 자리로도 옮긴다. */
+  const turn = (next: number) => {
+    go(next)
+    if (view === 'pdf') showInPdf(next)
+  }
+
   useShortcuts({
-    next: () => go(idx + 1),
-    previous: () => go(idx - 1),
+    next: () => turn(idx + 1),
+    previous: () => turn(idx - 1),
     known: mark('known'),
     fuzzy: mark('fuzzy'),
     unknown: mark('unknown'),
@@ -594,7 +607,7 @@ function Reader({ paper }: { paper: Paper }) {
 
   const percent = Math.round((read.size / paper.sections.length) * 100)
   const pick = (next: number) => {
-    go(next)
+    turn(next)
     setSheet(null)
     setSelected(null)
   }
@@ -625,7 +638,13 @@ function Reader({ paper }: { paper: Paper }) {
             canAnalyze={!DEMO && !isLocalId(paper.id)}
             analyze={state.ensure}
           />
-          <Tabs value={view} onValueChange={(value) => setView(value as 'text' | 'pdf')}>
+          <Tabs
+          value={view}
+          onValueChange={(value) => {
+            setView(value as 'text' | 'pdf')
+            if (value === 'pdf') showInPdf(idx)
+          }}
+        >
             <div
               className={`mb-3 flex flex-wrap items-center gap-2 ${view === 'pdf' ? 'sticky top-0 z-20 bg-background py-2' : ''}`}
             >

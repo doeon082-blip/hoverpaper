@@ -76,6 +76,21 @@ test('원본 PDF에 펜으로 밑줄 → 헷갈려에 담긴다', async ({ page,
   await expect(page.getByTestId('stroke')).toHaveCount(0)
 })
 
+test('원본 PDF를 보면 읽던 섹션·누른 섹션의 자리가 나온다', async ({ page, request }) => {
+  await openPaper(page, request, 7)
+  const section = (name: string) => page.getByRole('button', { name })
+  const heading = (name: string) => page.locator('.textLayer span', { hasText: name }).first()
+  // 본문에서 읽던 섹션(2쪽)으로 넘어간다.
+  await section('3 Results').click()
+  await page.getByRole('tab', { name: '원본 PDF' }).click()
+  await expect(heading('3 Results')).toBeInViewport()
+  // PDF를 보는 중에 다른 섹션을 누르면 그 자리로 간다.
+  await section('1 Introduction').click()
+  await expect(heading('1 Introduction')).toBeInViewport()
+  await section('3 Results').click()
+  await expect(heading('3 Results')).toBeInViewport()
+})
+
 test('A4가 아닌 PDF도 아직 안 그린 쪽의 자리를 실제 크기로 잡는다', async ({ page, request }) => {
   const { id } = (await (await upload(request, 12, 'letter')).json()) as { id: string }
   await page.goto(`/papers/${id}`)
