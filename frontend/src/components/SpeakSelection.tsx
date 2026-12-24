@@ -26,7 +26,8 @@ export function SpeakSelection() {
     <Button
       type="button"
       variant="secondary"
-      className="fixed right-4 bottom-4 z-50 min-h-11 border shadow-md"
+      // 좁은 화면에서는 읽기 화면의 아래 메뉴(분석·용어·다음)를 가리지 않게 그 위에 띄운다.
+      className="fixed right-4 bottom-20 z-50 min-h-11 border shadow-md lg:bottom-4"
       // 누르는 순간 선택이 풀리지 않게 기본 동작을 막는다.
       onPointerDown={(event) => event.preventDefault()}
       onMouseDown={(event) => event.preventDefault()}
