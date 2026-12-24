@@ -58,7 +58,7 @@ const device = vi.hoisted(() => {
       return { path: `/data/files/${filename}` }
     }),
   }
-  return { state, files, texts, clock, llm }
+  return { state, files, texts, clock, llm, listeners }
 })
 
 vi.mock('@capgo/capacitor-llm', () => ({ CapgoLLM: device.llm }))
@@ -379,6 +379,19 @@ describe('받기와 점검', () => {
     expect(steps).toHaveLength(20)
     // 메모리를 돌려받으려고 여덟 번마다 다시 올린다.
     expect(device.llm.setModel).toHaveBeenCalledTimes(3)
+  })
+
+  it('점검 중 모델이 실패하면 내부 메시지 대신 이유를 설정에 남긴다', async () => {
+    updateSettings({ phoneModel: true, phonePath: '/data/files/model.litertlm' })
+    device.llm.sendMessage.mockImplementationOnce(async () => {
+      const error = 'Status Code: 13. Message: ERROR: [llm_executor.cc:783]'
+      device.listeners.get('generationError')?.({ chatId: 'chat', error })
+    })
+    render(<PhoneModelSettings />)
+    fireEvent.click(await screen.findByRole('button', { name: '폰 모델 점검' }))
+    expect(
+      await screen.findByText('폰 모델이 답하지 못했어요: 모델을 돌리다 오류가 났어요'),
+    ).toBeInTheDocument()
   })
 })
 

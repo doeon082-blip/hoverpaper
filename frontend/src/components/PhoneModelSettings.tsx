@@ -1,7 +1,6 @@
 /** 설정의 '폰 모델'(안드로이드): 받기 확인 → 진행률 → 켜고 끄기·용량·삭제·점검. */
 
 import { useEffect, useState } from 'react'
-import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
@@ -70,7 +69,7 @@ export default function PhoneModelSettings() {
     try {
       setResult(verdict(await checkPhone(setChecked)))
     } catch (error) {
-      toast(errorMessage(error))
+      setResult(errorMessage(error)) // 알림은 금방 사라져서 그 자리에 남긴다.
     } finally {
       setChecked(null)
     }

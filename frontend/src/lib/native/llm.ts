@@ -57,9 +57,15 @@ export async function loadingMark(): Promise<string | null> {
   }
 }
 
+/**
+ * 한 번에 다룰 토큰 수. 1024면 약 128토큰이 넘는 질문(실제 질문은 모두 넘는다)에 답을 못 만든다
+ * (DYNAMIC_UPDATE_SLICE 오류). 앱이 켜진 뒤 처음 연 값이 끝까지 가므로 항상 같은 값으로 연다.
+ */
+const MAX_TOKENS = 2048
+
 /** 모델을 메모리에 올린다. 앞서 올린 모델과 대화는 플러그인이 닫는다. */
 export const load = (path: string) =>
-  CapgoLLM.setModel({ path, modelType: 'litertlm', maxTokens: 1024, topk: 40, temperature: 0.3 })
+  CapgoLLM.setModel({ path, modelType: 'litertlm', maxTokens: MAX_TOKENS, topk: 40, temperature: 0.3 })
 
 export const createChat = async (): Promise<string> => (await CapgoLLM.createChat()).id
 
@@ -81,7 +87,9 @@ export async function ask(chatId: string, message: string, timeoutMs: number): P
       if (event.chatId === chatId) resolve(text)
     }),
     CapgoLLM.addListener('generationError', (event) => {
-      if (!event.chatId || event.chatId === chatId) reject(new Error(event.error))
+      if (event.chatId && event.chatId !== chatId) return
+      console.warn('폰 모델 실행 오류', event.error) // 긴 내부 메시지는 화면에 내지 않는다.
+      reject(new Error('모델을 돌리다 오류가 났어요'))
     }),
   ])
   const timer = setTimeout(() => reject(new Error('답이 너무 오래 걸려요')), timeoutMs)
