@@ -307,6 +307,16 @@ class AppError(Exception):
             self.code = code
 
 
+class AuthError(AppError):
+    status = 401
+    code = "UNAUTHORIZED"
+
+
+class ForbiddenError(AppError):
+    status = 403
+    code = "FORBIDDEN"
+
+
 class NotFoundError(AppError):
     status = 404
     code = "NOT_FOUND"

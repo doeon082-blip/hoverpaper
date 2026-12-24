@@ -6,18 +6,8 @@ from fastapi import Depends, Request
 
 from app.auth import local
 from app.config import Settings
-from app.models import AppError
+from app.models import AuthError, ForbiddenError
 from app.repo.base import Repository
-
-
-class AuthError(AppError):
-    status = 401
-    code = "UNAUTHORIZED"
-
-
-class ForbiddenError(AppError):
-    status = 403
-    code = "FORBIDDEN"
 
 
 @dataclass(frozen=True)
@@ -79,7 +69,18 @@ def get_user_id(caller: Caller = Depends(get_caller)) -> str:
     return caller.user_id
 
 
+def require_local_mode(request: Request) -> None:
+    """기기 연결은 맥에서 돌릴 때의 기능이다. 클라우드 모드는 로그인으로 연결한다."""
+    settings: Settings = request.app.state.settings
+    if settings.app_mode != "local":
+        raise ForbiddenError("클라우드 서버에는 로그인해서 연결해요.")
+
+
 def require_local(request: Request) -> None:
-    """기기 등록·해제처럼 이 컴퓨터 앞에서만 해야 하는 일."""
+    """기기 등록·해제처럼 이 컴퓨터 앞에서만 해야 하는 일.
+
+    클라우드 모드는 같은 기계의 프록시를 거치면 '이 컴퓨터'처럼 보일 수 있어 아예 막는다.
+    """
+    require_local_mode(request)
     if not is_local_request(request):
         raise ForbiddenError("이 기능은 맥에서만 쓸 수 있어요.")

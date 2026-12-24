@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, Field
 
 from app.auth import local
-from app.deps import get_repo, require_local
+from app.deps import get_repo, require_local, require_local_mode
 from app.models import Device, NotFoundError
 from app.repo.base import Repository
 
@@ -23,7 +23,7 @@ class RemoteAccess(BaseModel):
     enabled: bool
 
 
-@router.post("/pair")
+@router.post("/pair", dependencies=[Depends(require_local_mode)])
 def pair(body: PairRequest, repo: Repository = Depends(get_repo)) -> dict[str, str]:
     """새 기기가 코드를 보내고 자기 전용 토큰을 받는다(토큰은 이때 한 번만 보인다)."""
     token, device_id = local.pair_device(repo, body.code, body.name)

@@ -17,6 +17,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException
 
+from app.auth.supabase_jwt import SupabaseVerifier
 from app.config import BACKEND_DIR, Settings, get_settings
 from app.ingest.arxiv_client import ArxivClient
 from app.ingest.types import IngestError
@@ -27,6 +28,7 @@ from app.llm.ollama_provider import OllamaProvider
 from app.models import AppError
 from app.repo.base import Repository
 from app.repo.sqlite_repo import SqliteRepository
+from app.repo.supabase_repo import SupabaseRepository
 from app.routes import (
     analyze,
     devices,
@@ -88,7 +90,7 @@ async def _http_error(_: Request, error: Exception) -> JSONResponse:
 
 def build_repo(settings: Settings) -> Repository:
     if settings.app_mode == "supabase":
-        raise RuntimeError("Supabase 저장소는 아직 만들지 않았어요(M14).")
+        return SupabaseRepository.connect(settings.supabase_url, settings.supabase_service_role_key)
     return SqliteRepository(settings.database_path)
 
 
@@ -106,6 +108,7 @@ def create_app(
     arxiv: ArxivSource | None = None,
     llm: LLMProvider | None = None,
     report_log: Path | None = None,
+    verifier: SupabaseVerifier | None = None,
 ) -> FastAPI:
     settings = settings or get_settings()
 
@@ -119,8 +122,21 @@ def create_app(
             task.cancel()
         app.state.repo.close()
 
-    app = FastAPI(title="HoverPaper", version="0.1.0", lifespan=lifespan)
+    # 클라우드 모드는 공개 주소에 놓이므로 API 문서 화면을 열지 않는다.
+    cloud = settings.app_mode == "supabase"
+    app = FastAPI(
+        title="HoverPaper",
+        version="0.1.0",
+        lifespan=lifespan,
+        docs_url=None if cloud else "/docs",
+        redoc_url=None if cloud else "/redoc",
+        openapi_url=None if cloud else "/openapi.json",
+    )
     app.state.settings = settings
+    if cloud:
+        app.state.verifier = verifier or SupabaseVerifier(
+            settings.supabase_url, settings.supabase_publishable_key, settings.allowed_email
+        )
     app.state.repo = repo or build_repo(settings)
     app.state.llm = llm or build_llm(settings)
     app.state.clock = Clock("server")
