@@ -28,6 +28,10 @@ export async function connect(onItem: (item: Incoming) => void): Promise<() => v
   return stop
 }
 
+export async function openMail(url: string): Promise<void> {
+  await invoke('open_mail', { url })
+}
+
 /**
  * 링크를 눌러 내려받고 끝난 결과를 문장으로 돌려준다. 맥은 다운로드 폴더에 처음 쓸 때 허용을
  * 묻고 거절하면 저장이 안 되므로, 결과를 듣기 전에는 "저장했어요"라고 하지 않는다.

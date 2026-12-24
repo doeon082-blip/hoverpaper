@@ -10,6 +10,8 @@ use tauri::{Emitter, Manager, State};
 
 /// 서버 업로드 상한과 같다.
 const MAX_PDF_BYTES: u64 = 30 * 1024 * 1024;
+/// 리포트 메일 주소의 상한(화면 쪽에서 3만 자 안으로 줄여 보낸다).
+const MAX_MAIL_URL: usize = 40_000;
 
 /// 운영체제가 열라고 준 파일만 읽게 한다(화면 쪽에서 아무 경로나 읽지 못하게).
 #[derive(Default)]
@@ -85,6 +87,33 @@ fn read_pdf(path: String, opened: State<'_, Opened>) -> Result<tauri::ipc::Respo
     Ok(tauri::ipc::Response::new(data))
 }
 
+fn is_mail_url(url: &str) -> bool {
+    url.starts_with("mailto:") && url.len() <= MAX_MAIL_URL
+}
+
+/// 리포트를 메일 앱으로 넘긴다. mailto 주소만 받고, 셸을 거치지 않아 본문 글이 명령이 되지 않는다.
+#[tauri::command]
+fn open_mail(url: String) -> Result<(), String> {
+    if !is_mail_url(&url) {
+        return Err("메일 주소 형식이 아니에요.".into());
+    }
+    #[cfg(target_os = "macos")]
+    let mut command = std::process::Command::new("open");
+    #[cfg(target_os = "windows")]
+    let mut command = {
+        let mut command = std::process::Command::new("rundll32");
+        command.arg("url.dll,FileProtocolHandler");
+        command
+    };
+    #[cfg(all(unix, not(target_os = "macos")))]
+    let mut command = std::process::Command::new("xdg-open");
+    command
+        .arg(&url)
+        .spawn()
+        .map(|_| ())
+        .map_err(|_| "메일 앱을 열지 못했어요.".to_string())
+}
+
 pub fn run() {
     let app = tauri::Builder::default()
         // 가장 먼저 등록해야 두 번째 실행을 확실히 잡는다.
@@ -98,7 +127,7 @@ pub fn run() {
         .plugin(tauri_plugin_process::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(Opened::default())
-        .invoke_handler(tauri::generate_handler![take_opened_files, read_pdf])
+        .invoke_handler(tauri::generate_handler![take_opened_files, read_pdf, open_mail])
         .setup(|app| {
             // 창은 여기서 만든다: 다운로드 처리기가 없으면 맥 웹뷰가 내보내기 저장을 취소한다.
             let window = app
@@ -133,4 +162,17 @@ pub fn run() {
             remember(_app, urls.into_iter().filter_map(|u| u.to_file_path().ok()));
         }
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{is_mail_url, MAX_MAIL_URL};
+
+    #[test]
+    fn only_mail_links_are_opened() {
+        assert!(is_mail_url("mailto:me@example.com?subject=a"));
+        assert!(!is_mail_url("file:///etc/passwd"));
+        assert!(!is_mail_url("https://example.com"));
+        assert!(!is_mail_url(&format!("mailto:{}", "a".repeat(MAX_MAIL_URL))));
+    }
 }

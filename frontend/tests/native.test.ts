@@ -31,6 +31,13 @@ describe('데스크톱 파일 연결', () => {
     })
   })
 
+  it('메일 주소는 Rust에 넘겨 연다(웹뷰는 mailto를 못 연다)', async () => {
+    const { openMail } = await import('@/lib/native/tauri')
+    const { invoke } = await import('@tauri-apps/api/core')
+    await openMail('mailto:?subject=a')
+    expect(invoke).toHaveBeenCalledWith('open_mail', { url: 'mailto:?subject=a' })
+  })
+
   it('내보내기는 저장이 끝난 결과를 듣고 나서 알린다', async () => {
     const { download } = await import('@/lib/native/tauri')
     const revoke = vi.fn()

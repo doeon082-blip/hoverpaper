@@ -68,6 +68,12 @@ export async function saveFile(blob: Blob, name: string): Promise<string | null>
   return null
 }
 
+/** 메일 앱을 연다. 데스크톱 앱의 웹뷰는 mailto 링크를 못 열어 Rust(lib.rs)가 연다. */
+export async function openMail(url: string): Promise<void> {
+  if (getPlatform() === 'tauri') return (await import('./native/tauri')).openMail(url)
+  window.location.assign(url)
+}
+
 /** 안드로이드 WebView는 window.print가 아무 일도 하지 않는다. */
 export const canPrint = (): boolean => getPlatform() !== 'capacitor'
 
