@@ -9,6 +9,9 @@
 
 **바로 써 보기: https://doeon082-blip.github.io/hoverpaper/**
 
+<!-- 데모 GIF 자리: 녹화해서 docs/images/demo.gif로 넣고 아래 주석을 푼다.
+![데모](docs/images/demo.gif)
+-->
 ![리더 화면](docs/images/reader.png)
 
 | 설명 카드 | 단어장 |
@@ -78,21 +81,26 @@ flowchart LR
 
 ```bash
 ollama pull qwen3.5:9b
-(cd backend && uv sync)
+(cd backend && uv sync --group pdf --group ocr)   # PDF·스캔 파서(몇 GB). 빼면 pypdfium2로만 읽어요
 (cd frontend && npm ci && VITE_API_BASE_URL= npm run build)
 (cd backend && uv run python -m app.serve)
 ```
 
 <http://localhost:8000> 을 엽니다. 개발 중에는 `npm run dev`로 화면과 서버를 함께 켭니다.
+켜지고 한 바퀴 도는지는 `bash scripts/smoke.sh`로 확인합니다(가짜 모델과 임시 폴더를 써서 내 자료는
+건드리지 않아요).
+
+다른 사람과 쓰는 클라우드 모드(Supabase 로그인)는 코드와 테스트까지만 있고 실제로 배포해 보지
+않았습니다. 켜는 순서는 [PROGRESS.md](PROGRESS.md)의 "사람 확인 대기"에 있습니다.
 
 ## 검증
 
 | 항목 | 결과 |
 | --- | --- |
-| 백엔드 테스트 | 166개 통과(+실제 OCR 1개는 `-m slow`), 커버리지 92% |
-| 화면 테스트 | 94개 통과 |
+| 백엔드 테스트 | 507개 통과(+실제 OCR 1개는 `-m slow`), 커버리지 93% |
+| 화면 테스트 | 123개 통과, 서류 훑기 엔진(Rust) 6개 통과 |
 | 브라우저 테스트(Playwright) | 13개 + 다른 기기 접속 2개 + 체험판 5개, 접근성(axe) 위반 0 |
-| 첫 화면 JS | gzip 114KB (기준 120KB) |
+| 첫 화면 JS | gzip 117KB (기준 120KB) |
 
 모델과 파서는 재 보고 골랐습니다.
 
@@ -104,7 +112,8 @@ ollama pull qwen3.5:9b
 ## 한계
 
 - 맥이 켜져 있어야 분석합니다. 섹션 하나에 30초 안팎이 걸립니다.
-- 데스크톱·안드로이드 앱은 코드까지만 있고 빌드 확인을 못 했습니다.
+- 맥 앱과 안드로이드 APK는 빌드해서 실행을 확인했습니다. 안드로이드는 에뮬레이터에서만 봤고,
+  실제 폰·태블릿과 윈도우는 아직입니다.
 - 아이패드 펜슬, 실제 기기의 소리, 실제 사용자 테스트는 아직입니다.
 - 로컬 모드는 혼자 쓰는 용도입니다. 인터넷에 그대로 올리면 안 됩니다.
 

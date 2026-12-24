@@ -1,7 +1,7 @@
 # PROGRESS
 
 ## 지금
-- G1·G2·M1~M7 완료, M8·M9는 2026-12-24에 빌드·실행 확인(맥 앱, 안드로이드 에뮬레이터). M10~M14 완료. M15(점검·보고서) 진행 중
+- G1·G2·M1~M7 완료, M8·M9는 2026-12-24에 빌드·실행 확인(맥 앱, 안드로이드 에뮬레이터). M10~M15 완료. M16(폰 안 모델) 진행 중
 
 ## 끝난 마일스톤
 | M | 커밋 | 메모 |
@@ -22,6 +22,7 @@
 | M12 | [M12] 커밋 | 스캔 PDF·이미지 OCR(실제 RapidOCR·MinerU 확인), 다른 앱 주석 가져오기(pypdf). pytest 156개(+slow 1) |
 | M13 | [M13] 커밋 | 서버가 화면 서빙, manifest·아이콘, 6자리 코드+QR, 원격 안내 문서. 맥의 Tailscale 주소로 브라우저 테스트 2개 통과(`npm run e2e:lan`) |
 | M14 | [M14] 커밋 | Supabase 저장소(가짜 클라이언트로 저장소 테스트를 SQLite와 같이 통과), 로그인 토큰 확인, RLS SQL, CC가 아닌 arXiv 본문과 PDF는 저장 안 함, 화면 로그인. pytest 507개(+slow 1), 화면 테스트 123개. 실제 Supabase에는 안 붙여 봄 |
+| M15 | [M15] 커밋 | `scripts/smoke.sh`, README, REPORT.md. 백엔드 커버리지 93%(507개+slow 1), 화면 123개, 브라우저 13+2+5 |
 
 M7 뒤에 실제 화면을 눈으로 보고 고친 것: 원본 PDF 글자 층이 5% 어긋남(a1338aa), 본문 반복 문장이 머리글로 지워짐(4a11644).
 사용자 요청 UX 개선 9건(c0e8416~c97dd08, `docs/ux-research.md`). E2E 8개 통과, 번들 109/184/134KB.
@@ -65,6 +66,7 @@ Docling은 재지 않음.
 - M12: 굿노트에서 하이라이트·펜을 그어 내보낸 PDF를 '다른 앱 필기 가져오기'로 읽어 보기(주석으로 남기는지 합치는지 확인 못 함)
 - M13: 아이패드에 Tailscale 설치 → QR로 연결 → 홈 화면에 추가 → 펜슬로 밑줄(`docs/remote-access.md`). `tailscale serve` HTTPS는 안 돌려 봄.
 - 읽어 주기: 맥·아이패드·안드로이드에서 실제로 소리가 나는지(한국어·영어 목소리), 고른 글 듣기
+- M15: 데모 GIF 녹화 → `docs/images/demo.gif`, README의 주석 풀기. 실제 논문 한 편 읽으며 불편한 점 적기
 - M14(다른 사람과 쓸 때만): Supabase 프로젝트를 만들고 SQL 편집기에서 `backend/migrations/supabase/0001_init.sql` 실행 → Authentication에서 내 계정 하나를 만들고 회원 가입 끄기 → `backend/.env`에 `APP_MODE=supabase`와 Supabase 값 4개(`.env.example` 참고), `frontend/.env.local`에 `VITE_SUPABASE_URL`·`VITE_SUPABASE_PUBLISHABLE_KEY` → `npm run build` → HTTPS가 되는 곳(Supabase와 같은 지역)에 서버 배포 → 로그인해서 논문 넣기·해설·다른 기기 동기화 확인
 
 ## 재시도 횟수
@@ -72,5 +74,5 @@ Docling은 재지 않음.
 사용자 요청 UX 2차(2026-12-24): 홈 '오늘 할 일', 밑줄 범례, 낱말 목록의 뜻, 단어장 찾기, 설정·복습 안내, README와 화면 사진.
 
 ## 다음 할 일
-- M15: 점검 스크립트(`scripts/smoke.sh`), README, REPORT.md, 백엔드 커버리지 80% 이상.
+- M16: 폰 안 모델(docs/spec/27c-m16-phone-model.md). 끝나면 REPORT.md 갱신.
 - (완료) 사용자 요청: 읽어 주기(TTS), 단어장에서 누르면 발음·뜻·예문·논문 속 문장. 실제 기기 소리는 사람 확인.
