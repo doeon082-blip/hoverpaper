@@ -354,12 +354,17 @@ function Reader({ paper }: { paper: Paper }) {
         void setState(stateKey(term), term.kind, value, term.term)
         setSheet(null)
       },
-      onReport: (term) => {
-        void api
-          .report({ paper_id: paper.id, idx, term: term.term, level: settings.level })
-          .then(() => toast("신고했어요. '다시 분석'을 누르면 새 설명을 받아요."))
-          .catch((error: unknown) => toast(errorMessage(error)))
-      },
+      onReport: (term) =>
+        api.report({ paper_id: paper.id, idx, term: term.term, level: settings.level }).then(
+          () => {
+            toast("신고했어요. '다시 분석'을 누르면 새 설명을 받아요.")
+            return true
+          },
+          (error: unknown) => {
+            toast(errorMessage(error))
+            return false
+          },
+        ),
       onShowSource: paper.has_file
         ? (label) => {
             setView('pdf')
@@ -482,6 +487,7 @@ function Reader({ paper }: { paper: Paper }) {
         // 펜 밑줄 = 학습 기록. 버튼으로 고른 상태는 outbox의 규칙이 지켜 준다.
         const marked: Change[] = []
         for (const found of termsFromWords(words, allTerms)) {
+          if (states.get(found.term) === 'fuzzy') continue // 이미 담긴 낱말
           const change = await write('user_term_states', {
             ...found,
             state: 'fuzzy',

@@ -46,7 +46,11 @@ export function ReferenceDialog({
             <p className="text-muted-foreground">Semantic Scholar에서 제목으로 찾은 초록이에요.</p>
           </div>
         ) : (
-          <Button variant="outline" onClick={() => void look()}>
+          <Button
+            variant="outline"
+            disabled={message === '찾는 중…'}
+            onClick={() => void look()}
+          >
             요약 보기
           </Button>
         )}

@@ -81,7 +81,9 @@ export function ComprehensionCheck({ id, question }: { id: string; question: str
   const [answer, setAnswer] = useState('')
   const [done, setDone] = useState('')
   const [open, setOpen] = useState(false)
+  const [sent, setSent] = useState(false)
   const grade = (right: boolean) => {
+    setSent(true)
     void recordReview(id, 'question', right ? 'good' : 'again', answer).then(() =>
       setDone(right ? '기록했어요.' : '복습 카드에 담았어요. 곧 다시 물어볼게요.'),
     )
@@ -108,10 +110,10 @@ export function ComprehensionCheck({ id, question }: { id: string; question: str
             onChange={(event) => setAnswer(event.target.value)}
           />
           <div className="flex flex-wrap gap-1.5">
-            <Button size="sm" variant="outline" onClick={() => grade(true)}>
+            <Button size="sm" variant="outline" disabled={sent} onClick={() => grade(true)}>
               설명할 수 있었어
             </Button>
-            <Button size="sm" variant="outline" onClick={() => grade(false)}>
+            <Button size="sm" variant="outline" disabled={sent} onClick={() => grade(false)}>
               막혔어
             </Button>
           </div>

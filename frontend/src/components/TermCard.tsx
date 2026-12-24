@@ -10,7 +10,8 @@ import type { KnowState, Term } from '@/lib/types'
 
 export interface TermActions {
   onState: (term: Term, state: KnowState) => void
-  onReport: (term: Term) => void
+  /** 보내지 못했으면 false. */
+  onReport: (term: Term) => void | Promise<boolean>
   /** '그림 2', '식 (3)'처럼 설명이 가리키는 것을 원본에서 보기. */
   onShowSource?: (label: string) => void
   /** 근거 문장이 본문 어디인지 보여 주기. */
@@ -41,6 +42,14 @@ export function TermCard({
   // 폰 답은 짧아 처음부터 다 편다.
   const [opened, setOpened] = useState(false)
   const more = opened || phone
+  // 여러 번 눌러 같은 신고가 쌓이지 않게.
+  const [reported, setReported] = useState<readonly string[]>([])
+  const report = async () => {
+    setReported((list) => [...list, term.term])
+    if ((await actions.onReport(term)) === false) {
+      setReported((list) => list.filter((name) => name !== term.term))
+    }
+  }
   return (
     <div className="space-y-2 text-sm leading-relaxed">
       <div className="flex flex-wrap items-center gap-2">
@@ -123,9 +132,10 @@ export function TermCard({
           variant="ghost"
           size="sm"
           className="text-muted-foreground"
-          onClick={() => actions.onReport(term)}
+          disabled={reported.includes(term.term)}
+          onClick={() => void report()}
         >
-          이 설명 틀렸어
+          {reported.includes(term.term) ? '신고했어요' : '이 설명 틀렸어'}
         </Button>
       )}
     </div>
