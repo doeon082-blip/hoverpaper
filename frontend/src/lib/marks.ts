@@ -3,7 +3,7 @@
 import type { Annotation, NoteGeometry, Rect, Section, StrokePoint } from './types'
 
 export type MarkPlace =
-  | { view: 'text'; section: number }
+  | { view: 'text'; section: number; start?: number }
   | { view: 'pdf'; page: number; top: number }
 
 export interface Mark {
@@ -22,8 +22,10 @@ function placeOf(row: Annotation): MarkPlace {
   if (row.kind === 'note') {
     return { view: 'pdf', page: row.page, top: (row.geometry as NoteGeometry).y }
   }
-  const text = row.geometry as unknown as { view?: string; section?: number }
-  if (text.view === 'text') return { view: 'text', section: text.section ?? row.page }
+  const text = row.geometry as unknown as { view?: string; section?: number; start?: number }
+  if (text.view === 'text') {
+    return { view: 'text', section: text.section ?? row.page, start: text.start }
+  }
   const points = row.geometry as Rect[] | StrokePoint[]
   return { view: 'pdf', page: row.page, top: points[0]?.[1] ?? 0 }
 }

@@ -315,4 +315,76 @@ describe('리더', () => {
     fireEvent.click(screen.getAllByRole('button', { name: '본문에서 찾기' })[0])
     await waitFor(() => expect(found).toHaveBeenCalled())
   })
+
+  /** 본문의 'We freeze…' 문단. '내 표시' 목록에도 같은 글이 있어 본문에서만 찾는다. */
+  const inProse = () => screen.findByText(/We freeze the weights/, { selector: '[data-prose] p' })
+  /** 그 문단에서 needle을(없으면 통째로) 끌어 고르고 색 바를 띄운다. */
+  async function drag(needle?: string) {
+    const paragraph = await inProse()
+    const range = document.createRange()
+    if (needle) {
+      const node = paragraph.firstChild as Text
+      const at = node.data.indexOf(needle)
+      range.setStart(node, at)
+      range.setEnd(node, at + needle.length)
+    } else range.selectNodeContents(paragraph)
+    window.getSelection()!.removeAllRanges()
+    window.getSelection()!.addRange(range)
+    fireEvent(document, new Event('selectionchange'))
+    return within(await screen.findByRole('toolbar', { name: '고른 글 칠하기' }))
+  }
+  const colors = async () => (await liveRows('annotations', 'p1')).map((r) => r.color)
+
+  it('겹쳐 칠하면 하나로 합쳐지고, 취소 한 번에 전 색으로 돌아온다', async () => {
+    fakeServer(analyzeRoute)
+    open()
+    fireEvent.click((await drag()).getByRole('button', { name: '초록 형광펜' }))
+    await waitFor(async () => expect(await colors()).toEqual(['green']))
+    const [whole] = await liveRows('annotations', 'p1')
+
+    fireEvent.click((await drag('freeze')).getByRole('button', { name: '분홍 형광펜' }))
+    await waitFor(async () => expect(await colors()).toEqual(['pink']))
+    expect((await liveRows('annotations', 'p1'))[0]!.quote).toBe(whole!.quote)
+
+    fireEvent.click(screen.getByRole('button', { name: '취소' }))
+    await waitFor(async () => expect(await colors()).toEqual(['green']))
+  })
+
+  it("칠한 글을 고르면 '지우기'가 떠서 지운다", async () => {
+    fakeServer(analyzeRoute)
+    open()
+    const first = await drag()
+    expect(first.queryByRole('button', { name: '지우기' })).not.toBeInTheDocument()
+    fireEvent.click(first.getByRole('button', { name: '초록 형광펜' }))
+    await waitFor(async () => expect(await colors()).toEqual(['green']))
+    fireEvent.click((await drag('freeze')).getByRole('button', { name: '지우기' }))
+    await waitFor(async () => expect(await colors()).toEqual([]))
+  })
+
+  it("칠한 곳을 누르면 '지우기'가 뜨고, 다른 곳을 누르면 닫힌다", async () => {
+    fakeServer(analyzeRoute)
+    // jsdom에는 글자 사각형이 없어 칠한 글이 (10,10)~(90,30)에 있다고 둔다.
+    const rect = { left: 10, top: 10, right: 90, bottom: 30, width: 80, height: 20 }
+    Range.prototype.getClientRects = () => [rect] as unknown as DOMRectList
+    try {
+      open()
+      fireEvent.click((await drag()).getByRole('button', { name: '노랑 형광펜' }))
+      await waitFor(async () => expect(await colors()).toEqual(['yellow']))
+      const paragraph = await inProse()
+      const bar = () => screen.queryByRole('toolbar', { name: '고른 글 칠하기' })
+
+      fireEvent.click(paragraph, { clientX: 200, clientY: 200 })
+      expect(bar()).not.toBeInTheDocument()
+      fireEvent.click(paragraph, { clientX: 50, clientY: 20 })
+      expect(bar()).toBeInTheDocument()
+      fireEvent.pointerDown(document.body)
+      expect(bar()).not.toBeInTheDocument()
+
+      fireEvent.click(paragraph, { clientX: 50, clientY: 20 })
+      fireEvent.click(within(bar()!).getByRole('button', { name: '지우기' }))
+      await waitFor(async () => expect(await colors()).toEqual([]))
+    } finally {
+      delete (Range.prototype as Partial<Range>).getClientRects
+    }
+  })
 })

@@ -6,12 +6,21 @@ export function fold(text: string): string {
   return text.replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/İ/g, 'I').toLowerCase()
 }
 
-export function findTextRange(root: Node, quote: string): Range | null {
-  const wanted = quote.replace(/\s+/g, ' ').trim()
-  if (!wanted) return null
+/** 화면 글을 공백을 접어 한 줄로 만든 것. 자리(Span)는 이 줄의 글자 번호로 센다. */
+export interface Flat {
+  text: string
+  positions: { node: Text; offset: number }[]
+}
+
+export interface Span {
+  start: number
+  end: number
+}
+
+export function flatten(root: Node): Flat {
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
   let text = ''
-  const positions: { node: Text; offset: number }[] = []
+  const positions: Flat['positions'] = []
   let space = false
   for (let node = walker.nextNode() as Text | null; node; node = walker.nextNode() as Text | null) {
     for (let offset = 0; offset < node.data.length; offset++) {
@@ -22,24 +31,49 @@ export function findTextRange(root: Node, quote: string): Range | null {
       positions.push({ node, offset })
     }
   }
-  let start = text.indexOf(wanted)
+  return { text, positions }
+}
+
+/** 여러 번 나오면 near에 가장 가까운 것. 왜: 둘째 'memory'를 칠했는데 첫째가 칠해지면 안 된다. */
+function nearest(text: string, needle: string, near: number): number {
+  let best = -1
+  for (let at = text.indexOf(needle); at >= 0; at = text.indexOf(needle, at + 1)) {
+    if (best >= 0 && Math.abs(at - near) >= Math.abs(best - near)) break
+    best = at
+  }
+  return best
+}
+
+export function findSpan({ text }: Flat, quote: string, near = 0): Span | null {
+  const wanted = quote.replace(/\s+/g, ' ').trim()
+  if (!wanted) return null
+  let start = nearest(text, wanted, near)
   let length = wanted.length
   if (start < 0) {
     const loose = fold(wanted).replace(/[\s.]+$/, '')
     // 문장 전체를 따옴표로 감싸 보낸 경우도 있어 벗겨서 한 번 더.
     for (const needle of [loose, loose.replace(/^["'\s]+|["'\s.]+$/g, '')]) {
-      start = needle ? fold(text).indexOf(needle) : -1
+      start = needle ? nearest(fold(text), needle, near) : -1
       length = needle.length
       if (start >= 0) break
     }
   }
-  if (start < 0) return null
+  return start < 0 ? null : { start, end: start + length }
+}
+
+export function spanRange({ positions }: Flat, { start, end }: Span): Range {
   const first = positions[start]
-  const last = positions[start + length - 1]
+  const last = positions[end - 1]
   const range = document.createRange()
   range.setStart(first.node, first.offset)
   range.setEnd(last.node, last.offset + 1)
   return range
+}
+
+export function findTextRange(root: Node, quote: string, near = 0): Range | null {
+  const flat = flatten(root)
+  const span = findSpan(flat, quote, near)
+  return span && spanRange(flat, span)
 }
 
 interface HighlightRegistry {

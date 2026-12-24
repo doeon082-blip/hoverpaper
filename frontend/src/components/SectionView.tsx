@@ -12,6 +12,7 @@ import { compileTerms, stateKey, termKey } from '@/lib/highlight'
 import { HIGHLIGHT_COLORS } from '@/lib/labels'
 import { rehypeRefs } from '@/lib/rehypeRefs'
 import { rehypeTerms } from '@/lib/rehypeTerms'
+import type { TextMark } from '@/lib/textMarks'
 import { findTextRange, paintRanges } from '@/lib/textRange'
 import type { KnowState, Term } from '@/lib/types'
 
@@ -20,17 +21,12 @@ import { TermMark } from './TermMark'
 
 type Plugin = NonNullable<Options['rehypePlugins']>[number]
 
-export interface TextHighlight {
-  color: string
-  quote: string
-}
-
 interface Props {
   markdown: string
   terms: Term[]
   hidden: ReadonlySet<string>
   states: ReadonlyMap<string, KnowState>
-  highlights: TextHighlight[]
+  highlights: TextMark[]
   actions: TermActions
   touch: boolean
   analyzing: boolean
@@ -140,7 +136,7 @@ export const SectionView = memo(function SectionView(props: Props) {
     const cleanups = HIGHLIGHT_COLORS.map((color) => {
       const ranges = highlights
         .filter((h) => h.color === color)
-        .map((h) => findTextRange(root, h.quote))
+        .map((h) => findTextRange(root, h.quote, h.start))
         .filter((r): r is Range => r !== null)
       return paintRanges(`hp-${color}`, ranges)
     })
@@ -150,7 +146,7 @@ export const SectionView = memo(function SectionView(props: Props) {
   return (
     <div className="relative">
       {analyzing && <Analyzing />}
-      <div ref={container} className="hp-prose">
+      <div ref={container} className="hp-prose" data-prose>
         <Markdown
           remarkPlugins={[remarkGfm, remarkMath]}
           rehypePlugins={plugins}

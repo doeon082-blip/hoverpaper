@@ -13,9 +13,10 @@ import { useSettings } from '@/lib/settings'
 import { compileTerms, type Matcher } from '@/lib/highlight'
 import type { HighlightColor } from '@/lib/labels'
 import { errorMessage } from '@/lib/messages'
-import type { Annotation, KnowState, StrokePoint, Term } from '@/lib/types'
+import type { Annotation, KnowState, Rect, StrokePoint, Term } from '@/lib/types'
 import { db } from '@/sync/db'
 
+import { hitsRect, toPagePoint } from './coords'
 import { HighlightLayer, type TermSpot } from './HighlightLayer'
 import { InkLayer } from './InkLayer'
 import { selectionIn, termSpots, wordsUnder } from './textLayer'
@@ -28,7 +29,7 @@ export interface PdfActions {
   onHighlight: (page: number, quote: string, rects: number[][]) => void
   onNote: (page: number, x: number, y: number) => void
   onOpenNote: (annotation: Annotation) => void
-  onErase: (annotation: Annotation) => void
+  onErase: (...annotations: Annotation[]) => void
   onSpot: (term: Term) => void
 }
 
@@ -67,6 +68,8 @@ function PdfPage({
   width,
   matchers,
   repeats,
+  picked,
+  onPick,
   ...props
 }: Omit<Props, 'paperId' | 'terms' | 'hidden' | 'find'> & {
   document: PDFDocumentProxy
@@ -74,6 +77,9 @@ function PdfPage({
   width: number
   matchers: Matcher[]
   repeats: 'all' | 'faint' | 'none'
+  /** 눌러서 고른 형광펜. '지우기' 버튼을 그 위에 띄운다. */
+  picked: string[]
+  onPick: (ids: string[]) => void
 }) {
   const host = useRef<HTMLDivElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
@@ -151,12 +157,29 @@ function PdfPage({
     props.actions.onStroke(page, points, words)
   }
 
-  const select = () => {
-    if (props.tool !== 'highlight' || !host.current) return
-    const found = selectionIn(host.current)
-    if (!found) return
-    props.actions.onHighlight(page, found.quote, found.rects)
-    window.getSelection()?.removeAllRanges()
+  const marking = props.tool === 'read' || props.tool === 'highlight'
+  const targets = marking ? mine.filter((a) => picked.includes(a.id)) : []
+  const corner = (targets[0]?.geometry as Rect[] | undefined)?.[0]
+
+  const select = (event: React.PointerEvent) => {
+    if (!marking || !host.current) return
+    const found = props.tool === 'highlight' ? selectionIn(host.current) : null
+    if (found) {
+      props.actions.onHighlight(page, found.quote, found.rects)
+      window.getSelection()?.removeAllRanges()
+      return
+    }
+    // 끌지 않고 누른 것: 그 자리의 형광펜을 고른다. 밑줄 낱말·메모 버튼은 제 할 일이 있다.
+    if (window.getSelection()?.toString().trim()) return
+    if ((event.target as Element).closest('button')) return
+    const point = toPagePoint(event.clientX, event.clientY, host.current.getBoundingClientRect())
+    const hit = mine.filter(
+      (a) =>
+        a.kind === 'highlight' &&
+        Array.isArray(a.geometry) &&
+        (a.geometry as Rect[]).some((rect) => hitsRect(point, rect)),
+    )
+    onPick(hit.map((a) => a.id))
   }
 
   return (
@@ -170,12 +193,27 @@ function PdfPage({
       <canvas ref={canvas} style={{ width: size.width, height: size.height }} />
       <div ref={layer} className="textLayer" />
       <HighlightLayer
+        through={props.tool === 'highlight'}
         annotations={mine}
         spots={spots}
         states={props.states}
         onSpot={props.actions.onSpot}
         onNote={props.actions.onOpenNote}
       />
+      {corner && (
+        <button
+          type="button"
+          data-erase
+          className="absolute z-20 min-h-11 -translate-y-full rounded-full border bg-popover px-4 text-sm font-medium shadow-md"
+          style={{ left: `${corner[0] * 100}%`, top: `${corner[1] * 100}%` }}
+          onClick={() => {
+            props.actions.onErase(...targets)
+            onPick([])
+          }}
+        >
+          지우기
+        </button>
+      )}
       <InkLayer
         width={size.width}
         height={size.height}
@@ -194,12 +232,23 @@ export default function PdfView({ paperId, terms, hidden, find, ...props }: Prop
   const [pdf, setPdf] = useState<PDFDocumentProxy | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [attempt, setAttempt] = useState(0)
+  const [picked, setPicked] = useState<string[]>([])
   const [width, setWidth] = useState(0)
   const host = useRef<HTMLDivElement>(null)
   const matchers = useMemo(() => compileTerms(terms, hidden), [terms, hidden])
   const { allUnderlines } = useSettings()
   // 반복 낱말: 마우스는 올리면 보이게, 터치는 잘못 누르지 않게 뺀다.
   const repeats = allUnderlines ? 'all' : isTouchFirst() ? 'none' : 'faint'
+
+  // '지우기' 버튼은 다른 곳을 누르면 닫는다.
+  useEffect(() => {
+    if (picked.length === 0) return
+    const outside = (event: Event) => {
+      if (!(event.target as Element).closest?.('[data-erase]')) setPicked([])
+    }
+    document.addEventListener('pointerdown', outside)
+    return () => document.removeEventListener('pointerdown', outside)
+  }, [picked])
 
   useEffect(() => {
     let cancelled = false
@@ -286,6 +335,8 @@ export default function PdfView({ paperId, terms, hidden, find, ...props }: Prop
             width={width}
             matchers={matchers}
             repeats={repeats}
+            picked={picked}
+            onPick={setPicked}
             {...props}
           />
         ))}

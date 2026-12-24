@@ -25,12 +25,15 @@ export function HighlightLayer({
   states,
   onSpot,
   onNote,
+  through = false,
 }: {
   annotations: Annotation[]
   spots: TermSpot[]
   states: ReadonlyMap<string, KnowState>
   onSpot: (term: Term) => void
   onNote: (annotation: Annotation) => void
+  /** 형광펜 도구일 때: 밑줄 낱말 위에서도 끌어 고를 수 있게 누름을 통과시킨다. */
+  through?: boolean
 }) {
   return (
     <div className="pointer-events-none absolute inset-0 z-[5]">
@@ -56,7 +59,7 @@ export function HighlightLayer({
           type="button"
           aria-label={`${spot.term.term} 설명 열기`}
           tabIndex={spot.repeat ? -1 : 0}
-          className={`pointer-events-auto absolute hp-spot ${
+          className={`${through ? 'pointer-events-none' : 'pointer-events-auto'} absolute hp-spot ${
             spot.term.kind === 'english' ? 'hp-english' : 'hp-technical'
           }${states.get(stateKey(spot.term)) === 'fuzzy' ? ' hp-spot-fuzzy' : ''}${
             spot.repeat ? ' hp-spot-repeat' : ''

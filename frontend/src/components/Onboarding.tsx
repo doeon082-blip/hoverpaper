@@ -12,7 +12,7 @@ export function Onboarding() {
       <ol className="list-inside list-decimal space-y-1">
         <li>분석을 누르면 어려운 말에 밑줄</li>
         <li>밑줄을 누르면 뜻, 알아·헷갈려·몰라 고르기</li>
-        <li>글을 끌어 고르면 형광펜</li>
+        <li>글을 끌어 고르면 형광펜, 칠한 곳을 누르면 지우기</li>
       </ol>
       <Button size="sm" className="mt-2" onClick={() => updateSettings({ onboarded: true })}>
         알겠어요

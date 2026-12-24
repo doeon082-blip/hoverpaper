@@ -11,7 +11,7 @@ import { MyMarks } from '@/components/MyMarks'
 import { Onboarding } from '@/components/Onboarding'
 import { ReaderToolbar } from '@/components/ReaderToolbar'
 import { ReferenceDialog } from '@/components/ReferenceDialog'
-import { SectionView, type TextHighlight } from '@/components/SectionView'
+import { SectionView } from '@/components/SectionView'
 import { SelectionBar } from '@/components/SelectionBar'
 import { SpeakButton } from '@/components/SpeakButton'
 import { ComprehensionCheck, ReadinessBox, RecallNotes } from '@/components/StudyAids'
@@ -42,9 +42,11 @@ import { canUsePhoneModel, DEMO, isTouchFirst } from '@/lib/platform'
 import { updateSettings, useSettings } from '@/lib/settings'
 import { speakable, stopSpeaking } from '@/lib/speak'
 import { head } from '@/lib/text'
+import { marksAt, marksIn, planHighlight, type TextMark } from '@/lib/textMarks'
 import { findTextRange, fold, paintRanges } from '@/lib/textRange'
-import type { Annotation, KnowState, NoteGeometry, Paper, SyncRow, Term } from '@/lib/types'
+import type { Annotation, KnowState, NoteGeometry, Paper, Rect, SyncRow, Term } from '@/lib/types'
 import { useLive } from '@/lib/useLive'
+import { planPdfHighlight } from '@/pdf/marks'
 import type { PdfActions, PdfTarget } from '@/pdf/PdfView'
 import type { Tool } from '@/pdf/tools'
 import { termsFromWords } from '@/pdf/words'
@@ -187,7 +189,12 @@ function Reader({ paper }: { paper: Paper }) {
   const [sheet, setSheet] = useState<'card' | 'toc' | 'terms' | null>(null)
   const [note, setNote] = useState<NoteDraft | null>(null)
   const [find, setFind] = useState<PdfTarget | null>(null)
-  const [spot, setSpot] = useState<{ quote: string; section: number; at: number } | null>(null)
+  const [spot, setSpot] = useState<{
+    quote: string
+    section: number
+    at: number
+    start?: number
+  } | null>(null)
   const jumped = useRef(0)
   const article = useRef<HTMLElement>(null)
   const [reference, setReference] = useState<number | null>(null)
@@ -230,24 +237,29 @@ function Reader({ paper }: { paper: Paper }) {
   const textTerms = useMemo(() => sectionTerms.filter(shownKind), [sectionTerms, shownKind])
   const pdfTerms = useMemo(() => allTerms.filter(shownKind), [allTerms, shownKind])
 
-  const highlights = useMemo<TextHighlight[]>(
+  const highlights = useMemo<TextMark[]>(
     () =>
       annotations
         .filter((a) => {
           const where = a.geometry as { view?: string; section?: number }
           return a.kind === 'highlight' && where.view === 'text' && where.section === idx
         })
-        .map((a) => ({ color: a.color ?? 'yellow', quote: a.quote ?? '' })),
+        .map((a) => ({
+          id: a.id,
+          color: a.color ?? 'yellow',
+          quote: a.quote ?? '',
+          start: (a.geometry as { start?: number }).start,
+        })),
     [annotations, idx],
   )
 
   /** 본문의 그 문장으로 가서 잠깐 칠해 보여 준다. */
   const showQuote = useCallback(
-    (at: number, quote: string) => {
+    (at: number, quote: string, start?: number) => {
       setSheet(null)
       setView('text')
       if (at !== idx) go(at)
-      setSpot({ quote, section: at, at: Date.now() })
+      setSpot({ quote, section: at, at: Date.now(), start })
     },
     [idx, go],
   )
@@ -263,7 +275,8 @@ function Reader({ paper }: { paper: Paper }) {
         const root = article.current
         if (!root) return
         const range =
-          findTextRange(root, spot.quote) ?? findTextRange(root, plainPart(spot.quote))
+          findTextRange(root, spot.quote, spot.start) ??
+          findTextRange(root, plainPart(spot.quote))
         if (!range) {
           toast('그 문장을 본문에서 못 찾았어요. 원본 PDF에서 확인해 주세요.')
           return
@@ -285,7 +298,7 @@ function Reader({ paper }: { paper: Paper }) {
 
   const openMark = (mark: Mark) => {
     if (mark.at.view === 'text') {
-      showQuote(mark.at.section, mark.text)
+      showQuote(mark.at.section, mark.text, mark.at.start)
       return
     }
     setSheet(null)
@@ -318,16 +331,22 @@ function Reader({ paper }: { paper: Paper }) {
     return () => clearTimeout(timer)
   })
 
-  const erase = (row: Annotation) => {
-    void write('annotations', row, { deleted: true }).then((change) => {
-      if (!change.after) return // 이미 지운 것
-      history.push([change])
-      toast('지웠어요', {
-        duration: 5000,
-        action: { label: '되돌리기', onClick: () => void undo(change) },
-      })
+  const remove = async (rows: Annotation[]): Promise<Change[]> => {
+    const changes: Change[] = []
+    for (const row of rows) changes.push(await write('annotations', row, { deleted: true }))
+    return changes.filter((change) => change.after) // 이미 지운 것은 뺀다
+  }
+
+  const eraseRows = async (rows: Annotation[]) => {
+    const changes = await remove(rows)
+    if (changes.length === 0) return
+    history.push(changes)
+    toast('지웠어요', {
+      duration: 5000,
+      action: { label: '되돌리기', onClick: () => void Promise.all(changes.map((c) => undo(c))) },
     })
   }
+  const erase = (...rows: Annotation[]) => void eraseRows(rows)
 
   const actions = useMemo<TermActions>(
     () => ({
@@ -397,22 +416,61 @@ function Reader({ paper }: { paper: Paper }) {
   const add = async (values: Record<string, unknown>): Promise<Change> =>
     write('annotations', { paper_id: paper.id, source: 'app', ...values })
 
+  const prose = useCallback(
+    () => article.current?.querySelector<HTMLElement>('[data-prose]') ?? null,
+    [],
+  )
+  const textMarks = useMemo(
+    () => ({
+      inRange: (range: Range) => {
+        const root = prose()
+        return root ? marksIn(root, highlights, range) : []
+      },
+      atPoint: (x: number, y: number) => {
+        const root = prose()
+        return root ? marksAt(root, highlights, x, y) : null
+      },
+    }),
+    [highlights, prose],
+  )
+  const rowsOf = (ids: string[]) => annotations.filter((a) => ids.includes(a.id))
+
   const markSelection = async (picked: HighlightColor = color) => {
     setColor(picked)
-    const quote = head(window.getSelection()?.toString().trim() ?? '', 5000)
-    if (!quote) {
+    const selection = window.getSelection()
+    const root = prose()
+    const plan =
+      root && selection && selection.rangeCount > 0 && !selection.isCollapsed
+        ? planHighlight(root, highlights, selection.getRangeAt(0), picked)
+        : ({ kind: 'outside' } as const)
+    if (plan.kind === 'outside') {
       toast('본문에서 칠할 글을 먼저 골라 주세요.')
       return
     }
-    const change = await add({
+    selection?.removeAllRanges()
+    if (plan.kind === 'same') {
+      toast("이미 칠한 곳이에요. 누르면 '지우기'가 나와요.")
+      return
+    }
+    // 겹치던 것은 지우고 하나로. '취소' 한 번에 함께 돌아온다.
+    const removed = await remove(rowsOf(plan.remove))
+    const added = await add({
       page: idx,
       kind: 'highlight',
       color: picked,
-      quote,
-      geometry: { view: 'text', section: idx },
+      quote: plan.quote,
+      geometry: { view: 'text', section: idx, start: plan.start },
     })
-    history.push([change])
-    window.getSelection()?.removeAllRanges()
+    history.push([...removed, added])
+  }
+
+  const recolor = async (ids: string[], picked: HighlightColor) => {
+    setColor(picked)
+    const changes: Change[] = []
+    for (const row of rowsOf(ids)) {
+      if (row.color !== picked) changes.push(await write('annotations', { ...row, color: picked }))
+    }
+    history.push(changes)
   }
 
   const pdfActions: PdfActions = {
@@ -444,7 +502,23 @@ function Reader({ paper }: { paper: Paper }) {
       })()
     },
     onHighlight: (page, quote, geometry) => {
-      void add({ page, kind: 'highlight', color, quote, geometry }).then((c) => history.push([c]))
+      void (async () => {
+        const here = annotations.filter((a) => a.page === page && Array.isArray(a.geometry))
+        const plan = planPdfHighlight(here, quote, geometry as Rect[], color)
+        if (plan.kind === 'same') {
+          toast("이미 칠한 곳이에요. 누르면 '지우기'가 나와요.")
+          return
+        }
+        const removed = await remove(plan.remove)
+        const added = await add({
+          page,
+          kind: 'highlight',
+          color,
+          quote: plan.quote,
+          geometry: plan.rects,
+        })
+        history.push([...removed, added])
+      })()
     },
     onNote: (page, x, y) => setNote({ page, x, y, text: '' }),
     onOpenNote: (row) => {
@@ -574,6 +648,9 @@ function Reader({ paper }: { paper: Paper }) {
                   root={article}
                   touch={touch}
                   onPick={(c) => void markSelection(c)}
+                  marks={textMarks}
+                  onRecolor={(ids, c) => void recolor(ids, c)}
+                  onErase={(ids) => void eraseRows(rowsOf(ids))}
                   onDefine={definable ? (word, paragraph) => void define(word, paragraph) : undefined}
                 />
                 {analysis?.question && (
