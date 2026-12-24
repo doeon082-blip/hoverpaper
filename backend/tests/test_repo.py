@@ -4,6 +4,7 @@ import re
 from pathlib import Path
 
 from app.ingest.types import ParsedDocument, ParsedSection
+from app.repo.base import Repository
 from app.repo.sqlite_repo import SqliteRepository, migrate
 
 MIGRATIONS = Path(__file__).resolve().parents[1] / "migrations"
@@ -20,7 +21,7 @@ def _document(title: str = "A Paper") -> ParsedDocument:
     )
 
 
-def _save(repo: SqliteRepository, user_id: str, *, private: bool) -> str:
+def _save(repo: Repository, user_id: str, *, private: bool) -> str:
     kind = "pdf" if private else "arxiv"
     paper = repo.upsert_paper(
         user_id,
@@ -34,7 +35,7 @@ def _save(repo: SqliteRepository, user_id: str, *, private: bool) -> str:
     return paper.id
 
 
-def test_private_papers_are_isolated(repo: SqliteRepository) -> None:
+def test_private_papers_are_isolated(repo: Repository) -> None:
     mine = _save(repo, "me", private=True)
     assert repo.get_paper("you", mine) is None
     assert repo.list_papers("you") == []
@@ -43,14 +44,14 @@ def test_private_papers_are_isolated(repo: SqliteRepository) -> None:
     assert _save(repo, "you", private=True) != mine
 
 
-def test_public_paper_is_shared_but_lists_are_not(repo: SqliteRepository) -> None:
+def test_public_paper_is_shared_but_lists_are_not(repo: Repository) -> None:
     paper_id = _save(repo, "me", private=False)
     assert repo.get_paper("you", paper_id) is None  # 아직 내 목록에 안 넣음
     assert _save(repo, "you", private=False) == paper_id
     assert repo.get_paper("you", paper_id) is not None
 
 
-def test_user_rows_are_isolated(repo: SqliteRepository) -> None:
+def test_user_rows_are_isolated(repo: Repository) -> None:
     row = {
         "id": "s1",
         "term": "attention",
@@ -70,6 +71,14 @@ def test_user_rows_are_isolated(repo: SqliteRepository) -> None:
     assert len(rows) == 1 and seq > 0
     assert repo.incr_usage("me", "2026-12-23") == 1
     assert repo.get_usage("you", "2026-12-23") == 0
+
+
+def test_list_condition_picks_any_of_the_values(repo: Repository) -> None:
+    for alias in ("a,b", 'c "d"', " e", "(f)"):
+        repo.add_alias(alias, "x")
+    found = repo.select("term_aliases", {"alias": ["a,b", 'c "d"', " e", "(f)", "none"]})
+    assert sorted(r["alias"] for r in found) == [" e", "(f)", "a,b", 'c "d"']
+    assert repo.select("term_aliases", {"alias": []}) == []
 
 
 def test_migrate_twice_is_the_same(tmp_path: Path) -> None:

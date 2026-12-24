@@ -14,7 +14,7 @@ from app.auth.local import LOCAL_USER_ID
 from app.ingest.arxiv_html import parse_arxiv_html
 from app.ingest.types import ParsedDocument, ParsedSection
 from app.models import StudyCard
-from app.repo.sqlite_repo import SqliteRepository
+from app.repo.base import Repository
 from app.services.readiness import score
 from app.services.references import MATCH_URL, guess_title
 from app.services.study import gloss, mix, next_due
@@ -30,7 +30,7 @@ REFERENCES = [
 ]
 
 
-def _paper(repo: SqliteRepository, key: str, title: str, *, refs: list[str] | None = None) -> str:
+def _paper(repo: Repository, key: str, title: str, *, refs: list[str] | None = None) -> str:
     document = ParsedDocument(
         title=title,
         authors=[],
@@ -77,7 +77,7 @@ def test_same_log_gives_same_date_and_intervals_grow() -> None:
     assert forgot and forgot - datetime(2026, 2, 1, 12, tzinfo=UTC) < timedelta(days=1)
 
 
-def test_due_cards_and_review(client: TestClient, repo: SqliteRepository) -> None:
+def test_due_cards_and_review(client: TestClient, repo: Repository) -> None:
     paper = _paper(repo, "a", "Alpha")
     _analyze(client, paper)
     assert not [c for c in client.get("/study/due").json() if c["kind"] != "phrase"]
@@ -99,9 +99,7 @@ def test_due_cards_and_review(client: TestClient, repo: SqliteRepository) -> Non
     assert client.post("/study/review", json={**body, "grade": "wrong"}).status_code == 422
 
 
-def test_card_title_and_link_point_to_the_same_paper(
-    client: TestClient, repo: SqliteRepository
-) -> None:
+def test_card_title_and_link_point_to_the_same_paper(client: TestClient, repo: Repository) -> None:
     titles = {_paper(repo, "a", "Zeta"): "Zeta", _paper(repo, "b", "Alpha"): "Alpha"}
     for paper in titles:
         _analyze(client, paper)
@@ -122,9 +120,7 @@ def test_card_title_and_link_point_to_the_same_paper(
     assert card("we show that")["paper_id"] is None
 
 
-def test_wrong_answer_comes_back_with_first_answer(
-    client: TestClient, repo: SqliteRepository
-) -> None:
+def test_wrong_answer_comes_back_with_first_answer(client: TestClient, repo: Repository) -> None:
     paper = _paper(repo, "a", "Alpha")
     question = _analyze(client, paper)["question"]
     key = f"q:{paper}:0"
@@ -145,9 +141,7 @@ def test_mixed_queue_never_runs_four_from_one_paper() -> None:
     assert all(len(set(order[i : i + 4])) > 1 for i in range(len(order) - 3))
 
 
-def test_quiz_wrong_choices_never_match_the_answer(
-    client: TestClient, repo: SqliteRepository
-) -> None:
+def test_quiz_wrong_choices_never_match_the_answer(client: TestClient, repo: Repository) -> None:
     _analyze(client, _paper(repo, "a", "Alpha"))
     items = client.get("/study/quiz").json()
     assert items
@@ -172,7 +166,7 @@ def test_quiz_choice_drops_the_name_label(short_def: str, shown: str) -> None:
     assert gloss(short_def) == shown
 
 
-def test_term_from_another_paper_is_announced(client: TestClient, repo: SqliteRepository) -> None:
+def test_term_from_another_paper_is_announced(client: TestClient, repo: Repository) -> None:
     first = _paper(repo, "a", "Alpha")
     second = _paper(repo, "b", "Beta")
     assert _analyze(client, first)["recall"] == []
@@ -193,9 +187,7 @@ def test_readiness_score() -> None:
     assert score([], {}).percent == 0
 
 
-def test_readiness_asks_the_model_once(
-    app: FastAPI, client: TestClient, repo: SqliteRepository
-) -> None:
+def test_readiness_asks_the_model_once(app: FastAPI, client: TestClient, repo: Repository) -> None:
     paper = _paper(repo, "a", "Alpha")
     _state(client, "quantization", "known")
     first = client.get(f"/papers/{paper}/readiness").json()
@@ -205,7 +197,7 @@ def test_readiness_asks_the_model_once(
     assert app.state.llm.calls == 1
 
 
-def test_stats(client: TestClient, repo: SqliteRepository) -> None:
+def test_stats(client: TestClient, repo: Repository) -> None:
     empty = client.get("/study/stats").json()
     assert empty == {
         "question_accuracy": None,
@@ -242,7 +234,7 @@ def _note(client: TestClient, paper_id: str, row_id: str, quote: str, stamp: int
     assert client.post("/sync/push", json=body).json()["applied"] == 1
 
 
-def test_search_across_papers_and_skips_deleted(client: TestClient, repo: SqliteRepository) -> None:
+def test_search_across_papers_and_skips_deleted(client: TestClient, repo: Repository) -> None:
     papers = [_paper(repo, key, key) for key in ("a", "b", "c")]
     for i, paper in enumerate(papers):
         _note(client, paper, f"h{i}", f"the zebrafish result {i}", 1000 + i)
@@ -273,7 +265,7 @@ def test_citation_numbers_in_the_arxiv_fixture_point_at_their_entries() -> None:
 
 
 def test_vocabulary_carries_examples_and_the_sentence_from_the_paper(
-    client: TestClient, repo: SqliteRepository
+    client: TestClient, repo: Repository
 ) -> None:
     paper = _paper(repo, "a", "Alpha")
     client.post(f"/papers/{paper}/sections/0/analyze", json={"level": "normal"})
@@ -290,7 +282,7 @@ def test_title_is_picked_from_a_reference_line() -> None:
 
 
 @respx.mock
-def test_reference_text_then_summary(client: TestClient, repo: SqliteRepository) -> None:
+def test_reference_text_then_summary(client: TestClient, repo: Repository) -> None:
     paper = _paper(repo, "a", "Alpha")
     route = respx.get(MATCH_URL)
     plain = client.get(f"/papers/{paper}/references/1").json()
@@ -323,7 +315,7 @@ def test_study_lists_start_empty(client: TestClient, path: str) -> None:
 ANSWER = "모든 파라미터의 정밀도를 낮춰서 모델을 작게 만든다는 이야기예요."
 
 
-def test_explain_feedback_quotes_the_section(client: TestClient, repo: SqliteRepository) -> None:
+def test_explain_feedback_quotes_the_section(client: TestClient, repo: Repository) -> None:
     paper = _paper(repo, "a", "Alpha")
     path = f"/papers/{paper}/sections/0/explain"
     result = client.post(path, json={"answer": ANSWER}).json()
@@ -340,7 +332,7 @@ def test_explain_feedback_quotes_the_section(client: TestClient, repo: SqliteRep
 
 
 def test_explain_flags_feedback_without_real_evidence(
-    app: FastAPI, client: TestClient, repo: SqliteRepository
+    app: FastAPI, client: TestClient, repo: Repository
 ) -> None:
     class Inventive:
         name, model = "fake", "inventive"

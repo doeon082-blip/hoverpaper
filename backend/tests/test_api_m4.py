@@ -10,6 +10,7 @@ from fastapi.testclient import TestClient
 
 from app.config import Settings
 from app.main import create_app
+from app.repo.base import Repository
 from app.repo.sqlite_repo import SqliteRepository
 from app.services.backup import backup_if_needed
 from tests.pdf_factory import paper_pdf
@@ -65,9 +66,7 @@ def test_export_formats(client: TestClient) -> None:
     assert "token" not in data and "devices" not in data
 
 
-def test_anki_cards_keep_signs_that_look_like_tags(
-    client: TestClient, repo: SqliteRepository
-) -> None:
+def test_anki_cards_keep_signs_that_look_like_tags(client: TestClient, repo: Repository) -> None:
     """Anki는 이 파일을 HTML로 읽는다. 'x<y'가 태그로 사라지면 안 된다."""
     paper_id = _seed(client)
     record = repo.paper_analyses(paper_id)[0]
@@ -98,7 +97,8 @@ def test_json_import_into_empty_db_is_identical(
     other.close()
 
 
-def test_backup_keeps_14(repo: SqliteRepository, tmp_path: Path) -> None:
+def test_backup_keeps_14(sqlite_repo: SqliteRepository, tmp_path: Path) -> None:
+    repo = sqlite_repo
     repo.set_setting("k", "v")
     folder = tmp_path / "backups"
     first = date(2026, 1, 1)

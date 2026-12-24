@@ -10,6 +10,7 @@ from fastapi.testclient import TestClient
 
 from app.auth import local
 from app.deps import get_user_id
+from app.repo.base import Repository
 from app.repo.sqlite_repo import SqliteRepository
 from app.serve import listen_addresses, listen_host, watch
 
@@ -19,7 +20,7 @@ LAN_URL = "http://192.168.0.10:8000"
 
 
 @pytest.fixture
-def lan(app: FastAPI, make_client: Clients, repo: SqliteRepository) -> TestClient:
+def lan(app: FastAPI, make_client: Clients, repo: Repository) -> TestClient:
     local.set_remote_access(repo, True)
 
     # 로그인이 필요한 임시 라우트: 어떤 라우트든 같은 get_user_id를 쓴다.
@@ -30,7 +31,7 @@ def lan(app: FastAPI, make_client: Clients, repo: SqliteRepository) -> TestClien
     return make_client(LAN, LAN_URL)
 
 
-def _pair(repo: SqliteRepository, client: TestClient, name: str = "아이패드") -> str:
+def _pair(repo: Repository, client: TestClient, name: str = "아이패드") -> str:
     code, _ = local.create_pairing_code(repo)
     response = client.post("/pair", json={"code": code, "name": name})
     assert response.status_code == 200, response.text
@@ -51,7 +52,7 @@ def test_1_no_token_from_network_is_401(lan: TestClient) -> None:
 
 
 def test_2_revoked_device_token_is_401(
-    lan: TestClient, client: TestClient, repo: SqliteRepository
+    lan: TestClient, client: TestClient, repo: Repository
 ) -> None:
     token = _pair(repo, lan)
     assert lan.get("/probe", headers=_bearer(token)).status_code == 200
@@ -60,7 +61,7 @@ def test_2_revoked_device_token_is_401(
     assert lan.get("/probe", headers=_bearer(token)).status_code == 401
 
 
-def test_3_expired_and_used_codes_are_rejected(lan: TestClient, repo: SqliteRepository) -> None:
+def test_3_expired_and_used_codes_are_rejected(lan: TestClient, repo: Repository) -> None:
     code, _ = local.create_pairing_code(repo)
     assert lan.post("/pair", json={"code": code}).status_code == 200
     assert lan.post("/pair", json={"code": code}).status_code == 403
@@ -71,9 +72,7 @@ def test_3_expired_and_used_codes_are_rejected(lan: TestClient, repo: SqliteRepo
     assert lan.post("/pair", json={"code": old}).status_code == 403
 
 
-def test_4_five_wrong_codes_lock_even_the_right_one(
-    lan: TestClient, repo: SqliteRepository
-) -> None:
+def test_4_five_wrong_codes_lock_even_the_right_one(lan: TestClient, repo: Repository) -> None:
     code, _ = local.create_pairing_code(repo)
     wrong = f"{(int(code) + 1) % 1_000_000:06d}"
     for _ in range(5):
@@ -84,9 +83,7 @@ def test_4_five_wrong_codes_lock_even_the_right_one(
 
 
 @pytest.mark.parametrize("host", ["8.8.8.8", "203.0.113.7", "2001:4860:4860::8888"])
-def test_5_public_address_is_rejected(
-    make_client: Clients, repo: SqliteRepository, host: str
-) -> None:
+def test_5_public_address_is_rejected(make_client: Clients, repo: Repository, host: str) -> None:
     local.set_remote_access(repo, True)
     response = make_client(host, LAN_URL).get("/health")
     assert response.status_code == 403
@@ -98,9 +95,7 @@ def test_private_and_tailscale_addresses_are_private(host: str) -> None:
     assert local.is_private(host)
 
 
-def test_6_remote_access_off_means_loopback_only(
-    make_client: Clients, repo: SqliteRepository
-) -> None:
+def test_6_remote_access_off_means_loopback_only(make_client: Clients, repo: Repository) -> None:
     response = make_client(LAN, LAN_URL).get("/health")
     assert response.status_code == 403
     assert response.json()["detail"]["code"] == "REMOTE_OFF"
@@ -135,7 +130,7 @@ def test_server_reopens_when_addresses_change() -> None:
 
 
 def test_tailscale_serve_requests_are_not_treated_as_this_computer(
-    make_client: Clients, repo: SqliteRepository
+    make_client: Clients, repo: Repository
 ) -> None:
     local.set_remote_access(repo, True)
     # tailscale serve는 루프백에서 오지만 원래 Host 이름과 X-Forwarded-For를 붙인다.
@@ -156,12 +151,18 @@ def test_pairing_answer_has_qr_with_tailscale_first(
     assert host.post("/devices/pairing-code").json()["qr"] == ""
 
 
-def test_7_database_keeps_only_hashes(lan: TestClient, repo: SqliteRepository) -> None:
+def test_7_database_keeps_only_hashes(lan: TestClient, repo: Repository) -> None:
     code, _ = local.create_pairing_code(repo)
     token = lan.post("/pair", json={"code": code}).json()["token"]
-    dump = "\n".join(repo.connection.iterdump())
+    # 저장소에 든 것을 통째로 글자로 뽑는다.
+    if isinstance(repo, SqliteRepository):
+        dump = "\n".join(repo.connection.iterdump())
+        quoted = f"'{code}'"
+    else:
+        dump = repo._client.dump()
+        quoted = f'"{code}"'
     assert token not in dump
-    assert f"'{code}'" not in dump
+    assert quoted not in dump
     assert local.hash_token(token) in dump
 
 
@@ -175,7 +176,7 @@ def test_7_database_keeps_only_hashes(lan: TestClient, repo: SqliteRepository) -
     ],
 )
 def test_device_management_is_local_only(
-    lan: TestClient, repo: SqliteRepository, method: str, path: str
+    lan: TestClient, repo: Repository, method: str, path: str
 ) -> None:
     token = _pair(repo, lan)
     response = lan.request(method, path, headers=_bearer(token))

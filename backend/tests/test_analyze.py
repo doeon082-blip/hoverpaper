@@ -20,7 +20,7 @@ from app.llm.gemini_provider import GeminiProvider
 from app.llm.ollama_provider import OllamaProvider
 from app.llm.prompts import load_prompt
 from app.main import create_app
-from app.repo.sqlite_repo import SqliteRepository
+from app.repo.base import Repository
 from app.services.analyze import cache_key, split_chunks
 from app.services.evidence import evidence_ok
 
@@ -31,7 +31,7 @@ SECTION = (
 )
 
 
-def _paper(repo: SqliteRepository, user_id: str = LOCAL_USER_ID) -> str:
+def _paper(repo: Repository, user_id: str = LOCAL_USER_ID) -> str:
     document = ParsedDocument(
         title="Widgets",
         authors=[],
@@ -66,7 +66,7 @@ class ScriptedLLM(FakeProvider):
         return answer
 
 
-def _client(settings: Settings, repo: SqliteRepository, tmp_path: Path, llm: Any) -> TestClient:
+def _client(settings: Settings, repo: Repository, tmp_path: Path, llm: Any) -> TestClient:
     app: FastAPI = create_app(settings, repo, llm=llm, report_log=tmp_path / "reported.jsonl")
     return TestClient(app, base_url="http://127.0.0.1:8000", client=("127.0.0.1", 50000))
 
@@ -75,9 +75,7 @@ def _analyze(client: TestClient, paper_id: str, idx: int = 0, **body: Any) -> An
     return client.post(f"/papers/{paper_id}/sections/{idx}/analyze", json=body)
 
 
-def test_cache_hit_calls_model_once(
-    settings: Settings, repo: SqliteRepository, tmp_path: Path
-) -> None:
+def test_cache_hit_calls_model_once(settings: Settings, repo: Repository, tmp_path: Path) -> None:
     llm = ScriptedLLM()
     client, paper_id = _client(settings, repo, tmp_path, llm), _paper(repo)
     first = _analyze(client, paper_id).json()
@@ -92,7 +90,7 @@ def test_cache_hit_calls_model_once(
 
 
 def test_level_change_and_force_miss_the_cache(
-    settings: Settings, repo: SqliteRepository, tmp_path: Path
+    settings: Settings, repo: Repository, tmp_path: Path
 ) -> None:
     llm = ScriptedLLM()
     client, paper_id = _client(settings, repo, tmp_path, llm), _paper(repo)
@@ -105,7 +103,7 @@ def test_level_change_and_force_miss_the_cache(
 
 
 def test_prompt_keeps_section_text_as_is(
-    settings: Settings, repo: SqliteRepository, tmp_path: Path
+    settings: Settings, repo: Repository, tmp_path: Path
 ) -> None:
     llm = ScriptedLLM()
     _analyze(_client(settings, repo, tmp_path, llm), _paper(repo))
@@ -118,9 +116,7 @@ def _answer(evidence: str, term: str = "adapter") -> dict[str, Any]:
     return {"terms": [item], "phrases": [], "question": None}
 
 
-def test_invented_evidence_is_marked(
-    settings: Settings, repo: SqliteRepository, tmp_path: Path
-) -> None:
+def test_invented_evidence_is_marked(settings: Settings, repo: Repository, tmp_path: Path) -> None:
     llm = ScriptedLLM(_answer("This sentence is not in the paper at all."))
     body = _analyze(_client(settings, repo, tmp_path, llm), _paper(repo)).json()
     assert body["terms"][0]["evidence_ok"] is False
@@ -128,9 +124,7 @@ def test_invented_evidence_is_marked(
     assert not evidence_ok("", SECTION)
 
 
-def test_broken_json_retries_once(
-    settings: Settings, repo: SqliteRepository, tmp_path: Path
-) -> None:
+def test_broken_json_retries_once(settings: Settings, repo: Repository, tmp_path: Path) -> None:
     llm = ScriptedLLM(LLMBadOutput("broken"))
     client, paper_id = _client(settings, repo, tmp_path, llm), _paper(repo)
     assert _analyze(client, paper_id).status_code == 200
@@ -144,7 +138,7 @@ def test_broken_json_retries_once(
     assert repo.llm_call_count() == 4
 
 
-def test_daily_limit(settings: Settings, repo: SqliteRepository, tmp_path: Path) -> None:
+def test_daily_limit(settings: Settings, repo: Repository, tmp_path: Path) -> None:
     limited = settings.model_copy(update={"daily_llm_limit": 1})
     client, paper_id = _client(limited, repo, tmp_path, ScriptedLLM()), _paper(repo)
     assert _analyze(client, paper_id).status_code == 200
@@ -155,7 +149,7 @@ def test_daily_limit(settings: Settings, repo: SqliteRepository, tmp_path: Path)
 
 
 @respx.mock
-def test_ollama_off_is_503(settings: Settings, repo: SqliteRepository, tmp_path: Path) -> None:
+def test_ollama_off_is_503(settings: Settings, repo: Repository, tmp_path: Path) -> None:
     respx.route(host="localhost").mock(side_effect=httpx.ConnectError("off"))
     llm = OllamaProvider("http://localhost:11434", "gemma4:26b")
     client, paper_id = _client(settings, repo, tmp_path, llm), _paper(repo)
@@ -202,9 +196,7 @@ async def test_gemini_uses_schema(monkeypatch: pytest.MonkeyPatch) -> None:
         await GeminiProvider("", "gemini-test").analyze("p", {})
 
 
-def test_report_drops_cache_and_logs(
-    settings: Settings, repo: SqliteRepository, tmp_path: Path
-) -> None:
+def test_report_drops_cache_and_logs(settings: Settings, repo: Repository, tmp_path: Path) -> None:
     llm = ScriptedLLM()
     client, paper_id = _client(settings, repo, tmp_path, llm), _paper(repo)
     term = _analyze(client, paper_id).json()["terms"][0]["term"]
@@ -217,9 +209,7 @@ def test_report_drops_cache_and_logs(
     assert client.post("/reports", json={**body, "term": "없는 용어"}).status_code == 404
 
 
-def test_unknown_paper_or_section(
-    settings: Settings, repo: SqliteRepository, tmp_path: Path
-) -> None:
+def test_unknown_paper_or_section(settings: Settings, repo: Repository, tmp_path: Path) -> None:
     client = _client(settings, repo, tmp_path, ScriptedLLM())
     other = _paper(repo, "someone-else")
     assert _analyze(client, other).status_code == 404
@@ -253,7 +243,7 @@ async def test_ollama_connection_is_retried_once() -> None:
 
 
 def test_cached_analysis_never_calls_the_model(
-    settings: Settings, repo: SqliteRepository, tmp_path: Path
+    settings: Settings, repo: Repository, tmp_path: Path
 ) -> None:
     llm = FakeProvider()
     client = _client(settings, repo, tmp_path, llm)
@@ -270,7 +260,7 @@ def test_cached_analysis_never_calls_the_model(
 
 
 def test_abbreviation_shares_the_full_name_state(
-    settings: Settings, repo: SqliteRepository, tmp_path: Path
+    settings: Settings, repo: Repository, tmp_path: Path
 ) -> None:
     """괄호로 약어를 알려 준 뒤 약어만 나오면, 상태를 찾는 이름(key)은 원어다."""
     llm = ScriptedLLM(
@@ -286,7 +276,7 @@ def test_abbreviation_shares_the_full_name_state(
 
 
 def test_abbreviation_card_keeps_its_meaning(
-    settings: Settings, repo: SqliteRepository, tmp_path: Path
+    settings: Settings, repo: Repository, tmp_path: Path
 ) -> None:
     """가장 최근 해설이 약어만 써도 단어장과 복습 카드는 원어의 상태·뜻과 이어진다."""
     llm = ScriptedLLM(

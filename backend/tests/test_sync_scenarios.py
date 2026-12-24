@@ -10,7 +10,7 @@ from fastapi.testclient import TestClient
 
 from app.auth.local import LOCAL_USER_ID
 from app.ingest.types import ParsedDocument, ParsedSection
-from app.repo.sqlite_repo import SqliteRepository
+from app.repo.base import Repository
 from app.sync.clock import Clock
 
 BASE_MS = 1_800_000_000_000
@@ -63,7 +63,7 @@ class Device:
 
 
 @pytest.fixture
-def paper_id(repo: SqliteRepository) -> str:
+def paper_id(repo: Repository) -> str:
     document = ParsedDocument(title="P", authors=[], sections=[ParsedSection("1 A", "text")])
     return repo.upsert_paper(
         LOCAL_USER_ID,
@@ -161,7 +161,7 @@ def test_5_fast_clock_does_not_reorder(client: TestClient, paper_id: str) -> Non
     assert a.live("annotations")[0]["color"] == "pink"
 
 
-def test_6_same_push_twice(a: Device, paper_id: str, repo: SqliteRepository) -> None:
+def test_6_same_push_twice(a: Device, paper_id: str, repo: Repository) -> None:
     a.write("annotations", _highlight(paper_id, "h"))
     a.write("review_log", {"id": "r1", "term": "adapter", "kind": "term", "grade": "good",
                            "reviewed_at": "2026-12-23T00:00:00+00:00"})  # fmt: skip
@@ -184,7 +184,7 @@ def test_review_log_is_append_only(a: Device) -> None:
     assert a.live("review_log")[0]["grade"] == "good"
 
 
-def test_rejections(a: Device, repo: SqliteRepository, paper_id: str) -> None:
+def test_rejections(a: Device, repo: Repository, paper_id: str) -> None:
     repo.put_row(
         "someone-else",
         "annotations",

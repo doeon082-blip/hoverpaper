@@ -4,8 +4,10 @@
 논문 해설 캐시(term_annotations)만 사용자끼리 공유한다.
 """
 
+import re
 import uuid
 from abc import ABC, abstractmethod
+from collections import Counter
 from datetime import UTC, datetime
 from typing import Any
 
@@ -33,6 +35,16 @@ SYNC_TABLES: dict[str, tuple[str, ...]] = {
 }
 
 
+_IDENTIFIER = re.compile(r"^[a-z_]+$")
+
+
+def check_name(identifier: str) -> str:
+    """표·열 이름은 질의에 그대로 들어가므로 소문자와 밑줄만 허용한다."""
+    if not _IDENTIFIER.match(identifier):
+        raise ValueError(f"잘못된 이름: {identifier!r}")
+    return identifier
+
+
 def now_iso() -> str:
     return datetime.now(UTC).isoformat(timespec="seconds")
 
@@ -56,7 +68,7 @@ class Repository(ABC):
         limit: int | None = None,
         after: tuple[str, Any] | None = None,
     ) -> list[dict[str, Any]]:
-        """where는 전부 '같다' 조건(값 None은 is null). after=(열, 값)은 '크다' 조건."""
+        """where는 '같다' 조건(None은 is null, 목록은 그중 하나). after=(열, 값)은 '크다' 조건."""
 
     @abstractmethod
     def insert(self, table: str, row: dict[str, Any]) -> None: ...
@@ -168,15 +180,15 @@ class Repository(ABC):
 
     def list_papers(self, user_id: str) -> list[PaperSummary]:
         links = self.select("user_papers", {"user_id": user_id}, order="added_at")
+        # 논문마다 묻지 않고 한 번에 읽는다. Supabase에서는 질의 하나가 네트워크 왕복 하나다.
+        ids = [str(link["paper_id"]) for link in links]
+        papers = {str(r["id"]): self._paper(r) for r in self.select("papers", {"id": ids})}
+        read = Counter(str(r["paper_id"]) for r in self.list_rows(user_id, "reading_progress"))
         summaries: list[PaperSummary] = []
         for link in reversed(links):
-            paper = self.get_paper(user_id, str(link["paper_id"]))
-            if paper is None:
+            paper = papers.get(str(link["paper_id"]))
+            if paper is None or paper.owner_id not in (None, user_id):
                 continue
-            read = self.select(
-                "reading_progress",
-                {"user_id": user_id, "paper_id": paper.id, "deleted_at": None},
-            )
             last = link.get("last_read_at")
             summaries.append(
                 PaperSummary(
@@ -186,7 +198,7 @@ class Repository(ABC):
                     title=paper.title,
                     authors=paper.authors,
                     section_count=len(paper.section_headings),
-                    read_count=len(read),
+                    read_count=read[paper.id],
                     added_at=str(link["added_at"]),
                     last_read_at=None if last is None else str(last),
                 )
@@ -285,18 +297,35 @@ class Repository(ABC):
         latest: dict[tuple[str, str], int] = {}
         for change in changes:
             latest[(change["table_name"], change["row_id"])] = change["seq"]
-        rows: list[tuple[str, dict[str, Any]]] = []
+        wanted: list[tuple[str, tuple[Any, ...]]] = []
         for (table, row_id), _ in sorted(latest.items(), key=lambda item: item[1]):
             keys = SYNC_TABLES[table]
             # 뒤에서부터 나눈다. 뒤쪽 열(kind, section_idx)은 정해진 값이지만 id에는 뭐든 온다.
             values: list[Any] = row_id.rsplit("\x1f", len(keys) - 1)
             if "section_idx" in keys:
                 values[keys.index("section_idx")] = int(values[keys.index("section_idx")])
-            row = self.one(table, {"user_id": user_id, **dict(zip(keys, values, strict=True))})
+            wanted.append((table, tuple(values)))
+        current = self._rows_by_key(user_id, wanted)
+        rows: list[tuple[str, dict[str, Any]]] = []
+        for table, key in wanted:
+            where = dict(zip(SYNC_TABLES[table], key, strict=True))
+            # 못 맞춘 것(대소문자만 다른 uuid 등)은 하나씩 다시 묻는다.
+            row = current.get((table, key)) or self.one(table, {"user_id": user_id, **where})
             if row is not None:
-                row.pop("user_id", None)
-                rows.append((table, row))
+                rows.append((table, {k: v for k, v in row.items() if k != "user_id"}))
         return rows, (changes[-1]["seq"] if changes else seq)
+
+    def _rows_by_key(
+        self, user_id: str, wanted: list[tuple[str, tuple[Any, ...]]]
+    ) -> dict[tuple[str, tuple[Any, ...]], dict[str, Any]]:
+        """표마다 한 번에 읽는다. 행마다 물으면 Supabase에서 첫 동기화가 수백 번 왕복한다."""
+        found: dict[tuple[str, tuple[Any, ...]], dict[str, Any]] = {}
+        for table in {table for table, _ in wanted}:
+            keys = SYNC_TABLES[table]
+            firsts = list(dict.fromkeys(key[0] for name, key in wanted if name == table))
+            for row in self.select(table, {"user_id": user_id, keys[0]: firsts}):
+                found[table, tuple(row[k] for k in keys)] = row
+        return found
 
     def list_rows(self, user_id: str, table: str, **where: Any) -> list[dict[str, Any]]:
         """지우지 않은 내 행들."""

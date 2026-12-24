@@ -1,13 +1,12 @@
 """로컬 모드 저장소. SQLite 파일 하나에 모든 테이블을 둔다."""
 
 import json
-import re
 import sqlite3
 import threading
 from pathlib import Path
 from typing import Any
 
-from app.repo.base import Repository
+from app.repo.base import Repository, check_name
 
 MIGRATIONS_DIR = Path(__file__).resolve().parents[2] / "migrations" / "sqlite"
 # 파이썬 값(list, dict)을 JSON 글자로 저장하는 열.
@@ -20,14 +19,10 @@ JSON_COLUMNS = {
     "phrases",
     "geometry",
 }
-_IDENTIFIER = re.compile(r"^[a-z_]+$")
 
 
 def _name(identifier: str) -> str:
-    # 표·열 이름은 SQL에 직접 들어가므로 소문자와 밑줄만 허용한다.
-    if not _IDENTIFIER.match(identifier):
-        raise ValueError(f"잘못된 이름: {identifier!r}")
-    return f'"{identifier}"'
+    return f'"{check_name(identifier)}"'
 
 
 def migrate(connection: sqlite3.Connection) -> None:
@@ -95,6 +90,10 @@ class SqliteRepository(Repository):
         for column, value in where.items():
             if value is None:
                 clauses.append(f"{_name(column)} is null")
+            elif isinstance(value, list):
+                marks = ", ".join("?" for _ in value)
+                clauses.append(f"{_name(column)} in ({marks})" if value else "0")
+                params.extend(self._encode(column, item) for item in value)
             else:
                 clauses.append(f"{_name(column)} = ?")
                 params.append(self._encode(column, value))

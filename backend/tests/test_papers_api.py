@@ -12,7 +12,7 @@ from app.config import Settings
 from app.ingest.arxiv_url import ArxivId
 from app.ingest.types import ArxivNotFoundError, ArxivUnavailableError, NoHtmlError
 from app.main import create_app
-from app.repo.sqlite_repo import SqliteRepository
+from app.repo.base import Repository
 from tests.pdf_factory import paper_pdf, scan_pdf
 
 SAMPLE = (Path(__file__).parent / "fixtures" / "arxiv_sample.html").read_bytes()
@@ -47,7 +47,7 @@ def arxiv() -> FakeArxiv:
 
 
 @pytest.fixture
-def app(settings: Settings, repo: SqliteRepository, arxiv: FakeArxiv, tmp_path: Path) -> FastAPI:
+def app(settings: Settings, repo: Repository, arxiv: FakeArxiv, tmp_path: Path) -> FastAPI:
     return create_app(settings, repo, arxiv, report_log=tmp_path / "reported.jsonl")
 
 
@@ -134,7 +134,7 @@ def test_upload_errors(
 def test_other_users_paper_is_404(
     client: TestClient,
     make_client: Callable[..., TestClient],
-    repo: SqliteRepository,
+    repo: Repository,
 ) -> None:
     paper_id = _upload(client, paper_pdf()).json()["id"]  # type: ignore[attr-defined]
     local.set_remote_access(repo, True)
@@ -161,7 +161,7 @@ def test_remove_from_library_keeps_data_and_readding_restores(
 
 
 def test_remove_other_users_paper_is_404(
-    client: TestClient, make_client: Callable[..., TestClient], repo: SqliteRepository
+    client: TestClient, make_client: Callable[..., TestClient], repo: Repository
 ) -> None:
     paper_id = _upload(client, paper_pdf()).json()["id"]  # type: ignore[attr-defined]
     local.set_remote_access(repo, True)
