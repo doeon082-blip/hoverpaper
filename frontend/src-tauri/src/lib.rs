@@ -5,6 +5,7 @@ use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
+use tauri::webview::DownloadEvent;
 use tauri::{Emitter, Manager, State};
 
 /// 서버 업로드 상한과 같다.
@@ -108,7 +109,14 @@ pub fn run() {
                 .cloned()
                 .ok_or("창 설정이 없어요")?;
             tauri::WebviewWindowBuilder::from_config(app.handle(), &window)?
-                .on_download(|_, _| true) // 저장 위치는 다운로드 폴더(같은 이름이면 번호를 붙임).
+                // 저장 위치는 다운로드 폴더(같은 이름이면 번호를 붙임). 끝나면 화면에 성공 여부를
+                // 알린다: 맥에서 폴더 접근을 거절하면 저장이 안 되는데 화면은 그걸 알 길이 없다.
+                .on_download(|webview, event| {
+                    if let DownloadEvent::Finished { success, .. } = event {
+                        let _ = webview.emit("download-finished", success);
+                    }
+                    true
+                })
                 .build()?;
             let args: Vec<String> = std::env::args().collect();
             let cwd = std::env::current_dir().unwrap_or_default();

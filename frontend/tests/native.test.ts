@@ -12,7 +12,13 @@ vi.mock('@tauri-apps/api/core', () => ({
     command === 'take_opened_files' ? (opened.shift() ?? []) : new ArrayBuffer(5),
   ),
 }))
-vi.mock('@tauri-apps/api/event', () => ({ listen: vi.fn(async () => () => {}) }))
+const tauriEvents = vi.hoisted(() => ({}) as Record<string, (event: { payload: unknown }) => void>)
+vi.mock('@tauri-apps/api/event', () => ({
+  listen: vi.fn(async (name: string, handler: (event: { payload: unknown }) => void) => {
+    tauriEvents[name] = handler
+    return () => {}
+  }),
+}))
 
 describe('데스크톱 파일 연결', () => {
   it('실행하면서 열린 파일을 이름과 내용으로 넘긴다', async () => {
@@ -23,6 +29,27 @@ describe('데스크톱 파일 연결', () => {
       name: 'attention.pdf',
       data: expect.any(ArrayBuffer),
     })
+  })
+
+  it('내보내기는 저장이 끝난 결과를 듣고 나서 알린다', async () => {
+    const { download } = await import('@/lib/native/tauri')
+    const revoke = vi.fn()
+    URL.revokeObjectURL = revoke // jsdom에는 없다.
+    const link = document.createElement('a')
+    link.href = 'blob:test'
+    link.download = 'hoverpaper.md'
+    let answer: boolean | undefined
+    link.click = () => {
+      if (answer !== undefined) tauriEvents['download-finished']({ payload: answer })
+    }
+    answer = true
+    expect(await download(link)).toContain('hoverpaper.md 파일로 저장했어요')
+    answer = false // 맥이 다운로드 폴더 접근을 거절한 경우
+    expect(await download(link)).toContain('저장하지 못했어요')
+    expect(revoke).toHaveBeenCalledTimes(2)
+    answer = undefined // 허용 창을 아직 누르지 않은 경우: 저장됐다고 하지 않는다.
+    expect(await download(link, 10)).toContain('아직 저장이 끝나지 않았어요')
+    expect(revoke).toHaveBeenCalledTimes(2)
   })
 
   it('pdf를 "다음으로 열기"에 올리되 기본 앱은 빼앗지 않는다', () => {

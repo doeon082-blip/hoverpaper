@@ -60,11 +60,12 @@ export async function saveFile(blob: Blob, name: string): Promise<string | null>
   const link = document.createElement('a')
   link.href = URL.createObjectURL(blob)
   link.download = name
+  // 데스크톱 앱은 Rust(lib.rs)가 다운로드 폴더에 받고, 끝난 결과를 알려 준다.
+  if (getPlatform() === 'tauri') return (await import('./native/tauri')).download(link)
   link.click()
   // 바로 지우면 일부 브라우저는 내려받기를 놓친다.
   setTimeout(() => URL.revokeObjectURL(link.href), 60_000)
-  // 데스크톱 앱은 Rust(lib.rs)에서 다운로드 폴더에 받는다.
-  return getPlatform() === 'tauri' ? `다운로드 폴더에 ${name} 파일로 저장했어요.` : null
+  return null
 }
 
 /** 안드로이드 WebView는 window.print가 아무 일도 하지 않는다. */
