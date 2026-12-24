@@ -129,4 +129,3 @@ def test_import_rejects_wrong_files(client: TestClient) -> None:
 )
 def test_pdf_colors_become_the_nearest_app_color(rgb: tuple[float, ...], name: str) -> None:
     assert _color(list(rgb), "yellow") == name
-
