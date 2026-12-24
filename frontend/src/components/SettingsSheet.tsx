@@ -15,7 +15,14 @@ import { api, serverUrl } from '@/lib/api'
 import { isLoopbackUrl, isPlainRemote, withScheme } from '@/lib/network'
 import { LEVEL_LABEL } from '@/lib/labels'
 import { errorMessage } from '@/lib/messages'
-import { canUpdate, checkForUpdate, DEMO, saveFile, type AppUpdate } from '@/lib/platform'
+import {
+  canChangeServer,
+  canUpdate,
+  checkForUpdate,
+  DEMO,
+  saveFile,
+  type AppUpdate,
+} from '@/lib/platform'
 import { resetLookSettings, updateSettings, useSettings } from '@/lib/settings'
 import { MODE_OPTIONS } from '@/lib/themes'
 import type { Level } from '@/lib/types'
@@ -170,6 +177,26 @@ function HostDevices() {
   )
 }
 
+/** 클라우드 모드: 기기 코드 대신 계정으로 연결한다. */
+function CloudAccount({ onDone }: { onDone: () => void }) {
+  const logout = async () => {
+    const { signOut } = await import('@/lib/cloudAuth')
+    await signOut()
+    onDone()
+  }
+  return (
+    <div className="space-y-2">
+      <h3 className="font-medium">계정</h3>
+      <p className="text-muted-foreground">
+        로그아웃은 이 기기의 로그인만 풀어요. 저장한 자료는 서버에 남아요.
+      </p>
+      <Button size="sm" variant="outline" onClick={() => void logout()}>
+        로그아웃
+      </Button>
+    </div>
+  )
+}
+
 /** 이 기기를 맥에 연결한다(폰·아이패드·다른 PC). */
 function JoinDevice() {
   const settings = useSettings()
@@ -230,6 +257,7 @@ export default function SettingsSheet({
   const thisComputer = isLoopbackUrl(serverUrl())
   const { states, setState } = useTermStates()
   const health = useQuery({ queryKey: ['health'], queryFn: api.health, retry: false })
+  const cloud = health.data?.mode === 'supabase'
   const known = [...states].filter(([, state]) => state === 'known').map(([term]) => term)
 
   const exportAs = async (format: 'md' | 'csv' | 'anki' | 'json') => {
@@ -354,16 +382,23 @@ export default function SettingsSheet({
           {!DEMO && (
             <>
               <Separator />
-              {thisComputer ? <HostDevices /> : null}
-              {/* 맥에서 열었을 때는 '연결하러 가기'가 헷갈리지 않게 접어 둔다. */}
-              <details open={!thisComputer}>
-                <summary className="cursor-pointer text-muted-foreground">
-                  다른 맥 서버에 연결하기
-                </summary>
-                <div className="pt-2">
-                  <JoinDevice />
-                </div>
-              </details>
+              {cloud ? (
+                <CloudAccount onDone={() => onOpenChange(false)} />
+              ) : thisComputer ? (
+                <HostDevices />
+              ) : null}
+              {/* 맥에서 열었을 때는 '연결하러 가기'가 헷갈리지 않게 접어 둔다.
+                  클라우드 서버의 웹 화면에서는 서버를 바꿀 일이 없다. */}
+              {(!cloud || canChangeServer()) && (
+                <details open={!thisComputer && !cloud}>
+                  <summary className="cursor-pointer text-muted-foreground">
+                    다른 맥 서버에 연결하기
+                  </summary>
+                  <div className="pt-2">
+                    <JoinDevice />
+                  </div>
+                </details>
+              )}
             </>
           )}
           <Separator />

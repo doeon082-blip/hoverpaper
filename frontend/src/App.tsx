@@ -3,13 +3,14 @@
 import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query'
 import { BookA, FileSearch, Gamepad2, RotateCcw, Settings } from 'lucide-react'
 import { lazy, Suspense, useEffect, useState } from 'react'
-import { BrowserRouter, HashRouter, Link, NavLink, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, HashRouter, Link, Navigate, NavLink, Route, Routes } from 'react-router-dom'
 
 import { NativeBridge } from '@/components/NativeBridge'
 import { SpeakSelection } from '@/components/SpeakSelection'
 import { SyncBadge } from '@/components/SyncBadge'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { useCloudAuth } from '@/hooks/useCloudAuth'
 import { usePairing } from '@/hooks/usePairing'
 import { api } from '@/lib/api'
 import { takeCodeFromLink } from '@/lib/pairing'
@@ -22,6 +23,7 @@ const VocabPage = lazy(() => import('@/pages/VocabPage'))
 const ReviewPage = lazy(() => import('@/pages/ReviewPage'))
 const PlayPage = lazy(() => import('@/pages/PlayPage'))
 const ScanPage = lazy(() => import('@/pages/ScanPage'))
+const LoginPage = lazy(() => import('@/pages/LoginPage'))
 const SettingsSheet = lazy(() => import('@/components/SettingsSheet'))
 const Toaster = lazy(() => import('sonner').then((m) => ({ default: m.Toaster })))
 
@@ -38,6 +40,11 @@ function Shell() {
   const theme = useTheme()
   const [settingsOpen, setSettingsOpen] = useState(false)
   const pair = usePairing()
+  // 서버가 클라우드 모드라고 하면 로그인을 지켜본다. 서버에 닿지 않으면 막지 않는다.
+  const health = useQuery({ queryKey: ['health'], queryFn: api.health, retry: false, staleTime: 60_000 })
+  const cloud = health.data?.mode === 'supabase'
+  const auth = useCloudAuth(cloud)
+  const locked = auth === 'signed-out' || auth === 'unconfigured'
 
   useEffect(() => {
     const code = takeCodeFromLink()
@@ -67,32 +74,34 @@ function Shell() {
             Hover<span className="hp-marker">Paper</span>
           </Link>
         </h1>
-        <RemoteBadge />
-        {!DEMO && <SyncBadge />}
+        {!cloud && <RemoteBadge />}
+        {!DEMO && !locked && <SyncBadge cloud={cloud} />}
         {/* 좁은 화면에서는 메뉴를 아래 줄에 고르게 편다. */}
-        <nav aria-label="메뉴" className="order-last flex w-full justify-around sm:order-none sm:w-auto">
-        {(
-          [
-            ['/scan', '서류', FileSearch],
-            ['/play', '놀이', Gamepad2],
-            ['/review', '복습', RotateCcw],
-            ['/vocab', '단어장', BookA],
-          ] as const
-        ).map(([to, label, Icon]) => (
-          <Button
-            key={to}
-            asChild
-            variant="ghost"
-            size="sm"
-            className="aria-[current=page]:bg-primary aria-[current=page]:text-primary-foreground"
-          >
-            <NavLink to={to}>
-              <Icon aria-hidden />
-              {label}
-            </NavLink>
-          </Button>
-        ))}
-        </nav>
+        {!locked && (
+          <nav aria-label="메뉴" className="order-last flex w-full justify-around sm:order-none sm:w-auto">
+            {(
+              [
+                ['/scan', '서류', FileSearch],
+                ['/play', '놀이', Gamepad2],
+                ['/review', '복습', RotateCcw],
+                ['/vocab', '단어장', BookA],
+              ] as const
+            ).map(([to, label, Icon]) => (
+              <Button
+                key={to}
+                asChild
+                variant="ghost"
+                size="sm"
+                className="aria-[current=page]:bg-primary aria-[current=page]:text-primary-foreground"
+              >
+                <NavLink to={to}>
+                  <Icon aria-hidden />
+                  {label}
+                </NavLink>
+              </Button>
+            ))}
+          </nav>
+        )}
         <Button variant="ghost" size="sm" aria-label="설정" onClick={() => setSettingsOpen(true)}>
           <Settings aria-hidden />
         </Button>
@@ -110,15 +119,21 @@ function Shell() {
           </p>
         }
       >
-        <Routes>
-          <Route path="/" element={<LibraryPage />} />
-          <Route path="/papers/:id" element={<ReaderPage />} />
-          <Route path="/vocab" element={<VocabPage />} />
-          <Route path="/review" element={<ReviewPage />} />
-          <Route path="/play" element={<PlayPage />} />
-          <Route path="/scan" element={<ScanPage />} />
-          <Route path="*" element={<LibraryPage />} />
-        </Routes>
+        {locked ? (
+          // 주소는 그대로 둔다: 로그인하면 보던 화면이 나온다.
+          <LoginPage configured={auth !== 'unconfigured'} />
+        ) : (
+          <Routes>
+            <Route path="/" element={<LibraryPage />} />
+            <Route path="/papers/:id" element={<ReaderPage />} />
+            <Route path="/vocab" element={<VocabPage />} />
+            <Route path="/review" element={<ReviewPage />} />
+            <Route path="/play" element={<PlayPage />} />
+            <Route path="/scan" element={<ScanPage />} />
+            <Route path="/login" element={<Navigate to="/" replace />} />
+            <Route path="*" element={<LibraryPage />} />
+          </Routes>
+        )}
       </Suspense>
       {/* 설정 창은 따로 감싼다: 화면과 같이 감싸면 처음 열 때 뒤 화면이 "불러오는 중"으로
           바뀌고, 문서 높이가 줄어 읽던 위치를 잃는다. */}

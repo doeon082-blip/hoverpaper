@@ -5,7 +5,7 @@ import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { pendingSummary, syncLabel, useSyncStatus } from '@/sync/status'
 
-export function SyncBadge() {
+export function SyncBadge({ cloud = false }: { cloud?: boolean }) {
   const status = useSyncStatus()
   const [open, setOpen] = useState(false)
   return (
@@ -16,7 +16,7 @@ export function SyncBadge() {
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
       >
-        {syncLabel(status)}
+        {syncLabel(status, cloud)}
       </Button>
       {open && (
         <div

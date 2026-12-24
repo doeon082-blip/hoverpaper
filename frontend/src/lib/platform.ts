@@ -84,6 +84,9 @@ export interface AppUpdate {
   install: () => Promise<void>
 }
 
+/** 설치판은 서버 주소를 바꿀 수 있다. 브라우저는 화면을 준 서버를 쓴다. */
+export const canChangeServer = (): boolean => getPlatform() !== 'web'
+
 /** 새 버전이 있으면 설치 방법과 함께. 브라우저는 열 때마다 최신이라 항상 null. */
 export async function checkForUpdate(): Promise<AppUpdate | null> {
   if (getPlatform() === 'tauri') return (await import('./native/tauri')).checkUpdate()

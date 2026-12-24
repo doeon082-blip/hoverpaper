@@ -59,13 +59,13 @@ export function pendingSummary(status: SyncStatus): string {
     .join(', ')
 }
 
-export function syncLabel(status: SyncStatus): string {
+export function syncLabel(status: SyncStatus, cloud = false): string {
   if (status.state === 'offline') {
     return status.pendingAnalyses > 0
       ? `맥 연결 안 됨 · 분석 대기 ${status.pendingAnalyses}개`
       : '맥 연결 안 됨'
   }
-  if (status.state === 'unauthorized') return '기기 연결 필요'
+  if (status.state === 'unauthorized') return cloud ? '로그인 확인 필요' : '기기 연결 필요'
   if (status.pendingAnalyses > 0) return `분석 대기 ${status.pendingAnalyses}개`
   if (status.pendingChanges > 0) return `보낼 것 ${status.pendingChanges}개`
   if (status.state === 'syncing') return '동기화 중'

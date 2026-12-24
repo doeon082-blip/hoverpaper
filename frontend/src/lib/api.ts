@@ -43,6 +43,13 @@ interface RequestOptions {
   signal?: AbortSignal
 }
 
+let onUnauthorized: (() => void) | null = null
+
+/** 서버가 토큰을 거절(401)했을 때 알릴 곳. 클라우드 로그인이 토큰을 새로 받는 데 쓴다. */
+export function setUnauthorizedHandler(handler: (() => void) | null): void {
+  onUnauthorized = handler
+}
+
 export async function rawRequest(path: string, options: RequestOptions = {}): Promise<Response> {
   const headers = authHeaders()
   let body: BodyInit | undefined
@@ -66,6 +73,7 @@ export async function rawRequest(path: string, options: RequestOptions = {}): Pr
     throw new ApiError(0, 'OFFLINE', MESSAGES.OFFLINE)
   }
   if (!response.ok) {
+    if (response.status === 401) onUnauthorized?.()
     let code = 'UNKNOWN'
     let message = ''
     try {
